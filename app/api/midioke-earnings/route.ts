@@ -27,7 +27,8 @@ export async function POST(req:NextRequest){
  if(body.action==='status'){
   const id=String(body.id||''),status=body.status;if(!['approved','rejected','fulfilled'].includes(status))return NextResponse.json({error:'Invalid status'},{status:400})
   const e=s.entries.find(e=>e.id===id&&e.type==='withdrawal');if(!e)return NextResponse.json({error:'Request not found'},{status:404})
-  if(status==='fulfilled'&&e.status!=='approved')return NextResponse.json({error:'Approve request before marking fulfilled'},{status:400})\n  if(status==='approved'){const earned=s.entries.filter(x=>x.type==='revenue').reduce((n,x)=>n+x.amount,0);const committed=s.entries.filter(x=>x.type==='withdrawal'&&(x.status==='approved'||x.status==='fulfilled')).reduce((n,x)=>n+x.amount,0);if(e.amount>earned-committed)return NextResponse.json({error:'Insufficient recorded revenue available to approve this load request'},{status:400})}
+  if(status==='fulfilled'&&e.status!=='approved')return NextResponse.json({error:'Approve request before marking fulfilled'},{status:400})
+  if(status==='approved'){const earned=s.entries.filter(x=>x.type==='revenue').reduce((n,x)=>n+x.amount,0);const committed=s.entries.filter(x=>x.type==='withdrawal'&&(x.status==='approved'||x.status==='fulfilled')).reduce((n,x)=>n+x.amount,0);if(e.amount>earned-committed)return NextResponse.json({error:'Insufficient recorded revenue available to approve this load request'},{status:400})}
   e.status=status;e.updatedAt=now;await writeJson(PATH,s);return NextResponse.json({ok:true,entry:e})
  }
  return NextResponse.json({error:'Unknown action'},{status:400})
