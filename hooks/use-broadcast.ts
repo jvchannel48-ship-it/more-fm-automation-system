@@ -53,7 +53,7 @@ export function useBroadcast(data:NowResponse|undefined, playing:boolean, volume
         const expected=Math.max(0,(now-track.startAt)/1000)
         if(el.readyState>=1&&(!slot.synced||Math.abs(el.currentTime-expected)>DRIFT_TOLERANCE_S)){try{if(!el.duration||expected<el.duration-1)el.currentTime=expected;slot.synced=true}catch{}}
         if(el.readyState<3&&!el.ended)buffering=true
-        el.muted=falseel.volume=clamp(trackGain(track,now)*volume)
+        el.muted=false;el.volume=clamp(trackGain(track,now)*volume)
         if(el.paused&&!el.ended&&now>=slot.retryAt){el.play().then(()=>{slot.retries=0}).catch(()=>{buffering=true;slot.retries++;slot.retryAt=now+Math.min(8000,1000*slot.retries);if(slot.retries>=3){try{el.load()}catch{};slot.retries=0;slot.retryAt=now+2500}})}
       }
       const onAir=active.length>0
