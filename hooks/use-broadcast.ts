@@ -4,7 +4,7 @@ import type { NowResponse, Track } from '@/lib/types'
 
 const PRELOAD_AHEAD_MS = 25000
 const DRIFT_TOLERANCE_S = 4
-type Slot = { el: HTMLAudioElement; uid: string | null; synced: boolean; retryAt: number; retries: number; gain?: GainNode }
+type Slot = { el: HTMLAudioElement; uid: string | null; synced: boolean; retryAt: number; retries: number }
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
 const curve = (n: number) => Math.sin(clamp(n) * Math.PI / 2)
 function trackGain(track: Track, now: number) {
@@ -17,7 +17,6 @@ function readNumber(key: string, fallback: number) {
 }
 export function useBroadcast(data: NowResponse | undefined, playing: boolean, volume: number) {
   const slots = useRef<Slot[]>([])
-  const audioContext = useRef<AudioContext | null>(null)
   const offset = useRef(0)
   const [state, setState] = useState({ onAir: false, buffering: false })
   useEffect(() => { if (data) offset.current = data.serverTime - Date.now() }, [data])
@@ -31,17 +30,7 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         el.muted = false
         el.volume = 1
         const slot: Slot = { el, uid: null, synced: false, retryAt: 0, retries: 0 }
-        try {
-          const ctx = audioContext.current ?? new AudioContext()
-          audioContext.current = ctx
-          const source = ctx.createMediaElementSource(el)
-          const bass = ctx.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 140; bass.gain.value = 3.5
-          const warmth = ctx.createBiquadFilter(); warmth.type = 'peaking'; warmth.frequency.value = 420; warmth.Q.value = 0.8; warmth.gain.value = 1.2
-          const clarity = ctx.createBiquadFilter(); clarity.type = 'highshelf'; clarity.frequency.value = 8500; clarity.gain.value = -1.5
-          const gain = ctx.createGain(); slot.gain = gain
-          source.connect(bass).connect(warmth).connect(clarity).connect(gain).connect(ctx.destination)
-          el.volume = 1
-        } catch {}
+        // Keep playback on the native HTMLAudioElement path for reliable stream audio.
         return slot
       })
     }
@@ -83,11 +72,10 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         }
         if (el.readyState < 3 && !el.ended) buffering = true
         el.muted = false
-        // Native audio remains untouched by WebAudio; Live DJ master volume controls player output.
+        // Apply only player volume and fade; avoid WebAudio routing that can silence playback.
         const studioVolume = clamp(readNumber('ysfm-tx-volume', 70) / 100)
         const outputGain = clamp(trackGain(track, now) * volume * studioVolume)
-        if (s.gain) s.gain.gain.value = outputGain
-        else el.volume = outputGain
+        el.volume = outputGain
         if (el.paused && !el.ended && now >= s.retryAt) {
           el.play().then(() => { s!.retries = 0 }).catch(() => {
             buffering = true
