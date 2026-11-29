@@ -111,7 +111,7 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
   const candidatesArtists = eligibleArtists([...program.pools[language],...customPool], history, now)
   const variants = program.variants[language]
 
-  for (const artist of candidatesArtists.slice(0, 5)) {
+  for (const artist of candidatesArtists) {
     const variant = variants[Math.floor(Math.random() * variants.length)] ?? ''
     const data = await fetchJson<{ items?: SearchItem[] }>(
       `${API_BASE}?search=${encodeURIComponent(`${artist.name} ${variant}`.trim())}`,
@@ -167,7 +167,9 @@ async function findRemixSong(history: HistoryEntry[]) {
   return null
 }
 
-async function findRequestedSong(request: { artist: string; title: string }) {
+async function findRequestedSong(request: { artist: string; title: string }, history: HistoryEntry[]) {
+  const playedIds = new Set(history.map((h) => h.id))
+  const playedKeys = new Set(history.map((h) => h.key))
   const query = `${request.artist} ${request.title}`
   const data = await fetchJson<{ items?: SearchItem[] }>(
     `${API_BASE}?search=${encodeURIComponent(query)}`,
@@ -179,9 +181,8 @@ async function findRequestedSong(request: { artist: string; title: string }) {
     const normalizedTitle = normalize(item.title ?? '')
     if (seconds < 120 || seconds > 420) return false
     if (!normalizedTitle.includes(wantedTitle)) return false
-    if (AI_RULE.test(item.title) || ROCK_RULE.test(item.title)) return false
-    if (QUALITY_RULE.test(item.title) || FOREIGN_RULE.test(item.title) || NON_LATIN.test(item.title)) return false
-    return true
+    if (!isAllowed(item.title, { name: request.artist, match: normalize(request.artist), language: 'english' })) return false
+    return !playedIds.has(item.id) && !playedKeys.has(songKey(item.title, request.artist))
   })
   for (const item of candidates.slice(0, 5)) {
     const dl = await fetchJson<{ downloadUrl?: string }>(
@@ -236,7 +237,7 @@ async function fill(state: StationState, now: number, remixMode = false, customA
     const fadeIn = state.tracks.at(-1)?.fadeOut ?? 0
 
     const request = state.pendingRequests?.[0]
-    const requestedSong = request ? await findRequestedSong(request) : null
+    const requestedSong = request ? await findRequestedSong(request, state.history) : null
     const song = requestedSong ?? (await findSong(program, state.songCount, state.history, startAt, remixMode, customArtists))
     if (!song) break
     if (requestedSong) state.pendingRequests?.shift()
@@ -258,7 +259,7 @@ async function fill(state: StationState, now: number, remixMode = false, customA
       if (!list.some(a => normalize(a.name) === normalize(song.artist))) {
         const language = languageForSlot(program, state.songCount)
         list.push({ name: song.artist, genre: 'Auto-added', language })
-        customArtists = list.slice(-100)
+        customArtists = list
         await writeJson(SETTINGS_PATH, { ...(await getSettings()), customArtists })
       }
     }
@@ -270,7 +271,7 @@ async function loadState(now: number) {
   const state: StationState = { ...EMPTY_STATE, ...(await readJson<Partial<StationState>>(STATE_PATH, {})) }
   const before = state.tracks.length
   state.tracks = state.tracks.filter((t) => trackEnd(t) >= now - 1000)
-  state.history = state.history.slice(-50)
+  // Keep the complete play history so a song cannot repeat in a later rotation.
   return { state, changed: state.tracks.length !== before }
 }
 
