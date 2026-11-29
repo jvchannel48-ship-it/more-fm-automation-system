@@ -1,72 +1,19 @@
 'use client'
-
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NowResponse, Track } from '@/lib/types'
-
-const PRELOAD_AHEAD_MS = 25000
-const DRIFT_TOLERANCE_S = 4
-type Slot = { el: HTMLAudioElement; uid: string | null; synced: boolean; retryAt: number; retries: number }
-const clamp = (n:number) => Math.min(1, Math.max(0,n))
-const curve = (n:number) => Math.sin(clamp(n) * Math.PI / 2)
-function trackGain(track:Track, now:number) {
-  const elapsed=(now-track.startAt)/1000, remaining=track.duration-elapsed
-  return Math.min(track.fadeIn>0?curve(elapsed/track.fadeIn):1, track.fadeOut>0?curve(remaining/track.fadeOut):1)
-}
-
-export function useBroadcast(data:NowResponse|undefined, playing:boolean, volume:number) {
-  const slots=useRef<Slot[]>([])
-  const offset=useRef(0)
-  const [state,setState]=useState({onAir:false,buffering:false})
-  
-
-  useEffect(()=>{ if(data) offset.current=data.serverTime-Date.now() },[data])
-
-
-  // Keep the live broadcast on native HTMLAudioElement output.
-  // WebAudio routing previously intercepted the stream and could leave it silent
-  // when an AudioContext failed to resume on mobile browsers.
-  const unlock=useCallback(()=>{
-    if(slots.current.length)return
-    slots.current=Array.from({length:3},()=>{
-      const el=new Audio()
-      el.preload='auto'
-      el.autoplay=false
-      el.muted=false
-      el.volume=1
-      return {el,uid:null,synced:false,retryAt:0,retries:0}
-    })
-  },[])
-
-  useEffect(()=>{
-    const tick=()=>{
-      const now=Date.now()+offset.current, tracks=data?.tracks??[]
-      const active=tracks.filter(t=>now>=t.startAt&&now<t.startAt+t.duration*1000)
-      const upcoming=tracks.filter(t=>t.startAt>now&&t.startAt-now<PRELOAD_AHEAD_MS)
-      const wanted=[...active,...upcoming].slice(0,slots.current.length), wantedIds=new Set(wanted.map(t=>t.uid))
-      for(const slot of slots.current)if(slot.uid&&!wantedIds.has(slot.uid)){slot.el.pause();slot.el.removeAttribute('src');slot.uid=null;slot.synced=false}
-      let buffering=false
-      for(const track of wanted){
-        let slot=slots.current.find(s=>s.uid===track.uid)
-        if(!slot){slot=slots.current.find(s=>s.uid===null);if(!slot)continue;slot.uid=track.uid;slot.synced=false;slot.retryAt=0;slot.retries=0;slot.el.src=track.src;slot.el.load()}
-        const el=slot.el,isActive=active.includes(track)
-        if(!playing||!isActive){if(!el.paused)el.pause();continue}
-        const expected=Math.max(0,(now-track.startAt)/1000)
-        if(el.readyState>=1&&(!slot.synced||Math.abs(el.currentTime-expected)>DRIFT_TOLERANCE_S)){try{if(!el.duration||expected<el.duration-1)el.currentTime=expected;slot.synced=true}catch{}}
-        if(el.readyState<3&&!el.ended)buffering=true
-        el.muted=false;el.volume=clamp(trackGain(track,now)*volume)
-        if(el.paused&&!el.ended&&now>=slot.retryAt){el.play().then(()=>{slot.retries=0}).catch(()=>{buffering=true;slot.retries++;slot.retryAt=now+Math.min(8000,1000*slot.retries);if(slot.retries>=3){try{el.load()}catch{};slot.retries=0;slot.retryAt=now+2500}})}
-      }
-      const onAir=active.length>0
-      setState(prev=>{const next={onAir,buffering:playing&&(buffering||!onAir)};return prev.onAir===next.onAir&&prev.buffering===next.buffering?prev:next})
-    }
-    tick();const id=window.setInterval(tick,300);return()=>window.clearInterval(id)
-  },[data,playing,volume])
-
-  useEffect(()=>{
-    if(!('mediaSession'in navigator)||!playing)return
-    navigator.mediaSession.metadata=new MediaMetadata({title:'YS FM 107.1',artist:'YS FM 107.1 · THE BEST ONLINE RADIO MUSIC STATION IN BICOL',album:'YOUR HOME OF ROMANTIC MUSIC',artwork:[{src:'/ys-fm-logo.svg',sizes:'180x180',type:'image/svg+xml'}]})
-  },[playing])
-
-  useEffect(()=>()=>{for(const s of slots.current){s.el.pause();s.el.removeAttribute('src');}slots.current=[]},[])
-  return {...state,unlock}
+const PRELOAD_AHEAD_MS=25000, DRIFT_TOLERANCE_S=4
+type Slot={el:HTMLAudioElement;uid:string|null;synced:boolean;retryAt:number;retries:number;ctx?:AudioContext;source?:MediaElementAudioSourceNode;filters?:BiquadFilterNode[];preamp?:GainNode;compressor?:DynamicsCompressorNode}
+const clamp=(n:number)=>Math.min(1,Math.max(0,n)),curve=(n:number)=>Math.sin(clamp(n)*Math.PI/2)
+function trackGain(track:Track,now:number){const elapsed=(now-track.startAt)/1000,remaining=track.duration-elapsed;return Math.min(track.fadeIn>0?curve(elapsed/track.fadeIn):1,track.fadeOut>0?curve(remaining/track.fadeOut):1)}
+function settings(){try{return{bands:JSON.parse(localStorage.getItem('ysfm-tx-eq')||'[0,0,0,0,0,0,0,0]') as number[],preamp:Number(localStorage.getItem('ysfm-tx-preamp')||1),compression:Number(localStorage.getItem('ysfm-tx-compression')||3),out:Number(localStorage.getItem('ysfm-tx-volume')||70)}}catch{return{bands:[0,0,0,0,0,0,0,0],preamp:1,compression:3,out:70}}}
+function configure(s:Slot){if(!s.filters||!s.preamp||!s.compressor)return;const v=settings();s.filters.forEach((f,i)=>f.gain.value=v.bands[i]??0);s.preamp.gain.value=v.preamp;s.compressor.threshold.value=-18;s.compressor.ratio.value=Math.max(1,v.compression);s.compressor.knee.value=10;s.compressor.attack.value=.003;s.compressor.release.value=.25}
+export function useBroadcast(data:NowResponse|undefined,playing:boolean,volume:number){
+ const slots=useRef<Slot[]>([]),offset=useRef(0),[state,setState]=useState({onAir:false,buffering:false})
+ useEffect(()=>{if(data)offset.current=data.serverTime-Date.now()},[data])
+ const unlock=useCallback(()=>{if(slots.current.length)return;slots.current=Array.from({length:3},()=>{const el=new Audio();el.preload='auto';el.autoplay=false;el.muted=false;el.volume=1;const s:Slot={el,uid:null,synced:false,retryAt:0,retries:0};try{const ac=new AudioContext(),src=ac.createMediaElementSource(el),filters: BiquadFilterNode[]=[];let node:AudioNode=src;[100,200,400,800,1200,1600,2400,3200].forEach((hz,i)=>{const f=ac.createBiquadFilter();f.type=i===0?'lowshelf':i===7?'highshelf':'peaking';f.frequency.value=hz;f.Q.value=1;node.connect(f);node=f;filters.push(f)});const pre=ac.createGain(),comp=ac.createDynamicsCompressor();node.connect(pre);pre.connect(comp);comp.connect(ac.destination);s.ctx=ac;s.source=src;s.filters=filters;s.preamp=pre;s.compressor=comp;configure(s)}catch{}return s});slots.current.forEach(s=>s.ctx?.resume().catch(()=>{}))},[])
+ useEffect(()=>{const apply=()=>slots.current.forEach(configure);window.addEventListener('ysfm-tx-eq-change',apply);window.addEventListener('ysfm-tx-settings-change',apply);return()=>{window.removeEventListener('ysfm-tx-eq-change',apply);window.removeEventListener('ysfm-tx-settings-change',apply)}},[])
+ useEffect(()=>{const tick=()=>{const now=Date.now()+offset.current,tracks=data?.tracks??[],active=tracks.filter(t=>now>=t.startAt&&now<t.startAt+t.duration*1000),upcoming=tracks.filter(t=>t.startAt>now&&t.startAt-now<PRELOAD_AHEAD_MS),wanted=[...active,...upcoming].slice(0,slots.current.length),ids=new Set(wanted.map(t=>t.uid));for(const s of slots.current)if(s.uid&&!ids.has(s.uid)){s.el.pause();s.el.removeAttribute('src');s.uid=null;s.synced=false}let buffering=false;for(const t of wanted){let s=slots.current.find(x=>x.uid===t.uid);if(!s){s=slots.current.find(x=>x.uid===null);if(!s)continue;s.uid=t.uid;s.synced=false;s.retryAt=0;s.retries=0;s.el.src=t.src;s.el.load()}const el=s.el,isActive=active.includes(t);if(!playing||!isActive){if(!el.paused)el.pause();continue}const expected=Math.max(0,(now-t.startAt)/1000);if(el.readyState>=1&&(!s.synced||Math.abs(el.currentTime-expected)>DRIFT_TOLERANCE_S)){try{if(!el.duration||expected<el.duration-1)el.currentTime=expected;s.synced=true}catch{}}if(el.readyState<3&&!el.ended)buffering=true;const v=settings();el.muted=false;el.volume=clamp(trackGain(t,now)*volume*(v.out/100));if(el.paused&&!el.ended&&now>=s.retryAt){el.play().then(()=>{s!.retries=0}).catch(()=>{buffering=true;s!.retries++;s!.retryAt=now+Math.min(8000,1000*s!.retries);if(s!.retries>=3){try{el.load()}catch{};s!.retries=0;s!.retryAt=now+2500}})}}const onAir=active.length>0;setState(prev=>{const next={onAir,buffering:playing&&(buffering||!onAir)};return prev.onAir===next.onAir&&prev.buffering===next.buffering?prev:next})};tick();const id=window.setInterval(tick,300);return()=>window.clearInterval(id)},[data,playing,volume])
+ useEffect(()=>{if(!('mediaSession'in navigator)||!playing)return;navigator.mediaSession.metadata=new MediaMetadata({title:'YS FM 107.1',artist:'YS FM 107.1 · THE BEST ONLINE RADIO MUSIC STATION IN BICOL',album:'YOUR HOME OF ROMANTIC MUSIC',artwork:[{src:'/ys-fm-logo.svg',sizes:'180x180',type:'image/svg+xml'}]})},[playing])
+ useEffect(()=>()=>{for(const s of slots.current){s.el.pause();s.el.removeAttribute('src');s.ctx?.close().catch(()=>{})}slots.current=[]},[])
+ return {...state,unlock}
 }
