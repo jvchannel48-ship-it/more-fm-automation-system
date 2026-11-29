@@ -61,6 +61,10 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         return slot
       })
     }
+    // Browsers create AudioContext in the suspended state until a user gesture.
+    // This callback is invoked directly by the Play button, so resume the EQ graph here.
+    const ctx = audioContext.current
+    if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {})
   }, [])
 
   useEffect(() => {
