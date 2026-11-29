@@ -4,7 +4,7 @@ import type { NowResponse, Track } from '@/lib/types'
 
 const PRELOAD_AHEAD_MS = 25000
 const DRIFT_TOLERANCE_S = 4
-type Slot = { el: HTMLAudioElement; uid: string | null; synced: boolean; retryAt: number; retries: number; gain?: GainNode }
+type Slot = { el: HTMLAudioElement; uid: string | null; synced: boolean; retryAt: number; retries: number }
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
 const curve = (n: number) => Math.sin(clamp(n) * Math.PI / 2)
 function trackGain(track: Track, now: number) {
@@ -17,7 +17,6 @@ function readNumber(key: string, fallback: number) {
 }
 export function useBroadcast(data: NowResponse | undefined, playing: boolean, volume: number) {
   const slots = useRef<Slot[]>([])
-  const audioContext = useRef<AudioContext | null>(null)
   const offset = useRef(0)
   const [state, setState] = useState({ onAir: false, buffering: false })
   useEffect(() => { if (data) offset.current = data.serverTime - Date.now() }, [data])
@@ -31,40 +30,10 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         el.muted = false
         el.volume = 1
         const slot: Slot = { el, uid: null, synced: false, retryAt: 0, retries: 0 }
-        // Graphic EQ contour, with dynamics compression to reduce clipping risk.
-        try {
-          const ctx = audioContext.current ?? new AudioContext()
-          audioContext.current = ctx
-          const source = ctx.createMediaElementSource(el)
-          const freqs = [60, 120, 250, 500, 1000, 2000, 4000, 8000, 12000, 16000]
-          const gains = [12, 12, 12, 6, 5, 9, -12, -12, -12, -12]
-          let node: AudioNode = source
-          freqs.forEach((freq, i) => {
-            const filter = ctx.createBiquadFilter()
-            filter.type = i === 0 ? 'lowshelf' : i === freqs.length - 1 ? 'highshelf' : 'peaking'
-            filter.frequency.value = freq
-            filter.Q.value = 0.8
-            filter.gain.value = gains[i]
-            node.connect(filter)
-            node = filter
-          })
-          const compressor = ctx.createDynamicsCompressor()
-          compressor.threshold.value = -8
-          compressor.knee.value = 8
-          compressor.ratio.value = 12
-          compressor.attack.value = 0.003
-          compressor.release.value = 0.18
-          node.connect(compressor)
-          slot.gain = ctx.createGain()
-          compressor.connect(slot.gain).connect(ctx.destination)
-        } catch { slot.gain = undefined }
+        // Keep playback on the native HTMLAudioElement path for reliable stream audio.
         return slot
       })
     }
-    // Browsers create AudioContext in the suspended state until a user gesture.
-    // This callback is invoked directly by the Play button, so resume the EQ graph here.
-    const ctx = audioContext.current
-    if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -106,7 +75,7 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         // Apply only player volume and fade; avoid WebAudio routing that can silence playback.
         const studioVolume = clamp(readNumber('ysfm-tx-volume', 70) / 100)
         const outputGain = clamp(trackGain(track, now) * volume * studioVolume)
-        if (s.gain) { s.gain.gain.value = outputGain; el.volume = 1 } else el.volume = outputGain
+        el.volume = outputGain
         if (el.paused && !el.ended && now >= s.retryAt) {
           el.play().then(() => { s!.retries = 0 }).catch(() => {
             buffering = true
