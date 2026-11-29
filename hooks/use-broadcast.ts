@@ -16,7 +16,8 @@ function readNumber(key: string, fallback: number) {
   try { const raw = localStorage.getItem(key); if (raw === null) return fallback; const value = Number(raw); return Number.isFinite(value) ? value : fallback } catch { return fallback }
 }
 export function useBroadcast(data: NowResponse | undefined, playing: boolean, volume: number) {
-  const slots = useRef<Slot[]>([])\n  const audioContext = useRef<AudioContext | null>(null)
+  const slots = useRef<Slot[]>([])
+  const audioContext = useRef<AudioContext | null>(null)
   const offset = useRef(0)
   const [state, setState] = useState({ onAir: false, buffering: false })
   useEffect(() => { if (data) offset.current = data.serverTime - Date.now() }, [data])
@@ -29,7 +30,19 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         el.autoplay = false
         el.muted = false
         el.volume = 1
-        const slot: Slot = { el, uid: null, synced: false, retryAt: 0, retries: 0 }\n        try {\n          const ctx = audioContext.current ?? new AudioContext()\n          audioContext.current = ctx\n          const source = ctx.createMediaElementSource(el)\n          const bass = ctx.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 140; bass.gain.value = 3.5\n          const warmth = ctx.createBiquadFilter(); warmth.type = 'peaking'; warmth.frequency.value = 420; warmth.Q.value = 0.8; warmth.gain.value = 1.2\n          const clarity = ctx.createBiquadFilter(); clarity.type = 'highshelf'; clarity.frequency.value = 8500; clarity.gain.value = -1.5\n          const gain = ctx.createGain(); slot.gain = gain\n          source.connect(bass).connect(warmth).connect(clarity).connect(gain).connect(ctx.destination)\n          el.volume = 1\n        } catch {}\n        return slot
+        const slot: Slot = { el, uid: null, synced: false, retryAt: 0, retries: 0 }
+        try {
+          const ctx = audioContext.current ?? new AudioContext()
+          audioContext.current = ctx
+          const source = ctx.createMediaElementSource(el)
+          const bass = ctx.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 140; bass.gain.value = 3.5
+          const warmth = ctx.createBiquadFilter(); warmth.type = 'peaking'; warmth.frequency.value = 420; warmth.Q.value = 0.8; warmth.gain.value = 1.2
+          const clarity = ctx.createBiquadFilter(); clarity.type = 'highshelf'; clarity.frequency.value = 8500; clarity.gain.value = -1.5
+          const gain = ctx.createGain(); slot.gain = gain
+          source.connect(bass).connect(warmth).connect(clarity).connect(gain).connect(ctx.destination)
+          el.volume = 1
+        } catch {}
+        return slot
       })
     }
   }, [])
@@ -72,7 +85,9 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         el.muted = false
         // Native audio remains untouched by WebAudio; Live DJ master volume controls player output.
         const studioVolume = clamp(readNumber('ysfm-tx-volume', 70) / 100)
-        const outputGain = clamp(trackGain(track, now) * volume * studioVolume)\n        if (s.gain) s.gain.gain.value = outputGain\n        else el.volume = outputGain
+        const outputGain = clamp(trackGain(track, now) * volume * studioVolume)
+        if (s.gain) s.gain.gain.value = outputGain
+        else el.volume = outputGain
         if (el.paused && !el.ended && now >= s.retryAt) {
           el.play().then(() => { s!.retries = 0 }).catch(() => {
             buffering = true
