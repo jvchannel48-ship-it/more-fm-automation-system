@@ -41,7 +41,7 @@ export function useBroadcast(data:NowResponse|undefined, playing:boolean, volume
 
   const unlock=useCallback(()=>{
     if(slots.current.length)return
-    slots.current=Array.from({length:3},()=>{const el=new Audio();el.preload='auto';const slot:Slot={el,uid:null,synced:false,retryAt:0,retries:0};try{const ac=new AudioContext(),src=ac.createMediaElementSource(el);let node:AudioNode=src;const bands=[100,200,400,800,1200,1600,2400,3200];slot.filters=bands.map((hz,i)=>{const f=ac.createBiquadFilter();f.type=i===0?'lowshelf':i===7?'highshelf':'peaking';f.frequency.value=hz;f.Q.value=1;node.connect(f);node=f;return f});node.connect(ac.destination);slot.ctx=ac;const raw=localStorage.getItem('ysfm-tx-eq');if(raw){const vals=JSON.parse(raw);slot.filters.forEach((f,i)=>f.gain.value=Number(vals[i]||0))}}catch{}return slot})
+    slots.current=Array.from({length:3},()=>{const el=new Audio();el.preload='auto';const slot:Slot={el,uid:null,synced:false,retryAt:0,retries:0};try{const ac=new AudioContext(),src=ac.createMediaElementSource(el);let node:AudioNode=src;const bands=[100,200,400,800,1200,1600,2400,3200];slot.filters=bands.map((hz,i)=>{const f=ac.createBiquadFilter();f.type=i===0?'lowshelf':i===7?'highshelf':'peaking';f.frequency.value=hz;f.Q.value=1;node.connect(f);node=f;return f});node.connect(ac.destination);slot.ctx=ac;void ac.resume();const raw=localStorage.getItem('ysfm-tx-eq');if(raw){const vals=JSON.parse(raw);slot.filters.forEach((f,i)=>f.gain.value=Number(vals[i]||0))}}catch{}return slot})
   },[])
 
   useEffect(()=>{
