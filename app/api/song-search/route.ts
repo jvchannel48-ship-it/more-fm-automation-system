@@ -1,0 +1,3 @@
+import { NextRequest, NextResponse } from 'next/server'
+export const dynamic='force-dynamic'
+export async function GET(req:NextRequest){const q=req.nextUrl.searchParams.get('q')?.trim().slice(0,120)||'';if(q.length<2)return NextResponse.json({items:[]});try{const r=await fetch('https://betadash-api-swordslush-production.up.railway.app/mp3juice/api?search='+encodeURIComponent(q),{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)return NextResponse.json({items:[]},{status:502});const d=await r.json();const items=(d.items||[]).slice(0,8).map((x:any)=>({title:String(x.title||'').slice(0,160),url:x.url}));return NextResponse.json({items},{headers:{'Cache-Control':'no-store'}})}catch{return NextResponse.json({items:[]},{status:502})}}
