@@ -55,8 +55,10 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
     // AudioContext is created/resumed only from the user's Play gesture (important on mobile).
     const AudioContextClass = window.AudioContext
     if (AudioContextClass && !graph.current) {
+      let context: AudioContext | null = null
+      const fallbackSources: MediaElementAudioSourceNode[] = []
       try {
-        const context = new AudioContextClass()
+        context = new AudioContextClass()
         const filters = EQ_FREQUENCIES.map((hz, i) => {
           const filter = context.createBiquadFilter()
           filter.type = i === 0 ? 'lowshelf' : i === EQ_FREQUENCIES.length - 1 ? 'highshelf' : 'peaking'
@@ -78,13 +80,16 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         const sources: MediaElementAudioSourceNode[] = []
         for (const slot of slots.current) {
           const source = context.createMediaElementSource(slot.el)
+          fallbackSources.push(source)
           source.connect(filters[0])
           sources.push(source)
         }
         graph.current = { context, filters, preamp, compressor, sources }
         applySettings(graph.current)
       } catch {
-        // If Web Audio setup is unavailable, keep the native audio elements playable.
+        // If graph construction fails after a media source is created, route it straight to output.
+        for (const source of fallbackSources) { try { source.disconnect(); source.connect(context!.destination) } catch {} }
+        if (context?.state === 'suspended') void context.resume().catch(() => {})
         graph.current = null
       }
     }
