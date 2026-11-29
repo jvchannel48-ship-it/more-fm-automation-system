@@ -275,6 +275,34 @@ const TAGALOG_DISCO = artists('tagalog', [
   'Rico J. Puno|rico j',
 ])
 
+const EASY_ENGLISH = artists('english', [
+  'Bread', 'Carpenters', 'Air Supply', 'Dan Hill', 'Christopher Cross',
+  'Lionel Richie', 'Kenny Rogers', 'Richard Marx', 'Michael Bolton',
+  'James Ingram', 'Peabo Bryson', 'Roberta Flack', 'Billy Joel',
+  'Phil Collins', 'Simply Red', 'Sade', 'Norah Jones', 'Michael Buble',
+  'Jason Mraz', 'John Legend', 'Ed Sheeran', 'Adele', 'Celine Dion',
+  'Whitney Houston', 'George Benson', 'Natalie Cole', 'Diana Ross',
+  'Barry Manilow', 'Peter Cetera', 'Lobo', 'Bertie Higgins',
+  'England Dan & John Ford Coley|england dan', 'Dionne Warwick',
+  'Barbra Streisand', 'Elton John', 'Stevie Wonder', 'Chicago',
+  'Boyz II Men', 'Brian McKnight', 'Vanessa Williams', 'Toni Braxton',
+  'Taylor Swift|taylor swift', 'Bruno Mars|bruno mars', 'Coldplay|coldplay',
+  'Laufey|laufey', 'Alicia Keys|alicia keys',
+])
+
+const EASY_TAGALOG = artists('tagalog', [
+  'Jose Mari Chan', 'Basil Valdez', 'Rey Valera', 'Martin Nievera',
+  'Ariel Rivera', 'Ogie Alcasid', 'Lea Salonga', 'Kuh Ledesma',
+  'Zsa Zsa Padilla', 'Joey Albert', 'Pops Fernandez', 'Side A',
+  'South Border', 'Freestyle', 'Nina', 'Juris', 'Sitti', 'MYMP',
+  'True Faith', 'Rico J. Puno|rico j', 'Hajji Alejandro',
+  'Marco Sison', 'Nonoy Zuniga|zuniga', 'Gino Padilla',
+  'Sharon Cuneta', 'Jessa Zaragoza', 'Donna Cruz', 'Roselle Nava',
+  'Jamie Rivera', 'Aiza Seguerra|aiza', 'Moira Dela Torre|moira',
+  'December Avenue|december avenue', 'The Juans|the juans',
+  'Cup of Joe|cup of joe', 'Arthur Nery|arthur nery',
+])
+
 const LOVE_VARIANTS = ['', 'official audio', 'lyrics', 'greatest hits', 'love song']
 const OPM_VARIANTS = ['', 'official audio', 'lyrics', 'OPM', 'greatest hits']
 
@@ -287,7 +315,7 @@ export const PROGRAMS: Record<ProgramId, Program> = {
   },
   'english-love': {
     id: 'english-love',
-    pools: { english: ENGLISH_LOVE, tagalog: PINOY_LOVE },
+    pools: { english: EASY_ENGLISH, tagalog: EASY_TAGALOG },
     variants: { english: LOVE_VARIANTS, tagalog: OPM_VARIANTS },
   },
   disco: {
@@ -297,12 +325,12 @@ export const PROGRAMS: Record<ProgramId, Program> = {
   },
   'night-love': {
     id: 'night-love',
-    pools: { english: NIGHT_LOVE, tagalog: PINOY_LOVE },
+    pools: { english: EASY_ENGLISH, tagalog: EASY_TAGALOG },
     variants: { english: LOVE_VARIANTS, tagalog: OPM_VARIANTS },
   },
   'love-mix': {
     id: 'love-mix',
-    pools: { english: [...ENGLISH_LOVE, ...NIGHT_LOVE], tagalog: PINOY_LOVE },
+    pools: { english: EASY_ENGLISH, tagalog: EASY_TAGALOG },
     variants: { english: LOVE_VARIANTS, tagalog: OPM_VARIANTS },
   },
   'off-air': {
@@ -336,18 +364,18 @@ export function nextSignOn(ms: number): number {
 }
 
 /**
- * Sunday 4–9 AM: old OPM for seniors. 10 AM–3 PM: English love songs.
- * 4–7 PM (incl. the 7 o'clock hour): disco hits. 8 PM–12 AM: English & Tagalog love songs.
- * Every other on-air hour: English love songs mixed with Tagalog.
+ * YS FM Easy Listening: gentle OPM and adult-contemporary songs throughout
+ * the day. Sunday morning keeps its classic OPM oldies feature; disco rotation
+ * is intentionally not scheduled so the station stays relaxed.
  */
 export function programAt(ms: number): Program {
   const { hour, day } = manilaTime(ms)
   if (hour >= SIGN_OFF_HOUR && hour < SIGN_ON_HOUR) return PROGRAMS['off-air']
   if (day === 0 && hour >= 4 && hour < 9) return PROGRAMS['sunday-oldies']
-  if (hour >= 10 && hour < 15) return PROGRAMS['english-love']
-  if (hour >= 16 && hour < 20) return PROGRAMS.disco
   if (hour >= 20) return PROGRAMS['night-love']
-  return PROGRAMS['love-mix']
+  if (hour >= 4 && hour < 11) return PROGRAMS['english-love']
+  if (hour >= 11 && hour < 18) return PROGRAMS['love-mix']
+  return PROGRAMS['night-love']
 }
 
 /** Rotation: 2 English, then 2 Tagalog, repeating. */
