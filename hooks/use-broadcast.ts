@@ -54,8 +54,9 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
           compressor.ratio.value = 12
           compressor.attack.value = 0.003
           compressor.release.value = 0.18
-          node.connect(compressor).connect(ctx.destination)
+          node.connect(compressor)
           slot.gain = ctx.createGain()
+          compressor.connect(slot.gain).connect(ctx.destination)
         } catch { slot.gain = undefined }
         return slot
       })
