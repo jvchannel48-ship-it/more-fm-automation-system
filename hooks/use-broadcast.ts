@@ -5,7 +5,7 @@ import type { NowResponse, Track } from '@/lib/types'
 
 const PRELOAD_AHEAD_MS = 25000
 const DRIFT_TOLERANCE_S = 4
-type Slot = { el: HTMLAudioElement; uid: string | null; synced: boolean; retryAt: number; retries: number; ctx?:AudioContext; filters?:BiquadFilterNode[] }
+type Slot = { el: HTMLAudioElement; uid: string | null; synced: boolean; retryAt: number; retries: number; ctx?:AudioContext; filters?:BiquadFilterNode[]; preamp?:GainNode; compressor?:DynamicsCompressorNode }
 const clamp = (n:number) => Math.min(1, Math.max(0,n))
 const curve = (n:number) => Math.sin(clamp(n) * Math.PI / 2)
 function trackGain(track:Track, now:number) {
@@ -24,7 +24,7 @@ export function useBroadcast(data:NowResponse|undefined, playing:boolean, volume
 
   const unlock=useCallback(()=>{
     if(slots.current.length)return
-    slots.current=Array.from({length:3},()=>{const el=new Audio();el.preload='auto';const slot:Slot={el,uid:null,synced:false,retryAt:0,retries:0};try{const ac=new AudioContext(),src=ac.createMediaElementSource(el);let node:AudioNode=src;const bands=[100,200,400,800,1200,1600,2400,3200];slot.filters=bands.map((hz,i)=>{const f=ac.createBiquadFilter();f.type=i===0?'lowshelf':i===7?'highshelf':'peaking';f.frequency.value=hz;f.Q.value=1;node.connect(f);node=f;return f});node.connect(ac.destination);slot.ctx=ac;void ac.resume();const raw=localStorage.getItem('ysfm-tx-eq');if(raw){const vals=JSON.parse(raw);slot.filters.forEach((f,i)=>f.gain.value=Number(vals[i]||0))}}catch{}return slot})
+    slots.current=Array.from({length:3},()=>{const el=new Audio();el.preload='auto';const slot:Slot={el,uid:null,synced:false,retryAt:0,retries:0};try{const ac=new AudioContext(),src=ac.createMediaElementSource(el);let node:AudioNode=src;const bands=[100,200,400,800,1200,1600,2400,3200];slot.preamp=ac.createGain();src.connect(slot.preamp);let node:AudioNode=slot.preamp;slot.filters=bands.map((hz,i)=>{const f=ac.createBiquadFilter();f.type=i===0?'lowshelf':i===7?'highshelf':'peaking';f.frequency.value=hz;f.Q.value=1;node.connect(f);node=f;return f});slot.compressor=ac.createDynamicsCompressor();slot.compressor.threshold.value=-18;slot.compressor.knee.value=18;slot.compressor.ratio.value=3;slot.compressor.attack.value=0.012;slot.compressor.release.value=0.22;node.connect(slot.compressor);slot.compressor.connect(ac.destination);slot.ctx=ac;void ac.resume();const raw=localStorage.getItem('ysfm-tx-eq');if(raw){const vals=JSON.parse(raw);slot.filters.forEach((f,i)=>f.gain.value=Number(vals[i]||0))}slot.preamp.gain.value=Number(localStorage.getItem('ysfm-tx-preamp')||'1');slot.compressor.ratio.value=Number(localStorage.getItem('ysfm-tx-compression')||'3')}catch{}return slot})
   },[])
 
   useEffect(()=>{
@@ -43,7 +43,7 @@ export function useBroadcast(data:NowResponse|undefined, playing:boolean, volume
         const expected=Math.max(0,(now-track.startAt)/1000)
         if(el.readyState>=1&&(!slot.synced||Math.abs(el.currentTime-expected)>DRIFT_TOLERANCE_S)){try{if(!el.duration||expected<el.duration-1)el.currentTime=expected;slot.synced=true}catch{}}
         if(el.readyState<3&&!el.ended)buffering=true
-        if(slot.filters){try{const vals=JSON.parse(localStorage.getItem('ysfm-tx-eq')||'[0,0,0,0,0,0,0,0]');slot.filters.forEach((f,i)=>f.gain.value=Number(vals[i]||0))}catch{}}el.volume=clamp(trackGain(track,now)*volume)
+        if(slot.filters){try{const vals=JSON.parse(localStorage.getItem('ysfm-tx-eq')||'[0,0,0,0,0,0,0,0]');slot.filters.forEach((f,i)=>f.gain.value=Number(vals[i]||0));if(slot.preamp)slot.preamp.gain.value=Number(localStorage.getItem('ysfm-tx-preamp')||'1');if(slot.compressor)slot.compressor.ratio.value=Number(localStorage.getItem('ysfm-tx-compression')||'3')}catch{}}el.volume=clamp(trackGain(track,now)*volume)
         if(el.paused&&!el.ended&&now>=slot.retryAt){el.play().then(()=>{slot.retries=0}).catch(()=>{buffering=true;slot.retries++;slot.retryAt=now+Math.min(8000,1000*slot.retries);if(slot.retries>=3){try{el.load()}catch{};slot.retries=0;slot.retryAt=now+2500}})}
       }
       const onAir=active.length>0
