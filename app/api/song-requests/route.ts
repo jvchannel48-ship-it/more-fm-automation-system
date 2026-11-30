@@ -1,0 +1,7 @@
+import {NextResponse} from 'next/server'
+import {readJson,writeJson} from '@/lib/storage'
+export const dynamic='force-dynamic'
+type RequestItem={id:string;name:string;artist:string;title:string;createdAt:string;status:'queued'}
+const PATH='station/song-requests.json'
+export async function GET(){return NextResponse.json(await readJson<RequestItem[]>(PATH,[]))}
+export async function POST(req:Request){try{const body=await req.json();const name=typeof body.name==='string'?body.name.trim():'';const artist=typeof body.artist==='string'?body.artist.trim():'';const title=typeof body.title==='string'?body.title.trim():'';if(name.length<2||name.length>60||artist.length<1||artist.length>120||title.length<1||title.length>120)return NextResponse.json({error:'Please enter your name, artist and song title.'},{status:400});const requests=await readJson<RequestItem[]>(PATH,[]);const item:RequestItem={id:Date.now().toString()+Math.random().toString(36).slice(2,7),name,artist,title,createdAt:new Date().toISOString(),status:'queued'};await writeJson(PATH,[item,...requests].slice(0,500));return NextResponse.json({ok:true,request:item},{status:201})}catch{return NextResponse.json({error:'Song request service is temporarily unavailable.'},{status:500})}}
