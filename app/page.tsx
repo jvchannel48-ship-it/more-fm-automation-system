@@ -2,7 +2,8 @@
 import {useState,useEffect} from 'react'
 import useSWR from 'swr'
 import {X,ChevronLeft,ChevronRight} from 'lucide-react'
-import {DiscoverNews} from '@/components/station/discover-news'\nimport {SongRequest} from '@/components/station/song-request'
+import {DiscoverNews} from '@/components/station/discover-news' 
+import {SongRequest} from '@/components/station/song-request'
 type BannerData={enabled:boolean;banners:string[]}
 const fetcher=(url:string)=>fetch(url,{cache:'no-store'}).then(r=>r.json() as Promise<BannerData>)
 export default function Home(){const {data}=useSWR('/api/screen-banner',fetcher,{refreshInterval:15000});const [closed,setClosed]=useState(false);const [index,setIndex]=useState(0);useEffect(()=>{if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{})}},[]);const banners=data?.banners??[];const show=!!data?.enabled&&banners.length>0&&!closed
