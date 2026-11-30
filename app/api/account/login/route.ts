@@ -1,0 +1,6 @@
+import {NextResponse} from 'next/server'
+import {readJson} from '@/lib/storage'
+import {scryptSync,timingSafeEqual} from 'node:crypto'
+import {makeSession,sessionCookie} from '@/lib/account-auth'
+type Account={id?:string;name:string;email?:string;username?:string;hash:string;salt:string}
+export async function POST(req:Request){try{const {email,password}=await req.json();if(typeof email!=='string'||typeof password!=='string')return NextResponse.json({error:'Enter your email and password.'},{status:400});const accounts=await readJson<Account[]>('accounts/ysfm-users.json',[]);const a=accounts.find(x=>(x.email||'').toLowerCase()===email.trim().toLowerCase());if(!a||!a.email||!a.id)return NextResponse.json({error:'Incorrect email or password.'},{status:401});const actual=scryptSync(password,a.salt,64),expected=Buffer.from(a.hash,'hex');if(actual.length!==expected.length||!timingSafeEqual(actual,expected))return NextResponse.json({error:'Incorrect email or password.'},{status:401});const res=NextResponse.json({ok:true,user:{name:a.name,email:a.email}});res.cookies.set(sessionCookie(makeSession({id:a.id,name:a.name,email:a.email})));return res}catch{return NextResponse.json({error:'Login service unavailable.'},{status:500})}}
