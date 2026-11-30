@@ -1,26 +1,76 @@
 import 'server-only'
-import { get, put } from '@vercel/blob'
 import type { StationSettings } from './types'
+
+function supabaseConfig() {
+  const url = process.env.RJ_FM_SUPABASE_URL || process.env.NEXT_PUBLIC_RJ_FM_SUPABASE_URL || process.env.MY_PREFIX_SUPABASE_URL || process.env.NEXT_PUBLIC_MY_PREFIX_SUPABASE_URL
+  const key = process.env.RJ_FM_SUPABASE_SERVICE_ROLE_KEY || process.env.RJ_FM_SUPABASE_SECRET_KEY || process.env.MY_PREFIX_SUPABASE_SERVICE_ROLE_KEY || process.env.MY_PREFIX_SUPABASE_SECRET_KEY
+  if (!url || !key) throw new Error('Supabase server credentials are not configured')
+  return { url: url.replace(/\\/$/, ''), key }
+}
+
+function supabaseHeaders(key: string) {
+  return { apikey: key, Authorization: `Bearer ${key}` }
+}
 
 export async function readJson<T>(pathname: string, fallback: T): Promise<T> {
   try {
-    const result = await get(pathname, { access: 'private', useCache: false })
-    if (!result || !result.stream) return fallback
-    const text = await new Response(result.stream).text()
-    return JSON.parse(text) as T
-  } catch {
+    const { url, key } = supabaseConfig()
+    const response = await fetch(`${url}/rest/v1/ysfm_kv?key=eq.${encodeURIComponent(pathname)}&select=value&limit=1`, {
+      headers: { ...supabaseHeaders(key), Accept: 'application/json' },
+      cache: 'no-store',
+    })
+    if (!response.ok) throw new Error(`Supabase read failed: ${response.status}`)
+    const rows = await response.json() as Array<{ value: T }>
+    return rows[0]?.value ?? fallback
+  } catch (error) {
+    console.error('[morefm] Supabase JSON read failed', error)
     return fallback
   }
 }
 
 export async function writeJson(pathname: string, data: unknown) {
-  await put(pathname, JSON.stringify(data), {
-    access: 'private',
-    allowOverwrite: true,
-    addRandomSuffix: false,
-    contentType: 'application/json',
-    cacheControlMaxAge: 60,
+  const { url, key } = supabaseConfig()
+  const response = await fetch(`${url}/rest/v1/ysfm_kv?on_conflict=key`, {
+    method: 'POST',
+    headers: {
+      ...supabaseHeaders(key),
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=minimal',
+    },
+    body: JSON.stringify({ key: pathname, value: data, updated_at: new Date().toISOString() }),
+    cache: 'no-store',
   })
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '')
+    throw new Error(`Supabase JSON write failed: ${response.status} ${detail.slice(0, 300)}`)
+  }
+}
+
+export async function uploadPublicImage(pathname: string, file: File): Promise<string> {
+  const { url, key } = supabaseConfig()
+  const headers = supabaseHeaders(key)
+  const bucketResponse = await fetch(`${url}/storage/v1/bucket`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: 'ysfm-media', name: 'ysfm-media', public: true, file_size_limit: 8388608, allowed_mime_types: ['image/*'] }),
+    cache: 'no-store',
+  })
+  if (!bucketResponse.ok && bucketResponse.status !== 409) {
+    const detail = await bucketResponse.text().catch(() => '')
+    throw new Error(`Supabase media bucket setup failed: ${bucketResponse.status} ${detail.slice(0, 200)}`)
+  }
+  const safePath = pathname.split('/').map(encodeURIComponent).join('/')
+  const uploadResponse = await fetch(`${url}/storage/v1/object/ysfm-media/${safePath}`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true' },
+    body: await file.arrayBuffer(),
+    cache: 'no-store',
+  })
+  if (!uploadResponse.ok) {
+    const detail = await uploadResponse.text().catch(() => '')
+    throw new Error(`Supabase image upload failed: ${uploadResponse.status} ${detail.slice(0, 200)}`)
+  }
+  return `${url}/storage/v1/object/public/ysfm-media/${safePath}`
 }
 
 export const SETTINGS_PATH = 'station/settings.json'
