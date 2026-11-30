@@ -103,7 +103,7 @@ function eligibleArtists(pool: Artist[], history: HistoryEntry[], now: number) {
 }
 
 async function findSong(program: Program, songCount: number, history: HistoryEntry[], now: number, remixMode = false, customArtists: StationSettings['customArtists'] = []) {
-  if (remixMode) return findRemixSong(history);
+  if (remixMode && !program.christmasOnly) return findRemixSong(history);
   const language = languageForSlot(program, songCount)
   const playedIds = new Set(history.map((h) => h.id))
   const playedKeys = new Set(history.map((h) => h.key))
