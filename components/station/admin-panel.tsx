@@ -10,7 +10,8 @@ import type { AdminStatus } from '@/lib/types'
 import { Textarea } from '@/components/ui/textarea'
 import { DailyTriviaAdmin } from './daily-trivia-admin'
 import { ScreenBannerAdmin } from './screen-banner-admin'
-import { MidiOkeEarningsAdmin } from './midioke-earnings-admin'\nimport { CommentProtectionAdmin } from './comment-protection-admin'
+import { MidiOkeEarningsAdmin } from './midioke-earnings-admin'
+import { CommentProtectionAdmin } from './comment-protection-admin'
 
 const fetcher = (url: string) =>
   fetch(url).then((r) => {
