@@ -3,7 +3,7 @@ export const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000
 export const SIGN_OFF_HOUR = 1
 export const SIGN_ON_HOUR = 4
 
-export type ProgramId = 'sunday-oldies' | 'english-love' | 'disco' | 'night-love' | 'love-mix' | 'off-air'
+export type ProgramId = 'sunday-oldies' | 'english-love' | 'disco' | 'night-love' | 'love-mix' | 'christmas' | 'off-air'
 
 export type Language = 'english' | 'tagalog'
 
@@ -18,6 +18,7 @@ export interface Program {
   pools: Record<Language, Artist[]>
   variants: Record<Language, string[]>
   tagalogOnly?: boolean
+  christmasOnly?: boolean
 }
 
 function artists(language: Language, entries: string[]): Artist[] {
@@ -303,6 +304,36 @@ const EASY_TAGALOG = artists('tagalog', [
   'Cup of Joe|cup of joe', 'Arthur Nery|arthur nery',
 ])
 
+const CHRISTMAS_ENGLISH = artists('english', [
+  'Mariah Carey|mariah carey',
+  'Michael Buble|michael buble',
+  'Wham|wham',
+  'Brenda Lee|brenda lee',
+  'Andy Williams|andy williams',
+  'Bing Crosby|bing crosby',
+  'Nat King Cole|nat king cole',
+  'Frank Sinatra|frank sinatra',
+  'Dean Martin|dean martin',
+  'Kelly Clarkson|kelly clarkson',
+  'Jose Mari Chan|jose mari chan',
+  'Paul McCartney|paul mccartney',
+  'Elvis Presley|elvis presley',
+])
+const CHRISTMAS_TAGALOG = artists('tagalog', [
+  'Jose Mari Chan|jose mari chan',
+  'Apo Hiking Society|apo hiking',
+  'Gary Valenciano|gary valenciano',
+  'Regine Velasquez|regine',
+  'Sharon Cuneta|sharon cuneta',
+  'Jamie Rivera|jamie rivera',
+  'Lea Salonga|lea salonga',
+  'Kuh Ledesma|kuh ledesma',
+  'Ariel Rivera|ariel rivera',
+  'The Company|the company',
+  'Basil Valdez|basil valdez',
+  'VST & Company|vst',
+])
+
 const LOVE_VARIANTS = ['', 'official audio', 'lyrics', 'greatest hits', 'love song']
 const OPM_VARIANTS = ['', 'official audio', 'lyrics', 'OPM', 'greatest hits']
 
@@ -333,6 +364,15 @@ export const PROGRAMS: Record<ProgramId, Program> = {
     pools: { english: EASY_ENGLISH, tagalog: EASY_TAGALOG },
     variants: { english: LOVE_VARIANTS, tagalog: OPM_VARIANTS },
   },
+  christmas: {
+    id: 'christmas',
+    pools: { english: CHRISTMAS_ENGLISH, tagalog: CHRISTMAS_TAGALOG },
+    variants: {
+      english: ['Christmas song official audio', 'Christmas classics', 'holiday song'],
+      tagalog: ['Christmas song OPM', 'Pasko official audio', 'Christmas OPM'],
+    },
+    christmasOnly: true,
+  },
   'off-air': {
     id: 'off-air',
     pools: { english: [], tagalog: [] },
@@ -347,7 +387,7 @@ export interface ManilaTime {
 
 export function manilaTime(ms: number): ManilaTime {
   const d = new Date(ms + MANILA_OFFSET_MS)
-  return { hour: d.getUTCHours(), day: d.getUTCDay() }
+  return { hour: d.getUTCHours(), day: d.getUTCDay(), month: d.getUTCMonth() }
 }
 
 export function isOffAir(ms: number): boolean {
