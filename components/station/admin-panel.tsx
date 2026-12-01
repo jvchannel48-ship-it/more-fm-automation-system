@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { RefreshCw,ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,9 @@ import { ScreenBannerAdmin } from './screen-banner-admin'
 import { MidiOkeEarningsAdmin } from './midioke-earnings-admin'
 import { CommentProtectionAdmin } from './comment-protection-admin'
 
+type NavKey='home'|'midioke'|'daily-trivia'|'profile'|'info'
+type NavSetting={enabled:boolean;notFound:boolean}
+const navLabels:{key:NavKey;label:string}[]=[{key:'home',label:'Home'},{key:'midioke',label:'MidiOke'},{key:'daily-trivia',label:'Daily Trivia'},{key:'profile',label:'Profile'},{key:'info',label:'Info'}]
 const fetcher = (url: string) =>
   fetch(url).then((r) => {
     if (!r.ok) throw new Error('Unauthorized')
@@ -35,6 +38,9 @@ export function AdminPanel() {
   const [whatsNewDraft, setWhatsNewDraft] = useState<string | null>(null)
   const [artistDraft,setArtistDraft]=useState<string|null>(null)
   const [scanResult,setScanResult]=useState<string[]>([])
+  const [navSettings,setNavSettings]=useState<Record<NavKey,NavSetting>>({home:{enabled:true,notFound:false},midioke:{enabled:true,notFound:false},'daily-trivia':{enabled:true,notFound:false},profile:{enabled:true,notFound:false},info:{enabled:true,notFound:false}})
+  useEffect(()=>{fetch('/api/navigation',{cache:'no-store'}).then(r=>r.json()).then(setNavSettings).catch(()=>{})},[])
+  const changeNav=async(key:NavKey,field:keyof NavSetting,value:boolean)=>{const next={...navSettings,[key]:{...navSettings[key],[field]:value}};setNavSettings(next);try{const r=await fetch('/api/navigation',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});if(!r.ok)throw new Error();}catch{setError('Hindi na-save ang navigation control. Mag-login ulit sa Admin kung nag-expire ang session.');fetch('/api/navigation',{cache:'no-store'}).then(r=>r.json()).then(setNavSettings).catch(()=>{})}}
 
   const send = async (method: 'PUT' | 'POST', body?: object) => {
     setBusy(true)
@@ -106,6 +112,7 @@ export function AdminPanel() {
           <span className={`pointer-events-none block size-6 rounded-full bg-background shadow transition-transform ${data?.fullBass ? 'translate-x-6' : 'translate-x-0'}`} />
         </button>
       </div>
+      <section className="space-y-3 border-t pt-4"><h3 className="font-semibold">Bottom Navigation Controls</h3><p className="text-xs text-muted-foreground">Puwedeng itago ang button o gawing 404 ang napiling navigation page.</p>{navLabels.map(({key,label})=><div key={key} className="rounded-xl border p-3"><div className="flex items-center justify-between gap-3"><Label>{label} · Button ON/OFF</Label><Switch checked={navSettings[key].enabled} disabled={busy} onCheckedChange={v=>changeNav(key,'enabled',v)}/></div><div className="mt-2 flex items-center justify-between gap-3"><Label>{label} · 404 Not Found</Label><Switch checked={navSettings[key].notFound} disabled={busy||!navSettings[key].enabled} onCheckedChange={v=>changeNav(key,'notFound',v)}/></div></div>)}</section>
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
 
       <div className="flex items-center justify-between gap-3">
