@@ -47,6 +47,7 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
       for (const s of slots.current) if (s.uid && !wantedIds.has(s.uid)) {
         s.el.pause()
         s.el.removeAttribute('src')
+        s.el.load()
         s.uid = null
         s.synced = false
       }
@@ -111,7 +112,7 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
   }, [playing])
 
   useEffect(() => () => {
-    for (const s of slots.current) { s.el.pause(); s.el.removeAttribute('src') }
+    for (const s of slots.current) { s.el.pause(); s.el.removeAttribute('src'); s.el.load() }
     slots.current = []
   }, [])
 
