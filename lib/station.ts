@@ -102,11 +102,24 @@ function eligibleArtists(pool: Artist[], history: HistoryEntry[], now: number) {
   return shuffle([...new Map(pool.map((a) => [a.name, a])).values()])
 }
 
-async function findSong(program: Program, songCount: number, history: HistoryEntry[], now: number, remixMode = false, customArtists: StationSettings['customArtists'] = []) {
+function philippineDayStart(timestamp: number) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date(timestamp))
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0)
+  return Date.UTC(part('year'), part('month') - 1, part('day')) - 8 * 60 * 60 * 1000
+}
+
+async function findSong(program: Program, songCount: number, history: HistoryEntry[], now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], djYuanHongMode = false) {
   if (remixMode && !program.christmasOnly) return findRemixSong(history);
   const language = languageForSlot(program, songCount)
   const playedIds = new Set(history.map((h) => h.id))
   const playedKeys = new Set(history.map((h) => h.key))
+  // DJ mode adds a title-only daily lock (Philippine time), catching duplicate uploads
+  // even when BetaDash returns a different provider ID or artist suffix.
+  const playedTodayTitles = djYuanHongMode
+    ? new Set(history.filter((h) => h.t >= philippineDayStart(now)).map((h) => h.key.split('::')[0]))
+    : new Set<string>()
   const customPool=(customArtists??[]).filter(a=>a.language===language).map(a=>({name:a.name,match:a.name.toLowerCase(),language:a.language}))
   const candidatesArtists = eligibleArtists([...program.pools[language],...customPool], history, now)
   const variants = program.variants[language]
@@ -121,7 +134,7 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
       const seconds = parseDuration(item.duration ?? '')
       if (seconds < 120 || seconds > 420) return false
       if (!isAllowed(item.title, artist)) return false
-      return !playedIds.has(item.id) && !playedKeys.has(songKey(item.title, artist.name))
+      return !playedIds.has(item.id) && !playedKeys.has(songKey(item.title, artist.name)) && !playedTodayTitles.has(songKey(item.title))
     })
 
     for (const item of shuffle(candidates.slice(0, 10)).slice(0, 2)) {
@@ -228,7 +241,7 @@ function nextStart(state: StationState, now: number) {
   return Math.max(now, trackEnd(last) - last.fadeOut * 1000)
 }
 
-async function fill(state: StationState, now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], autoAddArtistNames = false) {
+async function fill(state: StationState, now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], autoAddArtistNames = false, djYuanHongMode = false) {
   let guard = 0
   while (state.tracks.filter((t) => t.startAt > now).length < 1 && guard++ < 3) {
     const startAt = nextStart(state, now)
@@ -238,7 +251,7 @@ async function fill(state: StationState, now: number, remixMode = false, customA
 
     const request = state.pendingRequests?.[0]
     const requestedSong = request ? await findRequestedSong(request, state.history) : null
-    const song = requestedSong ?? (await findSong(program, state.songCount, state.history, startAt, remixMode, customArtists))
+    const song = requestedSong ?? (await findSong(program, state.songCount, state.history, startAt, remixMode, customArtists, djYuanHongMode))
     if (!song) break
     if (requestedSong) state.pendingRequests?.shift()
     // Song lookup can take several seconds; never schedule a fresh start in the past.
@@ -297,7 +310,7 @@ export async function getNowPlaying(): Promise<NowResponse> {
   if (needsFill && state.fillingUntil < now) {
     state.fillingUntil = now + FILL_LOCK_MS
     await writeJson(STATE_PATH, state)
-    await fill(state, now, settings.remixMode, settings.customArtists, settings.autoAddArtistNames)
+    await fill(state, now, settings.remixMode, settings.customArtists, settings.autoAddArtistNames, settings.djYuanHongMode)
     state.fillingUntil = 0
     await writeJson(STATE_PATH, state)
   } else if (changed) {
