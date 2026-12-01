@@ -19,6 +19,7 @@ export interface StationSettings {
   screenBanners?: string[]
   customArtists?: {name:string;genre:string;language:'english'|'tagalog'}[]
   cloudflareVerification?: boolean\n  autoAddArtistNames?: boolean
+  djYuanHongMode?: boolean
 }
 
 export interface NowResponse {
