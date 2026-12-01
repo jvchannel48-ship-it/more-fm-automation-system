@@ -383,6 +383,7 @@ export const PROGRAMS: Record<ProgramId, Program> = {
 export interface ManilaTime {
   hour: number
   day: number
+  month: number
 }
 
 export function manilaTime(ms: number): ManilaTime {
@@ -408,9 +409,18 @@ export function nextSignOn(ms: number): number {
  * the day. Sunday morning keeps its classic OPM oldies feature; disco rotation
  * is intentionally not scheduled so the station stays relaxed.
  */
-export function programAt(ms: number): Program {
-  const { hour, day } = manilaTime(ms)
+export function programAt(ms: number, songCount = 0): Program {
+  const { hour, day, month } = manilaTime(ms)
   if (hour >= SIGN_OFF_HOUR && hour < SIGN_ON_HOUR) return PROGRAMS['off-air']
+  // September-November: one Christmas song in every eight-song cycle.
+  // December: five consecutive Christmas songs, then five regular songs.
+  // January 1 onward: normal rotation automatically resumes.
+  const christmasSlot = month >= 8 && month <= 10
+    ? songCount % 8 === 0
+    : month === 11
+      ? songCount % 10 < 5
+      : false
+  if (christmasSlot) return PROGRAMS.christmas
   if (day === 0 && hour >= 4 && hour < 9) return PROGRAMS['sunday-oldies']
   if (hour >= 20) return PROGRAMS['night-love']
   if (hour >= 4 && hour < 11) return PROGRAMS['english-love']
