@@ -37,7 +37,7 @@ interface SearchItem {
 }
 
 const AI_RULE =
-  /\bai\b|a\.i\.|artificial intelligence|suno|udio|voice ?clon|cloned|\bclone\b|deepfake|synthetic|generated|remake|re-?imagined|\bcover\b|covered by|tribute|version|parody|impersonat|soundalike/i
+  /\bai\b|a\.i\.|artificial intelligence|ai[- ]?(?:song|music|cover|remix|version|voice|vocal|generated)|suno|udio|elevenlabs|voice ?clon|cloned|\bclone\b|deepfake|synthetic|generated|remake|re-?imagined|\bcover\b|covered by|tribute|version|parody|impersonat|soundalike|voice conversion/i
 
 const ROCK_RULE = /rock|metal|punk|grunge|emo\b|screamo|hardcore|headbang/i
 
@@ -82,7 +82,7 @@ function isAIResult(item: SearchItem) {
 /** Strict gatekeeper: original recording by the scheduled artist, English/Tagalog only, no AI, no rock. */
 function isAllowed(title: string, artist: Artist) {
   if (NON_LATIN.test(title)) return false
-  if (isAIResult(item) || AI_RULE.test(title) || ROCK_RULE.test(title)) return false
+  if (AI_RULE.test(title) || ROCK_RULE.test(title)) return false
   if (QUALITY_RULE.test(title) || FOREIGN_RULE.test(title)) return false
   return ` ${normalize(title)} `.includes(` ${normalize(artist.match)} `)
 }
@@ -180,7 +180,7 @@ async function findRemixSong(history: HistoryEntry[], djYuanHongMode = false, no
       const seconds = parseDuration(item.duration ?? '')
       const title = item.title ?? ''
       if (seconds < 120 || seconds > 480 || NON_LATIN.test(title)) return false
-      if (AI_RULE.test(title) || ROCK_RULE.test(title)) return false
+      if (isAIResult(item) || AI_RULE.test(title) || ROCK_RULE.test(title)) return false
       if (!/remix|techno|dance|disco/i.test(title)) return false
       return !playedIds.has(item.id) && !playedKeys.has(songKey(title, 'Remix DJ')) && !playedTodayTitles.has(songKey(title))
     })).slice(0, 8)
