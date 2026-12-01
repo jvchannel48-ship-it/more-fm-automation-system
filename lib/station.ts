@@ -180,7 +180,7 @@ async function findRemixSong(history: HistoryEntry[], djYuanHongMode = false, no
       const seconds = parseDuration(item.duration ?? '')
       const title = item.title ?? ''
       if (seconds < 120 || seconds > 480 || NON_LATIN.test(title)) return false
-      if (isAIResult(item) || AI_RULE.test(title) || ROCK_RULE.test(title)) return false
+      if (AI_RULE.test(title) || ROCK_RULE.test(title)) return false
       if (!/remix|techno|dance|disco/i.test(title)) return false
       return !playedIds.has(item.id) && !playedKeys.has(songKey(title, 'Remix DJ')) && !playedTodayTitles.has(songKey(title))
     })).slice(0, 8)
