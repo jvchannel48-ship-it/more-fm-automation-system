@@ -18,7 +18,8 @@ export interface StationSettings {
   screenBannerEnabled?: boolean
   screenBanners?: string[]
   customArtists?: {name:string;genre:string;language:'english'|'tagalog'}[]
-  cloudflareVerification?: boolean\n  autoAddArtistNames?: boolean
+  cloudflareVerification?: boolean
+  autoAddArtistNames?: boolean
   djYuanHongMode?: boolean
 }
 
