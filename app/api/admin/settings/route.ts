@@ -10,7 +10,7 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const body = (await request.json().catch(() => ({}))) as { broadcastEnabled?: unknown; remixMode?: unknown; fullBass?: unknown; autoPost?: unknown; whatsNew?: unknown; screenBannerEnabled?: unknown; screenBanners?: unknown; customArtists?: unknown; cloudflareVerification?: unknown; autoAddArtistNames?: unknown }
+  const body = (await request.json().catch(() => ({}))) as { broadcastEnabled?: unknown; remixMode?: unknown; fullBass?: unknown; autoPost?: unknown; whatsNew?: unknown; screenBannerEnabled?: unknown; screenBanners?: unknown; customArtists?: unknown; cloudflareVerification?: unknown; autoAddArtistNames?: unknown; djYuanHongMode?: unknown }
   const current = await getSettings()
   const next = {
     broadcastEnabled: typeof body.broadcastEnabled === 'boolean' ? body.broadcastEnabled : current.broadcastEnabled,
@@ -23,6 +23,7 @@ export async function PUT(request: NextRequest) {
     customArtists: Array.isArray(body.customArtists) ? body.customArtists.filter((a:any)=>a&&typeof a.name==='string'&&typeof a.genre==='string'&&(a.language==='english'||a.language==='tagalog')).filter((a:any,i:number,all:any[])=>all.findIndex((b:any)=>b&&typeof b.name==='string'&&b.name.trim().toLowerCase()===a.name.trim().toLowerCase())===i) : current.customArtists ?? [],
     cloudflareVerification: typeof body.cloudflareVerification==='boolean' ? body.cloudflareVerification : current.cloudflareVerification ?? false,
     autoAddArtistNames: typeof body.autoAddArtistNames==='boolean' ? body.autoAddArtistNames : current.autoAddArtistNames ?? false,
+    djYuanHongMode: typeof body.djYuanHongMode === 'boolean' ? body.djYuanHongMode : current.djYuanHongMode ?? false,
   }
   await writeJson(SETTINGS_PATH, next)
   return NextResponse.json(await getAdminStatus())
