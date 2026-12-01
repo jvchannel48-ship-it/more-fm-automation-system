@@ -17,6 +17,7 @@ function readNumber(key: string, fallback: number) {
 }
 export function useBroadcast(data: NowResponse | undefined, playing: boolean, volume: number) {
   const slots = useRef<Slot[]>([])
+  const completed = useRef(new Set<string>())
   const offset = useRef(0)
   const [state, setState] = useState({ onAir: false, buffering: false })
   useEffect(() => { if (data) offset.current = data.serverTime - Date.now() }, [data])
@@ -30,6 +31,15 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         el.muted = false
         el.volume = 1
         const slot: Slot = { el, uid: null, synced: false, retryAt: 0, retries: 0 }
+        // Release the browser's media resource as soon as a downloaded track finishes.
+        el.addEventListener('ended', () => {
+          if (slot.uid) completed.current.add(slot.uid)
+          el.pause()
+          el.removeAttribute('src')
+          el.load()
+          slot.uid = null
+          slot.synced = false
+        })
         // Keep playback on the native HTMLAudioElement path for reliable stream audio.
         return slot
       })
@@ -40,8 +50,8 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
     const tick = () => {
       const now = Date.now() + offset.current
       const tracks = data?.tracks ?? []
-      const active = tracks.filter(t => now >= t.startAt && now < t.startAt + t.duration * 1000)
-      const upcoming = tracks.filter(t => t.startAt > now && t.startAt - now < PRELOAD_AHEAD_MS)
+      const active = tracks.filter(t => !completed.current.has(t.uid) && now >= t.startAt && now < t.startAt + t.duration * 1000)
+      const upcoming = tracks.filter(t => !completed.current.has(t.uid) && t.startAt > now && t.startAt - now < PRELOAD_AHEAD_MS)
       const wanted = [...active, ...upcoming].slice(0, slots.current.length)
       const wantedIds = new Set(wanted.map(t => t.uid))
       for (const s of slots.current) if (s.uid && !wantedIds.has(s.uid)) {
