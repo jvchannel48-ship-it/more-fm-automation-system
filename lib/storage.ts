@@ -5,7 +5,7 @@ function supabaseConfig() {
   const url = process.env.RJ_FM_SUPABASE_URL || process.env.NEXT_PUBLIC_RJ_FM_SUPABASE_URL || process.env.MY_PREFIX_SUPABASE_URL || process.env.NEXT_PUBLIC_MY_PREFIX_SUPABASE_URL
   const key = process.env.RJ_FM_SUPABASE_SERVICE_ROLE_KEY || process.env.RJ_FM_SUPABASE_SECRET_KEY || process.env.MY_PREFIX_SUPABASE_SERVICE_ROLE_KEY || process.env.MY_PREFIX_SUPABASE_SECRET_KEY
   if (!url || !key) throw new Error('Supabase server credentials are not configured')
-  return { url: url.replace(/\\/$/, ''), key }
+  return { url: url.replace(/\/$/, ''), key }
 }
 
 function supabaseHeaders(key: string) {
