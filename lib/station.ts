@@ -111,7 +111,7 @@ function philippineDayStart(timestamp: number) {
 }
 
 async function findSong(program: Program, songCount: number, history: HistoryEntry[], now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], djYuanHongMode = false) {
-  if (remixMode && !program.christmasOnly) return findRemixSong(history);
+  if (remixMode && !program.christmasOnly) return findRemixSong(history, djYuanHongMode, now);
   const language = languageForSlot(program, songCount)
   const playedIds = new Set(history.map((h) => h.id))
   const playedKeys = new Set(history.map((h) => h.key))
@@ -158,9 +158,12 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
 }
 
 
-async function findRemixSong(history: HistoryEntry[]) {
+async function findRemixSong(history: HistoryEntry[], djYuanHongMode = false, now = Date.now()) {
   const playedIds = new Set(history.map((h) => h.id))
   const playedKeys = new Set(history.map((h) => h.key))
+  const playedTodayTitles = djYuanHongMode
+    ? new Set(history.filter((h) => h.t >= philippineDayStart(now)).map((h) => h.key.split('::')[0]))
+    : new Set<string>()
   const queries = ['techno dance remix hits', 'disco techno remix', 'Christmas dance techno remix', 'Christmas disco remix']
   for (const query of queries) {
     const data = await fetchJson<{ items?: SearchItem[] }>(`${API_BASE}?search=${encodeURIComponent(query)}`, 15000)
@@ -170,7 +173,7 @@ async function findRemixSong(history: HistoryEntry[]) {
       if (seconds < 120 || seconds > 480 || NON_LATIN.test(title)) return false
       if (AI_RULE.test(title) || ROCK_RULE.test(title)) return false
       if (!/remix|techno|dance|disco/i.test(title)) return false
-      return !playedIds.has(item.id) && !playedKeys.has(songKey(title, 'Remix DJ'))
+      return !playedIds.has(item.id) && !playedKeys.has(songKey(title, 'Remix DJ')) && !playedTodayTitles.has(songKey(title))
     })).slice(0, 8)
     for (const item of candidates) {
       const dl = await fetchJson<{ downloadUrl?: string }>(`${API_BASE}?download=${encodeURIComponent(item.url)}&type=mp3`, 30000)
