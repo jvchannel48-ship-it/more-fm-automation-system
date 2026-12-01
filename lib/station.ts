@@ -136,7 +136,7 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
   for (const artist of candidatesArtists) {
     const variant = variants[Math.floor(Math.random() * variants.length)] ?? ''
     const data = await fetchJson<{ items?: SearchItem[] }>(
-      `${API_BASE}?search=${encodeURIComponent(`${artist.name} ${variant}`.trim())}`,
+      `${API_BASE}?search=${encodeURIComponent((artist.searchQuery || `${artist.name} ${variant}`).trim())}`,
       15_000,
     )
     const candidates = (data?.items ?? []).filter((item) => {
