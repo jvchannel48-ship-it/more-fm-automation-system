@@ -11,6 +11,7 @@ export interface Artist {
   name: string
   match: string
   language: Language
+  searchQuery?: string
 }
 
 export interface Program {
@@ -23,8 +24,8 @@ export interface Program {
 
 function artists(language: Language, entries: string[]): Artist[] {
   return entries.map((entry) => {
-    const [name, match] = entry.split('|')
-    return { name, match: (match ?? name).toLowerCase(), language }
+    const [name, match, searchQuery] = entry.split('|')
+    return { name, match: (match ?? name).toLowerCase(), language, ...(searchQuery ? { searchQuery } : {}) }
   })
 }
 
@@ -56,6 +57,17 @@ const PINOY_OLDIES = artists('tagalog', [
 
 const PINOY_LOVE = artists('tagalog', [
   'Rey Valera',
+  'Up Dharma Down|up dharma down|Tadhana Up Dharma Down',
+  'Golden Cañedo|golden canedo|Magpakailanman Golden Cañedo',
+  'This Band|this band',
+  'Silent Sanctuary|silent sanctuary',
+  'Hale|hale',
+  'Orange & Lemons|orange and lemons',
+  'TJ Monterde|tj monterde',
+  'Noel Cabangon|noel cabangon',
+  'Nina|nina',
+  'Juris|juris',
+  'MYMP|mymp',
   'Basil Valdez',
   'Jose Mari Chan',
   'Martin Nievera',
@@ -292,6 +304,17 @@ const EASY_ENGLISH = artists('english', [
 ])
 
 const EASY_TAGALOG = artists('tagalog', [
+  'Up Dharma Down|up dharma down|Tadhana Up Dharma Down',
+  'Golden Cañedo|golden canedo|Magpakailanman Golden Cañedo',
+  'This Band|this band',
+  'Silent Sanctuary|silent sanctuary',
+  'Hale|hale',
+  'Orange & Lemons|orange and lemons',
+  'TJ Monterde|tj monterde',
+  'Noel Cabangon|noel cabangon',
+  'Nina|nina',
+  'Juris|juris',
+  'MYMP|mymp',
   'Jose Mari Chan', 'Basil Valdez', 'Rey Valera', 'Martin Nievera',
   'Ariel Rivera', 'Ogie Alcasid', 'Lea Salonga', 'Kuh Ledesma',
   'Zsa Zsa Padilla', 'Joey Albert', 'Pops Fernandez', 'Side A',
