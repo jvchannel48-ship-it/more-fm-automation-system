@@ -78,6 +78,23 @@ export function AdminPanel() {
         />
       </div>
 
+      <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 p-3">
+        <div className="flex flex-col gap-0.5">
+          <Label htmlFor="dj-yuan-hong-mode">DJ YUAN HONG · ON / OFF</Label>
+          <span className="text-xs text-muted-foreground">ON: BetaDash auto-search at iwas-ulit sa parehong kanta buong araw (Philippine time).</span>
+        </div>
+        <button
+          id="dj-yuan-hong-mode"
+          type="button"
+          role="switch"
+          aria-checked={data?.djYuanHongMode ?? false}
+          disabled={!data || busy}
+          onClick={() => send('PUT', { djYuanHongMode: !(data?.djYuanHongMode ?? false) })}
+          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 ${data?.djYuanHongMode ? 'bg-primary' : 'bg-muted'}`}
+        >
+          <span className={`pointer-events-none block size-6 rounded-full bg-background shadow transition-transform ${data?.djYuanHongMode ? 'translate-x-6' : 'translate-x-0'}`} />
+        </button>
+      </div>
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <Label htmlFor="remix-mode">Remix ON / OFF</Label>
