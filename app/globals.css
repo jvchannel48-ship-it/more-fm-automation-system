@@ -84,3 +84,19 @@
     opacity: 0;
   }
 }
+
+/* Keep the radio app locked to a single-width, vertical-scroll layout. */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  touch-action: pan-y;
+}
+body {
+  -webkit-text-size-adjust: 100%;
+}
+img, video, iframe {
+  max-width: 100%;
+  touch-action: pan-y;
+}
