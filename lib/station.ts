@@ -30,6 +30,10 @@ interface SearchItem {
   title: string
   url: string
   duration: string
+  artist?: string
+  uploader?: string
+  channel?: string
+  description?: string
 }
 
 const AI_RULE =
@@ -70,10 +74,15 @@ function songKey(title: string, artist = '') {
     .join(' ') + (artist ? `::${normalize(artist)}` : '')
 }
 
+/** Reject AI-marked results using every text field exposed by the search provider. */
+function isAIResult(item: SearchItem) {
+  return AI_RULE.test([item.title, item.artist, item.uploader, item.channel, item.description, item.url].filter(Boolean).join(' '))
+}
+
 /** Strict gatekeeper: original recording by the scheduled artist, English/Tagalog only, no AI, no rock. */
 function isAllowed(title: string, artist: Artist) {
   if (NON_LATIN.test(title)) return false
-  if (AI_RULE.test(title) || ROCK_RULE.test(title)) return false
+  if (isAIResult(item) || AI_RULE.test(title) || ROCK_RULE.test(title)) return false
   if (QUALITY_RULE.test(title) || FOREIGN_RULE.test(title)) return false
   return ` ${normalize(title)} `.includes(` ${normalize(artist.match)} `)
 }
@@ -133,7 +142,7 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
     const candidates = (data?.items ?? []).filter((item) => {
       const seconds = parseDuration(item.duration ?? '')
       if (seconds < 120 || seconds > 420) return false
-      if (!isAllowed(item.title, artist)) return false
+      if (isAIResult(item) || !isAllowed(item.title, artist)) return false
       return !playedIds.has(item.id) && !playedKeys.has(songKey(item.title, artist.name)) && !playedTodayTitles.has(songKey(item.title))
     })
 
@@ -197,7 +206,7 @@ async function findRequestedSong(request: { artist: string; title: string }, his
     const normalizedTitle = normalize(item.title ?? '')
     if (seconds < 120 || seconds > 420) return false
     if (!normalizedTitle.includes(wantedTitle)) return false
-    if (!isAllowed(item.title, { name: request.artist, match: normalize(request.artist), language: 'english' })) return false
+    if (isAIResult(item) || !isAllowed(item.title, { name: request.artist, match: normalize(request.artist), language: 'english' })) return false
     return !playedIds.has(item.id) && !playedKeys.has(songKey(item.title, request.artist))
   })
   for (const item of candidates.slice(0, 5)) {
@@ -249,7 +258,7 @@ async function fill(state: StationState, now: number, remixMode = false, customA
   while (state.tracks.filter((t) => t.startAt > now).length < 1 && guard++ < 3) {
     const startAt = nextStart(state, now)
     if (isOffAir(startAt)) break
-    const program = programAt(startAt)
+    const program = programAt(startAt, state.songCount)
     const fadeIn = state.tracks.at(-1)?.fadeOut ?? 0
 
     const request = state.pendingRequests?.[0]
