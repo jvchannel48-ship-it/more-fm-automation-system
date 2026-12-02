@@ -389,9 +389,9 @@ export const PROGRAMS: Record<ProgramId, Program> = {
   },
   christmas: {
     id: 'christmas',
-    pools: { english: CHRISTMAS_ENGLISH, tagalog: CHRISTMAS_TAGALOG },
+    pools: { english: [], tagalog: CHRISTMAS_TAGALOG },
     variants: {
-      english: ['Christmas song official audio', 'Christmas classics', 'holiday song'],
+      english: [],
       tagalog: ['Christmas song OPM', 'Pasko official audio', 'Christmas OPM'],
     },
     christmasOnly: true,
@@ -435,13 +435,13 @@ export function nextSignOn(ms: number): number {
 export function programAt(ms: number, songCount = 0): Program {
   const { hour, day, month } = manilaTime(ms)
   if (hour >= SIGN_OFF_HOUR && hour < SIGN_ON_HOUR) return PROGRAMS['off-air']
-  // September-November: one Christmas song in every eight-song cycle.
-  // December: five consecutive Christmas songs, then five regular songs.
+  // September-November: one Tagalog Christmas song in every eight-song cycle.
+  // December: one Tagalog Christmas song in every ten-song cycle.
   // January 1 onward: normal rotation automatically resumes.
   const christmasSlot = month >= 8 && month <= 10
     ? songCount % 8 === 0
     : month === 11
-      ? songCount % 10 < 5
+      ? songCount % 10 === 0
       : false
   if (christmasSlot) return PROGRAMS.christmas
   if (day === 0 && hour >= 4 && hour < 9) return PROGRAMS['sunday-oldies']
@@ -453,7 +453,7 @@ export function programAt(ms: number, songCount = 0): Program {
 
 /** Rotation: 2 English, then 2 Tagalog, repeating. */
 export function languageForSlot(program: Program, songCount: number): Language {
-  if (program.tagalogOnly) return 'tagalog'
+  if (program.tagalogOnly || program.christmasOnly) return 'tagalog'
   return Math.floor(songCount / 2) % 2 === 0 ? 'english' : 'tagalog'
 }
 
