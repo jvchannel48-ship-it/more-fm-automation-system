@@ -12,11 +12,10 @@ import { DailyTriviaAdmin } from './daily-trivia-admin'
 import { ScreenBannerAdmin } from './screen-banner-admin'
 import { MidiOkeEarningsAdmin } from './midioke-earnings-admin'
 import { CommentProtectionAdmin } from './comment-protection-admin'
-import { IptvAdmin } from './iptv-admin'
 
-type NavKey='home'|'midioke'|'daily-trivia'|'profile'|'info'
+type NavKey='home'|'midioke'|'daily-trivia'|'discover-all'|'profile'|'info'
 type NavSetting={enabled:boolean;notFound:boolean}
-const navLabels:{key:NavKey;label:string}[]=[{key:'home',label:'Home'},{key:'midioke',label:'MidiOke'},{key:'daily-trivia',label:'Daily Trivia'},{key:'profile',label:'Profile'},{key:'info',label:'Info'}]
+const navLabels:{key:NavKey;label:string}[]=[{key:'home',label:'Home'},{key:'midioke',label:'MidiOke'},{key:'daily-trivia',label:'Daily Trivia'},{key:'discover-all',label:'Discover All YS FM Station'},{key:'profile',label:'Profile'},{key:'info',label:'Info'}]
 const fetcher = (url: string) =>
   fetch(url).then((r) => {
     if (!r.ok) throw new Error('Unauthorized')
@@ -39,7 +38,7 @@ export function AdminPanel() {
   const [whatsNewDraft, setWhatsNewDraft] = useState<string | null>(null)
   const [artistDraft,setArtistDraft]=useState<string|null>(null)
   const [scanResult,setScanResult]=useState<string[]>([])
-  const [navSettings,setNavSettings]=useState<Record<NavKey,NavSetting>>({home:{enabled:true,notFound:false},midioke:{enabled:true,notFound:false},'daily-trivia':{enabled:true,notFound:false},profile:{enabled:true,notFound:false},info:{enabled:true,notFound:false}})
+  const [navSettings,setNavSettings]=useState<Record<NavKey,NavSetting>>({home:{enabled:true,notFound:false},midioke:{enabled:true,notFound:false},'daily-trivia':{enabled:true,notFound:false},'discover-all':{enabled:true,notFound:false},profile:{enabled:true,notFound:false},info:{enabled:true,notFound:false}})
   useEffect(()=>{fetch('/api/navigation',{cache:'no-store'}).then(r=>r.json()).then(setNavSettings).catch(()=>{})},[])
   const changeNav=async(key:NavKey,field:keyof NavSetting,value:boolean)=>{const next={...navSettings,[key]:{...navSettings[key],[field]:value}};setNavSettings(next);try{const r=await fetch('/api/navigation',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});if(!r.ok)throw new Error();}catch{setError('Hindi na-save ang navigation control. Mag-login ulit sa Admin kung nag-expire ang session.');fetch('/api/navigation',{cache:'no-store'}).then(r=>r.json()).then(setNavSettings).catch(()=>{})}}
 
@@ -150,7 +149,6 @@ export function AdminPanel() {
       <section className="space-y-3 border-t pt-4"><h3 className="font-semibold">Add Artist / Genre to rotation</h3><p className="text-xs text-muted-foreground">One artist name per line. Names are saved directly for rotation (default genre: Pop; language: English).</p><Textarea rows={5} placeholder="Mariah Carey
 Taylor Swift
 Adele" value={artistDraft??(data?.customArtists??[]).map((a:any)=>a.name+' | '+a.genre+' | '+a.language).join('\\n')} onChange={e=>setArtistDraft(e.target.value)} disabled={!data||busy}/><Button disabled={busy||artistDraft===null} onClick={()=>{const parsed=artistDraft.split('\\n').map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split('|').map(v=>v.trim());const name=parts[0];const genre=parts[1]||'Pop';const language=(parts[2]==='tagalog'?'tagalog':'english') as 'english'|'tagalog';return {name,genre,language}}).filter(a=>a.name);send('PUT',{customArtists:parsed});setArtistDraft(null)}}>Save Artist & Genre list</Button></section>
-      <IptvAdmin />
       <CommentProtectionAdmin />\n      <MidiOkeEarningsAdmin />
       <ScreenBannerAdmin />
       <DailyTriviaAdmin />
