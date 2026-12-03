@@ -22,6 +22,8 @@ export interface StationSettings {
   cloudflareVerification?: boolean
   autoAddArtistNames?: boolean
   djYuanHongMode?: boolean
+  dreamtrackJingleEnabled?: boolean
+  calabangaJingleEnabled?: boolean
 }
 
 export interface NowResponse {
