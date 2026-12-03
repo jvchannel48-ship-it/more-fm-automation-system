@@ -150,6 +150,18 @@ export function AdminPanel() {
       <section className="space-y-3 border-t pt-4"><h3 className="font-semibold">Add Artist / Genre to rotation</h3><p className="text-xs text-muted-foreground">One artist name per line. Names are saved directly for rotation (default genre: Pop; language: English).</p><Textarea rows={5} placeholder="Mariah Carey
 Taylor Swift
 Adele" value={artistDraft??(data?.customArtists??[]).map((a:any)=>a.name+' | '+a.genre+' | '+a.language).join('\\n')} onChange={e=>setArtistDraft(e.target.value)} disabled={!data||busy}/><Button disabled={busy||artistDraft===null} onClick={()=>{const parsed=artistDraft.split('\\n').map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split('|').map(v=>v.trim());const name=parts[0];const genre=parts[1]||'Pop';const language=(parts[2]==='tagalog'?'tagalog':'english') as 'english'|'tagalog';return {name,genre,language}}).filter(a=>a.name);send('PUT',{customArtists:parsed});setArtistDraft(null)}}>Save Artist & Genre list</Button></section>
+      <section className="space-y-3 border-t pt-4">
+        <h3 className="font-semibold">YS FM Station ID Rotation</h3>
+        <p className="text-xs text-muted-foreground">Pagkatapos ng bawat 2 kanta: parehong ON = salitan; isang ON = iyon lang ang tutugtog; parehong OFF = walang station ID.</p>
+        <div className="flex items-center justify-between gap-3">
+          <div><Label>DreamTrackAI 107.1 YS FM · ON/OFF</Label><p className="text-xs text-muted-foreground">YOUR HOME OF ROMANTIC MUSIC</p></div>
+          <Switch checked={data?.dreamtrackJingleEnabled ?? true} disabled={!data || busy} onCheckedChange={v => send('PUT', { dreamtrackJingleEnabled: v })} />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <div><Label>107.1 YS FM CALABANGGA · ON/OFF</Label><p className="text-xs text-muted-foreground">Calabanga station ID</p></div>
+          <Switch checked={data?.calabangaJingleEnabled ?? true} disabled={!data || busy} onCheckedChange={v => send('PUT', { calabangaJingleEnabled: v })} />
+        </div>
+      </section>
       <StationMusicAdmin />
       <CommentProtectionAdmin />\n      <MidiOkeEarningsAdmin />
       <ScreenBannerAdmin />
