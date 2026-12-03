@@ -49,10 +49,6 @@ function getProgram(hour:number,sunday=false) {
  const h=hour===0?24:hour
  return (sunday?SUNDAY_PROGRAMS:PROGRAMS).find(p=>h>=p.start&&h<p.end)||null
 }
-function formatTime(hour:number) {
- const h=hour%24
- return `${h%12||12}:00 ${h<12?'AM':'PM'}`
-}
 
 declare global { interface Window { YT?:any; onYouTubeIframeAPIReady?:()=>void } }
 
@@ -96,7 +92,6 @@ export default function YSTVPage(){
  const [lastProgram,setLastProgram]=useState('')
  const adTimer=useRef<ReturnType<typeof setInterval>|null>(null)
  const hour=phParts(now).hour
- const minute=phParts(now).minute
  const sunday=isPhilippineSunday(now)
  const program=getProgram(hour,sunday)
  const offAir=hour<5&&hour>=1
@@ -147,7 +142,6 @@ export default function YSTVPage(){
   }catch{}
  }
  const clock=new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit',hour12:true}).format(now)
- const schedule=sunday?SUNDAY_PROGRAMS:PROGRAMS
  return <main className="relative min-h-screen overflow-hidden bg-[#070711] px-3 pb-32 pt-5 text-white sm:px-6">
   <div className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(ellipse_at_50%_0%,rgba(106,52,207,.30),transparent_68%)]"/>
   <div className="relative mx-auto max-w-6xl">
