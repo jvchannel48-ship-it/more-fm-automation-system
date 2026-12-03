@@ -8,6 +8,60 @@ const CROSSFADE_SECONDS = 8
 const ARTIST_WINDOW_MS = 60 * 60 * 1000
 const FILL_LOCK_MS = 45_000
 
+const jingleDurationCache = new Map<string, number>()
+
+/** Read the actual MPEG frame duration so station IDs are never cut off by a guessed slot length. */
+function parseMp3Duration(bytes: Uint8Array): number {
+  let offset = 0
+  if (bytes.length >= 10 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+    offset = 10 + ((bytes[6] & 0x7f) << 21) + ((bytes[7] & 0x7f) << 14) + ((bytes[8] & 0x7f) << 7) + (bytes[9] & 0x7f)
+  }
+  let seconds = 0
+  let frames = 0
+  while (offset + 4 <= bytes.length) {
+    const h = (bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]
+    if ((h >>> 21) !== 0x7ff) { offset++; continue }
+    const version = (h >>> 19) & 3
+    const layer = (h >>> 17) & 3
+    const bitrateIndex = (h >>> 12) & 15
+    const sampleIndex = (h >>> 10) & 3
+    if (version === 1 || layer !== 1 || bitrateIndex === 0 || bitrateIndex === 15 || sampleIndex === 3) { offset++; continue }
+    const mpeg1 = version === 3
+    const bitrates = mpeg1
+      ? [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320]
+      : [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160]
+    const baseRates = [44100,48000,32000]
+    const sampleRate = baseRates[sampleIndex] / (version === 2 ? 2 : version === 0 ? 4 : 1)
+    const bitrate = bitrates[bitrateIndex]
+    const padding = (h >>> 9) & 1
+    const frameLength = Math.floor((mpeg1 ? 144 : 72) * bitrate * 1000 / sampleRate) + padding
+    if (frameLength < 24 || offset + frameLength > bytes.length) { offset++; continue }
+    seconds += (mpeg1 ? 1152 : 576) / sampleRate
+    frames++
+    offset += frameLength
+  }
+  return frames > 0 ? seconds : 0
+}
+
+async function getJingleDuration(path: string, fallback: number): Promise<number> {
+  const cached = jingleDurationCache.get(path)
+  if (cached) return cached
+  try {
+    const host = process.env.VERCEL_URL || 'more-fm-automation-system-rn2g-five.vercel.app'
+    const response = await fetch(`https://${host}${path}`, { cache: 'force-cache', signal: AbortSignal.timeout(7000) })
+    if (!response.ok) return fallback
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    const duration = parseMp3Duration(bytes)
+    if (duration > 0) {
+      jingleDurationCache.set(path, duration)
+      return duration
+    }
+  } catch (error) {
+    console.error('[morefm] Could not read station jingle duration', error)
+  }
+  return fallback
+}
+
 type DzmmWindow = { startAt: number; endAt: number }
 let dzmmStreamCache: { url: string; expiresAt: number } | null = null
 
@@ -15,11 +69,12 @@ function dzmmWindow(now: number): DzmmWindow | null {
   const local = new Date(now + 8 * 60 * 60 * 1000)
   const day = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate())
   const minuteOfDay = local.getUTCHours() * 60 + local.getUTCMinutes()
-  if (minuteOfDay >= 22 * 60 + 1 || minuteOfDay <= 59) {
-    const startDay = minuteOfDay <= 59 ? day - 86400000 : day
+  // Night DZMM relay: 10:01 PM through 11:00 PM Manila time.
+  // At exactly 11:01 PM the normal YS FM music queue resumes.
+  if (minuteOfDay >= 22 * 60 + 1 && minuteOfDay < 23 * 60 + 1) {
     return {
-      startAt: startDay + (22 * 60 + 1) * 60000 - 8 * 60 * 60 * 1000,
-      endAt: startDay + 86400000 + 60 * 60000 - 8 * 60 * 60 * 1000,
+      startAt: day + (22 * 60 + 1) * 60000 - 8 * 60 * 60 * 1000,
+      endAt: day + (23 * 60 + 1) * 60000 - 8 * 60 * 60 * 1000,
     }
   }
   if (minuteOfDay >= 6 * 60 + 1 && minuteOfDay <= 7 * 60) {
@@ -324,17 +379,19 @@ async function fill(state: StationState, now: number, remixMode = false, customA
         ? (jingleOptions.dreamtrack ? 'dreamtrack' : 'calabangga')
         : (jingleOptions.calabanga ? 'calabangga' : 'dreamtrack')
       const isDreamTrack = jingle === 'dreamtrack'
+      const jingleSrc = isDreamTrack
+        ? '/%23DreamTrackAI%20107.1%20YS%20FM%20YOUR%20HOME%20OF%20ROMANTIC%20MUSIC.mp3'
+        : '/107.1%20YS%20FM%20CALABANGGA%20jingle.mp3'
+      const jingleDuration = await getJingleDuration(jingleSrc, 10.104)
       state.tracks.push({
         uid: `ysfm-${jingle}-jingle-${jingleStart}`,
-        src: isDreamTrack
-          ? '/%23DreamTrackAI%20107.1%20YS%20FM%20YOUR%20HOME%20OF%20ROMANTIC%20MUSIC.mp3'
-          : '/107.1%20YS%20FM%20CALABANGGA%20jingle.mp3',
+        src: jingleSrc,
         title: isDreamTrack
           ? 'DreamTrackAI 107.1 YS FM YOUR HOME OF ROMANTIC MUSIC'
           : '107.1 YS FM CALABANGGA',
         artist: 'YS FM Station Jingle',
         startAt: jingleStart,
-        duration: 10.104,
+        duration: jingleDuration,
         fadeIn: 0,
         fadeOut: 0,
       })
