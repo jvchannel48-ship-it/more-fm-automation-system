@@ -1,0 +1,9 @@
+{
+  "shows": [
+    { "title": "YS TV — Tagalog Movie Playlist", "start": "05:00", "end": "09:00", "description": "Araw-araw na pelikulang Tagalog na may pahintulot ipalabas." },
+    { "title": "Tagalog Movie Matinee", "start": "09:00", "end": "13:00", "description": "Sunod-sunod na pelikula sa YS TV." },
+    { "title": "Pinoy Movie Marathon", "start": "13:00", "end": "18:00", "description": "Pang-hapon na movie playlist." },
+    { "title": "Primetime Tagalog Movies", "start": "18:00", "end": "22:00", "description": "Pang-gabing pelikula at espesyal na palabas." },
+    { "title": "Late Night Movie Replay", "start": "22:00", "end": "01:00", "description": "Ulit ng mga pelikula mula sa daily playlist." }
+  ]
+}
