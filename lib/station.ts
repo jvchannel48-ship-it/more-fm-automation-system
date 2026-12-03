@@ -314,8 +314,8 @@ async function fill(state: StationState, now: number, remixMode = false, customA
   }
 }
 
-async function loadState(now: number) {
-  const state: StationState = { ...EMPTY_STATE, ...(await readJson<Partial<StationState>>(STATE_PATH, {})) }
+async function loadState(now: number, statePath = STATE_PATH) {
+  const state: StationState = { ...EMPTY_STATE, ...(await readJson<Partial<StationState>>(statePath, {})) }
   const before = state.tracks.length
   state.tracks = state.tracks.filter((t) => trackEnd(t) >= now - 1000)
   // Keep the complete play history so a song cannot repeat in a later rotation.
@@ -373,4 +373,28 @@ export async function refreshQueue() {
   state.tracks = state.tracks.filter((t) => t.startAt <= now)
   state.fillingUntil = 0
   await writeJson(STATE_PATH, state)
+}
+
+
+// Independent station rotations. Manila shares the existing 107.1 rotation;
+// Cebu and Davao share their own sequential rotation; Naga has an isolated history.
+export async function getNowPlayingForStation(stationId: 'manila' | 'naga' | 'cebu' | 'davao'): Promise<NowResponse> {
+  const now = Date.now()
+  const statePath = stationId === 'manila' ? STATE_PATH : stationId === 'naga' ? 'station/state-naga.json' : 'station/state-cebu-davao.json'
+  const { state } = await loadState(now, statePath)
+  const settings = await getSettings()
+  const offAir = isOffAir(now) || !settings.broadcastEnabled
+  if (offAir) {
+    if (state.tracks.length) { state.tracks = []; await writeJson(statePath, state) }
+    return { serverTime: Date.now(), offAir: true, nextOnAir: settings.broadcastEnabled ? nextSignOn(now) : null, tracks: [] }
+  }
+  const needsFill = state.tracks.filter(t => t.startAt > now).length < 1
+  if (needsFill && state.fillingUntil < now) {
+    state.fillingUntil = now + FILL_LOCK_MS
+    await writeJson(statePath, state)
+    await fill(state, now, settings.remixMode, settings.customArtists, settings.autoAddArtistNames, settings.djYuanHongMode)
+    state.fillingUntil = 0
+    await writeJson(statePath, state)
+  }
+  return { serverTime: Date.now(), offAir: false, nextOnAir: null, tracks: state.tracks }
 }
