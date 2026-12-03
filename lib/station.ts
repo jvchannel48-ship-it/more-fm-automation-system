@@ -466,7 +466,7 @@ export async function getNowPlaying(): Promise<NowResponse> {
         offAir: false,
         nextOnAir: null,
         tracks: [{
-          uid: \`dzmm-radyo-patrol-\${dzmmSlot.startAt}\`,
+          uid: `dzmm-radyo-patrol-${dzmmSlot.startAt}`,
           title: 'DZMM Radyo Patrol 630',
           artist: 'Live Radio',
           src: stream,
