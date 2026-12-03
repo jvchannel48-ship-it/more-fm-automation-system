@@ -1,29 +1,57 @@
 'use client'
 import useSWR from 'swr'
-import {Activity, Radio, Server, Cpu, MemoryStick, HardDrive, Users, TowerControl, RefreshCw} from 'lucide-react'
+import {Activity, Radio, Server, Cpu, MemoryStick, HardDrive, Users, Globe2, Music2} from 'lucide-react'
 
+type Country = { countryCode: string; count: number }
 type StatusData = {
- status:string; station:string; frequency:string; broadcast:string; transmitterWatts:number|null; transmitterStatus:string;
- server:{platform:string;uptimeSeconds:number;cpuCoresVisible:number;loadAverage:number[];cpuUsagePercent:number|null;cpuNote:string};
- memory:{processRss:number;heapUsed:number;heapTotal:number;systemTotal:number;systemFree:number;note:string};
- storage:{temp:{total:number;free:number;used:number}|null;note:string};
- listeners:{count:number|null;status:string}; sampledAt:string
+  status: string
+  station: string
+  frequencyMHz: number
+  broadcast: string
+  server: { status: string; cpuPercent: number }
+  memory: { rssBytes: number; heapUsedBytes: number; heapTotalBytes: number }
+  storage: { bucket: string; fileCount: number; totalBytes: number } | null
+  listeners: { total: number; byCountry: Country[] }
 }
-const fetcher=(url:string)=>fetch(url,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Status unavailable');return r.json() as Promise<StatusData>})
-const fmt=(n:number)=>{if(!Number.isFinite(n))return '—';const units=['B','KB','MB','GB','TB'];let v=n,i=0;while(v>=1024&&i<units.length-1){v/=1024;i++}return v.toFixed(i===0?0:2)+' '+units[i]}
-const Card=({icon:Icon,title,value,detail}:{icon:any;title:string;value:string;detail:string})=><section className="glass-panel rounded-2xl p-4"><div className="mb-3 flex items-center gap-2 text-cyan-200"><Icon className="size-5"/><h2 className="font-semibold">{title}</h2></div><p className="text-xl font-bold">{value}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></section>
-export default function RadioStatusPage(){
- const {data,error,isLoading,mutate}=useSWR('/api/radio-status',fetcher,{refreshInterval:10000,revalidateOnFocus:true})
+type NowData = { serverTime: number; offAir: boolean; tracks: { title?: string; artist?: string; startAt: number; duration: number }[] }
+const fetcher = (url: string) => fetch(url, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Status unavailable'); return r.json() })
+const fmt = (n: number) => { if (!Number.isFinite(n)) return '—'; const u = ['B','KB','MB','GB','TB']; let v=n,i=0; while(v>=1024&&i<u.length-1){v/=1024;i++} return v.toFixed(i?2:0)+' '+u[i] }
+const countryName = (code: string) => { if (code === 'XX') return 'Unknown location'; try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code } catch { return code } }
+const flag = (code: string) => /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...[...code].map(c => 127397 + c.charCodeAt(0))) : '🌐'
+function Card({icon:Icon,title,value,detail}:{icon:any;title:string;value:string;detail:string}) {
+ return <section className="glass-panel rounded-2xl p-4"><div className="mb-3 flex items-center gap-2 text-cyan-200"><Icon className="size-5"/><h2 className="font-semibold">{title}</h2></div><p className="text-xl font-bold">{value}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></section>
+}
+export default function RadioStatusPage() {
+ const {data,error,isLoading} = useSWR<StatusData>('/api/radio-status',fetcher,{refreshInterval:10000,revalidateOnFocus:true})
+ const {data:nowData} = useSWR<NowData>('/api/now',fetcher,{refreshInterval:12000,revalidateOnFocus:true})
+ const activeTrack = nowData?.tracks?.find(t => Date.now() >= t.startAt && Date.now() < t.startAt + t.duration*1000)
+ const onAir = !!nowData && !nowData.offAir
  return <main className="mx-auto max-w-3xl space-y-4 px-4 pb-44 pt-5">
-  <header className="flex items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-[.22em] text-cyan-200">Live system monitor</p><h1 className="text-2xl font-bold">YS FM Radio Status</h1><p className="text-sm text-muted-foreground">Station, server and resource dashboard</p></div><button onClick={()=>mutate()} className="rounded-xl border border-cyan-300/20 p-3" aria-label="Refresh status"><RefreshCw className="size-5"/></button></header>
-  {error&&<div className="rounded-xl border border-red-400/30 bg-red-950/30 p-3 text-sm">Hindi makuha ang server status. Subukan ulit.</div>}
-  {isLoading&&!data&&<div className="glass-panel rounded-2xl p-5">Loading radio status…</div>}
-  {data&&<>
-   <section className="glass-panel rounded-2xl p-4"><div className="flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300"><Radio className="size-7"/></span><div><p className="text-lg font-bold">{data.station}</p><p className="text-sm text-emerald-300">● SERVER {data.status.toUpperCase()}</p></div></div><div className="mt-4 grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Frequency</p><p className="text-xl font-bold">{data.frequency.split(' ')[0]}</p><p className="text-xs text-muted-foreground">MHz · online branding</p></div><div><p className="text-xs text-muted-foreground">Broadcast mode</p><p className="font-semibold">{data.broadcast}</p></div></div></section>
-   <div className="grid grid-cols-2 gap-3"><Card icon={Server} title="Server" value="ONLINE" detail={data.server.platform+' · uptime '+Math.floor(data.server.uptimeSeconds/60)+' min'}/><Card icon={Users} title="Total Listeners" value={data.listeners.count===null?'Unavailable':String(data.listeners.count)} detail={data.listeners.status}/><Card icon={MemoryStick} title="RAM / App" value={fmt(data.memory.processRss)} detail={'Heap '+fmt(data.memory.heapUsed)+' / '+fmt(data.memory.heapTotal)}/><Card icon={Cpu} title="CPU" value={data.server.cpuUsagePercent===null?'Unavailable':data.server.cpuUsagePercent+'%'} detail={data.server.cpuNote}/><Card icon={HardDrive} title="Temp Storage" value={data.storage.temp?fmt(data.storage.temp.used):'Unavailable'} detail={data.storage.temp?'Free '+fmt(data.storage.temp.free):data.storage.note}/><Card icon={Activity} title="Server Load" value={data.server.loadAverage.map(v=>v.toFixed(2)).join(' / ')} detail="1 / 5 / 15-minute load average (if provided by host)"/></div>
-   <section className="glass-panel rounded-2xl p-4"><div className="flex items-center gap-2 text-amber-200"><TowerControl className="size-5"/><h2 className="font-semibold">Signal Tower / Transmitter</h2></div><p className="mt-3 text-2xl font-bold">5,000 watts — Unavailable</p><p className="mt-1 text-sm text-muted-foreground">{data.transmitterStatus}. YS FM is currently shown as an online livestream, not a verified terrestrial FM transmitter.</p></section>
-   <p className="text-xs text-muted-foreground">Auto-refresh bawat 10 segundo · Last update: {new Date(data.sampledAt).toLocaleString()}</p>
-   <p className="text-xs text-muted-foreground">Note: Ang RAM at temporary storage ay para sa app runtime lamang. Hindi ito total Vercel account quota o cellphone usage. Kailangan ng stream-provider analytics para sa totoong listener count.</p>
+  <header><p className="text-xs uppercase tracking-[.22em] text-cyan-200">Live system monitor</p><h1 className="text-2xl font-bold">YS FM Radio Status</h1><p className="text-sm text-muted-foreground">Live stream and listener dashboard</p></header>
+  {error && <div className="rounded-xl border border-red-400/30 bg-red-950/30 p-3 text-sm">Hindi makuha ang monitoring data. Subukan ulit.</div>}
+  {isLoading && !data && <div className="glass-panel rounded-2xl p-5">Loading radio status…</div>}
+  {data && <>
+   <section className="glass-panel rounded-2xl p-4">
+    <div className="flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300"><Radio className="size-7"/></span><div><p className="text-lg font-bold">{data.station}</p><p className="text-sm text-emerald-300">● SERVER {data.server.status.toUpperCase()}</p></div></div>
+    <div className="mt-4 grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Station Frequency</p><p className="text-2xl font-bold">107.1 MHz</p></div><div><p className="text-xs text-muted-foreground">Broadcast</p><p className="font-semibold">Online Livestream</p><p className={onAir?'text-xs text-emerald-300':'text-xs text-amber-300'}>{onAir?'● ON AIR':'● OFF AIR'}</p></div></div>
+   </section>
+   <section className="glass-panel overflow-hidden rounded-2xl p-4">
+    <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Activity className="size-5 text-cyan-200"/><h2 className="font-semibold">Live Stream Activity</h2></div><span className={onAir?'text-xs text-emerald-300':'text-xs text-muted-foreground'}>{onAir?'LIVE':'IDLE'}</span></div>
+    <div className="radio-wave mt-4 flex h-14 items-center justify-between gap-[3px]" aria-label="Animated livestream activity wave">{Array.from({length:42},(_,i)=><span key={i} className="radio-wave-bar" style={{animationDelay:(i*0.055)+'s',opacity:onAir?1:.22}}/>)}</div>
+    <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Music2 className="size-4"/><span className="truncate">{activeTrack ? (activeTrack.title||'Live audio')+' · '+(activeTrack.artist||'YS FM') : onAir?'YS FM livestream is active':'Waiting for the next broadcast'}</span></div>
+   </section>
+   <div className="grid grid-cols-2 gap-3">
+    <Card icon={Server} title="Radio Server" value="ONLINE" detail="YS FM web radio runtime"/>
+    <Card icon={Users} title="Total Listeners" value={String(data.listeners.total)} detail="Active listeners right now"/>
+    <Card icon={MemoryStick} title="RAM Usage" value={fmt(data.memory.rssBytes)} detail={'Heap '+fmt(data.memory.heapUsedBytes)+' / '+fmt(data.memory.heapTotalBytes)}/>
+    <Card icon={Cpu} title="CPU Usage" value={data.server.cpuPercent.toFixed(1)+'%'} detail="Average CPU used by this radio app runtime"/>
+    <Card icon={HardDrive} title="Supabase Storage" value={data.storage?fmt(data.storage.totalBytes):'Unavailable'} detail={data.storage?data.storage.fileCount+' media files in '+data.storage.bucket:'Storage metrics unavailable'}/>
+    <Card icon={Globe2} title="Listener Countries" value={String(data.listeners.byCountry.length)} detail="Countries with active listeners"/>
+   </div>
+   <section className="glass-panel rounded-2xl p-4">
+    <div className="mb-3 flex items-center gap-2"><Globe2 className="size-5 text-cyan-200"/><h2 className="font-semibold">Listeners by Country</h2></div>
+    {data.listeners.byCountry.length===0?<p className="text-sm text-muted-foreground">Wala pang active listener na naitala.</p>:<div className="space-y-3">{data.listeners.byCountry.map(c=><div key={c.countryCode} className="flex items-center gap-3"><span className="text-2xl">{flag(c.countryCode)}</span><span className="min-w-0 flex-1 truncate text-sm">{countryName(c.countryCode)}</span><span className="font-semibold tabular-nums">{c.count}</span></div>)}</div>}
+   </section>
   </>}
  </main>
 }
