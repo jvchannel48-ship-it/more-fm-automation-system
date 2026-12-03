@@ -10,7 +10,7 @@ export async function GET() {
   const cpu = process.cpuUsage()
   const cpuPercent = Math.min(100, Math.round(((cpu.user + cpu.system) / 1_000_000 / uptimeSeconds) * 1000) / 10)
   const [listenersResult, storageResult] = await Promise.allSettled([getLiveListenerStats(), getMediaStorageStats()])
-  const listeners = listenersResult.status === 'fulfilled' ? listenersResult.value : { total: 0, byCountry: [] }
+  const listeners = listenersResult.status === 'fulfilled' ? { ...listenersResult.value, available: true } : { total: 0, byCountry: [], available: false }
   const storage = storageResult.status === 'fulfilled' ? storageResult.value : null
 
   return NextResponse.json({
