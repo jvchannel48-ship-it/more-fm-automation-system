@@ -27,18 +27,18 @@ export default function RadioStatusPage() {
  const activeTrack = nowData?.tracks?.find(t => Date.now() >= t.startAt && Date.now() < t.startAt + t.duration*1000)
  const onAir = !!nowData && !nowData.offAir
  return <main className="mx-auto max-w-3xl space-y-4 px-4 pb-44 pt-5">
-  <header><p className="text-xs uppercase tracking-[.22em] text-cyan-200">Live system monitor</p><h1 className="text-2xl font-bold">YS FM Radio Status</h1><p className="text-sm text-muted-foreground">Live stream and listener dashboard</p></header>
+  <header><p className="text-xs uppercase tracking-[.22em] text-cyan-200">Live system monitor</p><h1 className="text-2xl font-bold">YS FM Radio Status</h1><p className="mt-1 text-sm text-muted-foreground">Live stream and listener dashboard</p><div className="mt-2">{onAir ? liveLabel : <span className="text-xs text-amber-300">● OFF AIR</span>}</div></header>
   {error && <div className="rounded-xl border border-red-400/30 bg-red-950/30 p-3 text-sm">Hindi makuha ang monitoring data. Subukan ulit.</div>}
   {isLoading && !data && <div className="glass-panel rounded-2xl p-5">Loading radio status…</div>}
   {data && <>
    <section className="glass-panel rounded-2xl p-4">
     <div className="flex items-center gap-3"><span className="flex size-12 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300"><Radio className="size-7"/></span><div><p className="text-lg font-bold">{data.station}</p><p className="text-sm text-emerald-300">● SERVER {data.server.status.toUpperCase()}</p></div></div>
-    <div className="mt-4 grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Station Frequency</p><p className="text-2xl font-bold">107.1 MHz</p></div><div><p className="text-xs text-muted-foreground">Broadcast</p><p className="font-semibold">Online Livestream</p><p className={onAir?'text-xs text-emerald-300':'text-xs text-amber-300'}>{onAir?'● ON AIR':'● OFF AIR'}</p></div></div>
+    <div className="mt-4 grid grid-cols-2 gap-3"><div><p className="text-xs text-muted-foreground">Station Frequency</p><p className="text-2xl font-bold">107.1 MHz</p></div><div><p className="text-xs text-muted-foreground">Broadcast</p><p className="font-semibold">Online Livestream</p><div className="mt-1">{onAir ? liveLabel : <p className="text-xs text-amber-300">● OFF AIR</p>}</div></div></div>
    </section>
    <section className="glass-panel overflow-hidden rounded-2xl p-4">
-    <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Activity className="size-5 text-cyan-200"/><h2 className="font-semibold">Live Stream Activity</h2></div><span className={onAir?'text-xs text-emerald-300':'text-xs text-muted-foreground'}>{onAir?'LIVE':'IDLE'}</span></div>
+    <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Activity className="size-5 text-cyan-200"/><h2 className="font-semibold">Live Stream Activity</h2></div>{onAir ? liveLabel : <span className="text-xs text-muted-foreground">IDLE</span>}</div>
     <div className="radio-wave mt-4 flex h-14 items-center justify-between gap-[3px]" aria-label="Animated livestream activity wave">{Array.from({length:42},(_,i)=><span key={i} className="radio-wave-bar" style={{animationDelay:(i*0.055)+'s',opacity:onAir?1:.22}}/>)}</div>
-    <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Music2 className="size-4"/><span className="truncate">{activeTrack ? (activeTrack.title||'Live audio')+' · '+(activeTrack.artist||'YS FM') : onAir?'YS FM livestream is active':'Waiting for the next broadcast'}</span></div>
+    <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Music2 className="size-4"/><span className="truncate">{activeTrack ? (activeTrack.title || 'YS FM live audio') + ' · ' + (activeTrack.artist || 'YS FM') : 'Waiting for the next broadcast'}</span></div>
    </section>
    <div className="grid grid-cols-2 gap-3">
     <Card icon={Server} title="Radio Server" value="ONLINE" detail="YS FM web radio runtime"/>
