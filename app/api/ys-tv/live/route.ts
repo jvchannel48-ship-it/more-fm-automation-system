@@ -15,7 +15,7 @@ export async function GET(request:Request){
   const {searchParams}=new URL(request.url)
   const term=(searchParams.get('q')||'').trim().slice(0,100)
   const page=Math.max(1,Math.min(100,Number(searchParams.get('page')||1)))
-  const safe=term.replace(/[+\\-&|!(){}\\[\\]^"~*?:\\/]/g,' ').replace(/\\s+/g,' ').trim()
+  const safe=term.replace(/[^\\p{L}\\p{N}\\s'-]/gu,' ').replace(/\\s+/g,' ').trim()
   // Internet Archive classifies television, films, shorts and episodes as mediatype:movies.
   // Search the full movie/video catalog instead of limiting results to a few collections.
   const query=safe?`mediatype:movies AND (title:(${safe}) OR description:(${safe}))`:'mediatype:movies'
