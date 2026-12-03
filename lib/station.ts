@@ -319,7 +319,7 @@ async function fill(state: StationState, now: number, remixMode = false, customA
       const previous = state.tracks.at(-1)
       if (previous) previous.fadeOut = 0
       const jingleStart = previous ? trackEnd(previous) : startAt
-      const jingle = state.nextJingle ?? 'calabanga'
+      const jingle = state.nextJingle ?? 'dreamtrack'
       const isDreamTrack = jingle === 'dreamtrack'
       state.tracks.push({
         uid: `ysfm-${jingle}-jingle-${jingleStart}`,
