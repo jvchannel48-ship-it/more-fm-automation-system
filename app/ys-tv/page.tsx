@@ -1,49 +1,147 @@
 'use client'
-import {useEffect,useState} from 'react'
-import {Search,Play,MonitorPlay,Film,ArrowLeft,LoaderCircle,RefreshCw,ListVideo,ExternalLink} from 'lucide-react'
 
-type VideoItem={id:string;title:string;description:string;channel:string;publishedAt:string;thumbnail:string;url:string;embedUrl:string}
-type PlaylistItem={id:string;title:string;description:string;channel:string;thumbnail:string;url:string;embedUrl:string}
-type Selected={title:string;channel:string;embedUrl:string;url:string;kind:'video'|'playlist'}
-export default function WatchNowPage(){
- const [query,setQuery]=useState('')
- const [searchTerm,setSearchTerm]=useState('')
- const [videos,setVideos]=useState<VideoItem[]>([])
- const [playlists,setPlaylists]=useState<PlaylistItem[]>([])
- const [nextToken,setNextToken]=useState('')
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Film, Tv, Radio, Clock3, LoaderCircle, Volume2, Maximize, Play, Pause, CalendarDays } from 'lucide-react'
+
+type Movie = { id:string; title:string; description:string; channel:string; duration:string; thumbnail:string; url:string; embedUrl:string }
+type Program = { start:number; end:number; name:string; genre:string; query:string; episodes:number }
+type Ad = { brand:string; line:string; detail:string }
+
+const PROGRAMS:Program[] = [
+ {start:5,end:7,name:'Sunrise Cinema',genre:'Family & Feel-Good Movies',query:'family full movie official',episodes:3},
+ {start:7,end:9,name:'Drama Classics',genre:'Drama Movies & Series',query:'classic drama full movie official',episodes:3},
+ {start:9,end:11,name:'Action Zone',genre:'Action & Adventure',query:'action adventure full movie official',episodes:3},
+ {start:11,end:13,name:'Love Stories',genre:'Romance Movies',query:'romance full movie official',episodes:3},
+ {start:13,end:15,name:'Comedy Time',genre:'Comedy Movies',query:'comedy full movie official',episodes:3},
+ {start:15,end:17,name:'Adventure World',genre:'Adventure & Fantasy',query:'adventure fantasy full movie official',episodes:3},
+ {start:17,end:19,name:'Movie Premiere',genre:'Featured Movies',query:'popular full movie official',episodes:3},
+ {start:19,end:21,name:'Primetime Cinema',genre:'Drama & Blockbuster Movies',query:'full length movie official channel',episodes:3},
+ {start:21,end:23,name:'Night Owl Movies',genre:'Mystery & Suspense',query:'mystery thriller full movie official',episodes:3},
+ {start:23,end:25,name:'Midnight Classics',genre:'Classic Movies',query:'public domain classic full movie',episodes:3},
+]
+const COMMERCIALS:Ad[] = [
+ {brand:'YS TV COMMERCIAL 01',line:'A little moment for yourself.',detail:'Your break starts here.'},
+ {brand:'YS TV COMMERCIAL 02',line:'Feel good. Look forward.',detail:'A fresh pause between your favorite stories.'},
+ {brand:'YS TV COMMERCIAL 03',line:'Make every moment brighter.',detail:'Stay with us for more great movies.'},
+ {brand:'YS TV COMMERCIAL 04',line:'More stories are coming up.',detail:'You are watching YS TV.'},
+]
+function phParts(date=new Date()) {
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Manila',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date)
+ return {hour:Number(parts.find(p=>p.type==='hour')?.value||0),minute:Number(parts.find(p=>p.type==='minute')?.value||0)}
+}
+function getProgram(hour:number) {
+ const h=hour===0?24:hour
+ return PROGRAMS.find(p=>h>=p.start&&h<p.end)||null
+}
+function formatTime(hour:number) {
+ const h=hour%24
+ return `${h%12||12}:00 ${h<12?'AM':'PM'}`
+}
+
+declare global { interface Window { YT?:any; onYouTubeIframeAPIReady?:()=>void } }
+
+function LivePlayer({video,onEnded}:{video:Movie|null;onEnded:()=>void}) {
+ const host=useRef<HTMLDivElement>(null)
+ const player=useRef<any>(null)
+ const ended=useRef(onEnded)
+ useEffect(()=>{ended.current=onEnded},[onEnded])
+ useEffect(()=>{
+  if(!video||!host.current)return
+  let cancelled=false
+  const mount=()=>{
+   if(cancelled||!host.current||!window.YT?.Player)return
+   if(player.current){try{player.current.destroy()}catch{};player.current=null}
+   player.current=new window.YT.Player(host.current,{
+    width:'100%',height:'100%',videoId:video.id,
+    playerVars:{autoplay:1,playsinline:1,rel:0,controls:1,iv_load_policy:3,modestbranding:1,enablejsapi:1},
+    events:{onStateChange:(event:any)=>{if(event.data===0)ended.current()}}
+   })
+  }
+  if(window.YT?.Player)mount()
+  else{
+   const existing=document.querySelector('script[data-ys-tv-yt-api]')
+   if(!existing){const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.dataset.ysTvYtApi='true';document.head.appendChild(script)}
+   const previous=window.onYouTubeIframeAPIReady
+   window.onYouTubeIframeAPIReady=()=>{previous?.();mount()}
+  }
+  return()=>{cancelled=true;if(player.current){try{player.current.destroy()}catch{};player.current=null}}
+ },[video?.id])
+ return <div className="aspect-video w-full bg-black"><div ref={host} className="h-full w-full"/></div>
+}
+
+export default function YSTVPage(){
+ const [now,setNow]=useState(new Date())
+ const [queue,setQueue]=useState<Movie[]>([])
+ const [index,setIndex]=useState(0)
  const [loading,setLoading]=useState(true)
- const [moreLoading,setMoreLoading]=useState(false)
- const [message,setMessage]=useState('')
- const [selected,setSelected]=useState<Selected|null>(null)
- const [tab,setTab]=useState<'videos'|'playlists'>('videos')
- const search=async(term:string,token='')=>{
-  if(token)setMoreLoading(true);else{setLoading(true);setVideos([]);setPlaylists([]);setSelected(null)}
-  setMessage('')
+ const [error,setError]=useState('')
+ const [commercial,setCommercial]=useState(-1)
+ const [adCountdown,setAdCountdown]=useState(12)
+ const [muted,setMuted]=useState(false)
+ const [lastProgram,setLastProgram]=useState('')
+ const adTimer=useRef<ReturnType<typeof setInterval>|null>(null)
+ const hour=phParts(now).hour
+ const minute=phParts(now).minute
+ const program=getProgram(hour)
+ const offAir=hour<5&&hour>=1
+ const current=queue[index]||null
+
+ const loadProgram=useCallback(async(p:Program)=>{
+  setLoading(true);setError('');setQueue([]);setIndex(0);setCommercial(-1)
   try{
-   const params=new URLSearchParams();if(term)params.set('q',term);if(token)params.set('pageToken',token)
-   const response=await fetch('/api/ys-tv/live?'+params.toString(),{cache:'no-store'})
+   const response=await fetch('/api/ys-tv/live?q='+encodeURIComponent(p.query),{cache:'no-store'})
    const data=await response.json()
-   if(!response.ok)throw new Error(data.message||'Betadash search failed')
-   setVideos(old=>token?[...old,...(data.items||[])]:data.items||[])
-   if(!token)setPlaylists(data.playlists||[])
-   setNextToken(data.nextPageToken||'')
-   if(!data.items?.length&&!data.playlists?.length)setMessage('Walang result. Subukan ang ibang title o pangalan ng official channel.')
-  }catch(error){setMessage(error instanceof Error?error.message:'Hindi ma-load ang YouTube catalog.')}
-  finally{setLoading(false);setMoreLoading(false)}
- }
- useEffect(()=>{void search('')},[])
- const playVideo=(v:VideoItem)=>setSelected({title:v.title,channel:v.channel,embedUrl:v.embedUrl,url:v.url,kind:'video'})
- const playPlaylist=(p:PlaylistItem)=>setSelected({title:p.title,channel:p.channel,embedUrl:p.embedUrl,url:p.url,kind:'playlist'})
- return <main className="relative mx-auto min-h-screen max-w-5xl overflow-hidden px-4 pb-36 pt-5">
-  <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] bg-[radial-gradient(ellipse_at_50%_0%,rgba(117,53,220,.30),transparent_65%)]"/>
-  <header className="mb-5 flex items-center justify-between"><div><div className="flex items-center gap-2 text-xs font-bold tracking-[.3em] text-violet-300"><MonitorPlay className="size-4"/> YS FM ORIGINAL</div><h1 className="mt-1 text-3xl font-black tracking-tight">Watch <span className="bg-gradient-to-r from-violet-400 to-fuchsia-300 bg-clip-text text-transparent">Now</span></h1><p className="mt-1 text-sm text-muted-foreground">Search videos powered by Betadash</p></div><div className="rounded-2xl border border-violet-300/20 bg-violet-400/10 p-3"><Film className="size-7 text-violet-300"/></div></header>
-  <form onSubmit={e=>{e.preventDefault();setSearchTerm(query.trim());void search(query.trim())}} className="mb-4 flex gap-2 rounded-2xl border border-white/10 bg-[#171522]/90 p-2 shadow-xl shadow-violet-950/20"><Search className="ml-2 mt-2.5 size-5 shrink-0 text-violet-300"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search movies, full episodes, TV shows…" className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm outline-none placeholder:text-white/35"/><button type="submit" className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-500">Search</button></form>
-  {selected&&<section className="mb-6 overflow-hidden rounded-3xl border border-violet-300/20 bg-[#090811] shadow-2xl shadow-violet-950/30"><div className="flex items-center justify-between px-4 py-3"><button onClick={()=>setSelected(null)} className="flex items-center gap-2 text-xs text-white/65"><ArrowLeft className="size-4"/> Back to browse</button><span className="rounded-full bg-red-500/15 px-2 py-1 text-[10px] font-bold tracking-wider text-red-300">YOUTUBE PLAYER</span></div><div className="aspect-video bg-black"><iframe key={selected.embedUrl} className="h-full w-full" src={selected.embedUrl+'?autoplay=1&playsinline=1&rel=0'} title={selected.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/></div><div className="p-4"><h2 className="text-lg font-bold">{selected.title}</h2><p className="mt-1 text-xs text-white/50">{selected.channel} · {selected.kind==='playlist'?'Playlist':'Video'}</p><a className="mt-3 inline-flex items-center gap-1 text-xs text-violet-300 underline" href={selected.url} target="_blank" rel="noreferrer">Open on YouTube <ExternalLink className="size-3"/></a></div></section>}
-  <div className="mb-5 flex gap-2"><button onClick={()=>setTab('videos')} className={'rounded-full px-4 py-2 text-xs font-semibold '+(tab==='videos'?'bg-white text-black':'border border-white/10 bg-white/5 text-white/70')}>Videos · {videos.length}</button><button onClick={()=>setTab('playlists')} className={'flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold '+(tab==='playlists'?'bg-white text-black':'border border-white/10 bg-white/5 text-white/70')}><ListVideo className="size-3.5"/> Playlists · {playlists.length}</button></div>
-  <section><div className="mb-3 flex items-end justify-between"><div><h2 className="text-xl font-bold">{searchTerm?'Betadash search results':'Discover videos'}</h2><p className="text-xs text-muted-foreground">Betadash search · YouTube embedded playback</p></div><button onClick={()=>void search(searchTerm)} className="rounded-lg border border-white/10 p-2 text-white/60"><RefreshCw className="size-4"/></button></div>
-  {loading?<div className="flex items-center justify-center gap-2 py-12 text-sm text-white/55"><LoaderCircle className="size-5 animate-spin"/> Searching Betadash…</div>:message?<div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/60">{message}</div>:tab==='videos'?videos.length===0?<div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/50">Walang videos sa search na ito.</div>:<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{videos.map(v=><article key={v.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#171522]/85 shadow-lg"><button onClick={()=>playVideo(v)} className="group relative block aspect-video w-full overflow-hidden bg-black text-left"><img src={v.thumbnail} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105"/><span className="absolute inset-0 flex items-center justify-center bg-black/15"><span className="flex size-11 items-center justify-center rounded-full bg-white/90 text-black shadow-xl"><Play className="ml-0.5 size-5 fill-current"/></span></span></button><div className="p-3"><button onClick={()=>playVideo(v)} className="line-clamp-2 min-h-10 w-full text-left text-sm font-bold">{v.title}</button><p className="mt-1 truncate text-[11px] text-white/45">{v.channel}</p><button onClick={()=>playVideo(v)} className="mt-3 flex w-full items-center justify-center gap-1 rounded-lg bg-violet-600 px-2 py-2 text-[11px] font-bold text-white"><Play className="size-3"/> Play</button></div></article>)}</div>:playlists.length===0?<div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-white/50">Walang playlist sa search na ito.</div>:<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{playlists.map(p=><article key={p.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#171522]/85 shadow-lg"><button onClick={()=>playPlaylist(p)} className="group relative block aspect-video w-full overflow-hidden bg-black text-left"><img src={p.thumbnail} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105"/><span className="absolute inset-0 flex items-center justify-center bg-black/25"><span className="flex size-11 items-center justify-center rounded-full bg-white/90 text-black shadow-xl"><ListVideo className="size-5"/></span></span></button><div className="p-3"><button onClick={()=>playPlaylist(p)} className="line-clamp-2 min-h-10 w-full text-left text-sm font-bold">{p.title}</button><p className="mt-1 truncate text-[11px] text-white/45">{p.channel}</p><button onClick={()=>playPlaylist(p)} className="mt-3 flex w-full items-center justify-center gap-1 rounded-lg bg-violet-600 px-2 py-2 text-[11px] font-bold text-white"><Play className="size-3"/> Play playlist</button></div></article>)}</div>}
-  {tab==='videos'&&nextToken&&<button onClick={()=>void search(searchTerm,nextToken)} disabled={moreLoading} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 py-3 text-sm font-semibold">{moreLoading?<LoaderCircle className="size-4 animate-spin"/>:'Load more videos'}</button>}
-  </section>
-  <p className="mt-8 text-center text-[10px] leading-relaxed text-white/35">Search results come from Betadash; selected videos play through the embedded YouTube player. Playback availability, full episodes, and regional restrictions are controlled by each uploader and YouTube. Offline downloads are not provided by this website; use YouTube's official download options where available.</p>
+   if(!response.ok)throw new Error(data.message||'Hindi ma-load ang YS TV program.')
+   const items:Movie[]=(data.items||[]).filter((v:Movie)=>v?.id&&v?.title).slice(0,p.episodes)
+   if(!items.length)throw new Error('Walang available na authorized video sa kasalukuyang search. Susubukan muli.')
+   setQueue(items);setIndex(0);setLastProgram(p.name)
+  }catch(e){setError(e instanceof Error?e.message:'Hindi ma-load ang palabas.');}
+  finally{setLoading(false)}
+ },[])
+
+ useEffect(()=>{const t=setInterval(()=>setNow(new Date()),15000);return()=>clearInterval(t)},[])
+ useEffect(()=>{if(program&&program.name!==lastProgram)void loadProgram(program)},[program?.name,lastProgram,loadProgram])
+
+ const nextEpisode=useCallback(()=>{
+  if(index+1>=queue.length)return
+  setCommercial(0);setAdCountdown(12)
+ },[index,queue.length])
+ useEffect(()=>{
+  if(commercial<0)return
+  if(adTimer.current)clearInterval(adTimer.current)
+  adTimer.current=setInterval(()=>{
+   setAdCountdown(v=>{
+    if(v<=1){
+     if(adTimer.current)clearInterval(adTimer.current)
+     setCommercial(old=>old>=3?-1:old+1)
+     return 12
+    }
+    return v-1
+   })
+  },1000)
+  return()=>{if(adTimer.current)clearInterval(adTimer.current)}
+ },[commercial])
+ const finishAds=()=>{setCommercial(-1);setIndex(v=>Math.min(v+1,queue.length-1))}
+ const goFullscreen=()=>{const el=document.getElementById('ys-tv-screen');if(el?.requestFullscreen)void el.requestFullscreen()}
+ const clock=new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit',hour12:true}).format(now)
+ const schedule=[...PROGRAMS]
+ return <main className="relative min-h-screen overflow-hidden bg-[#070711] px-3 pb-32 pt-5 text-white sm:px-6">
+  <div className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(ellipse_at_50%_0%,rgba(106,52,207,.30),transparent_68%)]"/>
+  <div className="relative mx-auto max-w-6xl">
+   <header className="mb-5 flex items-center justify-between gap-3">
+    <div><div className="flex items-center gap-2 text-[11px] font-black tracking-[.32em] text-violet-300"><Tv className="size-4"/> LIVE TELEVISION</div><h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">YS <span className="bg-gradient-to-r from-violet-400 to-fuchsia-300 bg-clip-text text-transparent">TV</span></h1><p className="mt-1 text-xs text-white/50">Your movie channel · Separate from YS FM radio</p></div>
+    <div className="rounded-2xl border border-red-400/25 bg-red-500/10 px-3 py-2 text-right"><div className="flex items-center justify-end gap-1.5 text-[10px] font-black tracking-widest text-red-300"><span className="size-2 animate-pulse rounded-full bg-red-400"/> ON AIR</div><div className="mt-1 text-lg font-bold tabular-nums">{clock}</div><div className="text-[9px] text-white/45">PHILIPPINE TIME</div></div>
+   </header>
+   <section id="ys-tv-screen" className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl shadow-violet-950/40">
+    <div className="flex items-center justify-between border-b border-white/10 bg-[#11101c] px-3 py-2 sm:px-4"><div className="flex items-center gap-2"><span className="rounded bg-red-600 px-2 py-1 text-[9px] font-black tracking-widest">LIVE</span><span className="text-xs font-bold">YS TV · CHANNEL 01</span></div><div className="flex items-center gap-3 text-[10px] text-white/45"><span>16:9 HD</span><button onClick={goFullscreen} aria-label="Fullscreen" className="rounded p-1 hover:bg-white/10"><Maximize className="size-4"/></button></div></div>
+    {offAir?<div className="flex aspect-video flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,#21133d,#050509_70%)] text-center"><Tv className="mb-4 size-12 text-violet-300"/><div className="text-2xl font-black">YS TV</div><div className="mt-2 text-sm text-white/55">SIGN-OFF · BACK AT 5:00 AM</div><div className="mt-1 text-xs text-white/35">Thank you for watching.</div></div>:commercial>=0?<div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_30%_20%,#6d28d9,#21113e_48%,#080711_100%)] px-6 text-center"><div className="absolute left-4 top-4 rounded bg-white/15 px-2 py-1 text-[9px] font-black tracking-widest">COMMERCIAL BREAK · {commercial+1}/4</div><div className="text-xs font-black tracking-[.35em] text-fuchsia-200">{COMMERCIALS[commercial].brand}</div><div className="mt-5 max-w-xl text-2xl font-black sm:text-4xl">{COMMERCIALS[commercial].line}</div><p className="mt-3 text-sm text-white/65">{COMMERCIALS[commercial].detail}</p><div className="absolute bottom-4 right-4 text-xs tabular-nums text-white/55">Next in {adCountdown}s</div><button onClick={finishAds} className="mt-6 rounded-full border border-white/30 bg-white/10 px-5 py-2 text-xs font-bold hover:bg-white/20">Continue program</button></div>:loading?<div className="flex aspect-video flex-col items-center justify-center gap-3 bg-[#090811] text-sm text-white/60"><LoaderCircle className="size-7 animate-spin text-violet-300"/>Tuning in to YS TV…</div>:error?<div className="flex aspect-video flex-col items-center justify-center bg-[#090811] px-6 text-center"><Film className="mb-3 size-9 text-violet-300"/><div className="font-bold">Program temporarily unavailable</div><p className="mt-2 max-w-md text-xs text-white/45">{error}</p><button onClick={()=>program&&void loadProgram(program)} className="mt-4 rounded-lg bg-violet-600 px-4 py-2 text-xs font-bold">Retry broadcast</button></div>:<LivePlayer video={current} onEnded={nextEpisode}/>}
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#11101c] px-3 py-3 sm:px-4"><div className="min-w-0"><div className="text-[9px] font-bold tracking-[.2em] text-violet-300">{program?program.name.toUpperCase():'YS TV BROADCAST'}</div><div className="mt-1 truncate text-sm font-bold">{commercial>=0?'Commercial break':current?.title||'YS TV Live'}</div><div className="mt-0.5 text-[10px] text-white/45">{program?.genre||'Movies and entertainment'}{current?.channel?' · '+current.channel:''}</div></div><div className="flex items-center gap-2"><span className="rounded-lg border border-white/10 px-2 py-1 text-[10px] text-white/55">EP {queue.length?index+1:0}/{queue.length||3}</span><button onClick={()=>setMuted(v=>!v)} aria-label="Audio setting" className="rounded-lg border border-white/10 p-2 text-white/60"><Volume2 className="size-4"/></button></div></div>
+   </section>
+   <div className="mt-4 grid gap-4 md:grid-cols-[1.3fr_.7fr]">
+    <section className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><div className="flex items-center justify-between"><div className="flex items-center gap-2 text-sm font-bold"><CalendarDays className="size-4 text-violet-300"/> TODAY'S TV SCHEDULE</div><span className="text-[10px] text-white/40">5:00 AM – 1:00 AM</span></div><div className="mt-3 space-y-2">{schedule.map((p,i)=>{const active=program?.name===p.name;return <div key={p.name} className={'flex items-center gap-3 rounded-xl border px-3 py-2.5 '+(active?'border-violet-400/40 bg-violet-500/10':'border-white/5 bg-black/20')}><div className="w-20 shrink-0 text-[10px] font-bold tabular-nums text-white/55">{formatTime(p.start)}<br/><span className="text-white/30">{formatTime(p.end)}</span></div><div className="min-w-0 flex-1"><div className="truncate text-xs font-bold">{p.name}</div><div className="truncate text-[10px] text-white/40">{p.genre} · 3-part block</div></div>{active?<span className="rounded bg-red-500/15 px-2 py-1 text-[9px] font-black text-red-300">NOW</span>:<span className="text-[9px] text-white/25">UP NEXT</span>}</div>})}</div></section>
+    <section className="rounded-2xl border border-white/10 bg-white/[.035] p-4"><div className="flex items-center gap-2 text-sm font-bold"><Radio className="size-4 text-violet-300"/> BROADCAST INFO</div><div className="mt-4 space-y-3"><div className="flex items-center justify-between text-xs"><span className="text-white/45">Channel</span><b>YS TV 01</b></div><div className="flex items-center justify-between text-xs"><span className="text-white/45">Sign-on</span><b>5:00 AM</b></div><div className="flex items-center justify-between text-xs"><span className="text-white/45">Sign-off</span><b>1:00 AM</b></div><div className="flex items-center justify-between text-xs"><span className="text-white/45">Commercials</span><b>4 slots per block</b></div><div className="flex items-center justify-between text-xs"><span className="text-white/45">Auto episodes</span><b>Up to 3 per block</b></div></div><div className="mt-5 rounded-xl bg-violet-500/10 p-3 text-[10px] leading-relaxed text-white/55">YS TV automatically searches the Betadash catalog for each scheduled program. Video playback and permitted availability depend on the source uploader and platform. Commercial panels are station placeholders until actual advertiser creatives are supplied.</div></section>
+   </div>
+   <footer className="mt-6 text-center text-[10px] text-white/30">YS TV · Movie time, all day long · YS FM radio operates separately</footer>
+  </div>
  </main>
 }
