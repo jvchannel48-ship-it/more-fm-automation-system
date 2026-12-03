@@ -120,7 +120,7 @@ function philippineDayStart(timestamp: number) {
   return Date.UTC(part('year'), part('month') - 1, part('day')) - 8 * 60 * 60 * 1000
 }
 
-async function findSong(program: Program, songCount: number, history: HistoryEntry[], now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], djYuanHongMode = false) {
+async function findSong(program: Program, songCount: number, history: HistoryEntry[], now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], djYuanHongMode = false, stationArtistsOnly = false) {
   if (remixMode && !program.christmasOnly) return findRemixSong(history, djYuanHongMode, now);
   const language = languageForSlot(program, songCount)
   const playedIds = new Set(history.map((h) => h.id))
@@ -131,7 +131,7 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
     ? new Set(history.filter((h) => h.t >= philippineDayStart(now)).map((h) => h.key.split('::')[0]))
     : new Set<string>()
   const customPool=(customArtists??[]).filter(a=>a.language===language).map(a=>({name:a.name,match:a.name.toLowerCase(),language:a.language}))
-  const candidatesArtists = eligibleArtists([...program.pools[language],...customPool], history, now)
+  const candidatesArtists = eligibleArtists(stationArtistsOnly && customPool.length ? customPool : [...program.pools[language],...customPool], history, now)
   const variants = program.variants[language]
 
   for (const artist of candidatesArtists) {
@@ -254,7 +254,7 @@ function nextStart(state: StationState, now: number) {
   return Math.max(now, trackEnd(last) - last.fadeOut * 1000)
 }
 
-async function fill(state: StationState, now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], autoAddArtistNames = false, djYuanHongMode = false, includeJingle = true) {
+async function fill(state: StationState, now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], autoAddArtistNames = false, djYuanHongMode = false, includeJingle = true, stationArtistsOnly = false) {
   let guard = 0
   while (state.tracks.filter((t) => t.startAt > now).length < 1 && guard++ < 3) {
     const startAt = nextStart(state, now)
@@ -284,7 +284,7 @@ async function fill(state: StationState, now: number, remixMode = false, customA
 
     const request = state.pendingRequests?.[0]
     const requestedSong = request ? await findRequestedSong(request, state.history) : null
-    const song = requestedSong ?? (await findSong(program, state.songCount, state.history, startAt, remixMode, customArtists, djYuanHongMode))
+    const song = requestedSong ?? (await findSong(program, state.songCount, state.history, startAt, remixMode, customArtists, djYuanHongMode, stationArtistsOnly))
     if (!song) break
     if (requestedSong) state.pendingRequests?.shift()
     // Song lookup can take several seconds; never schedule a fresh start in the past.
@@ -383,6 +383,9 @@ export async function getNowPlayingForStation(stationId: 'manila' | 'naga' | 'ce
   const statePath = stationId === 'manila' ? STATE_PATH : stationId === 'naga' ? 'station/state-naga.json' : 'station/state-cebu-davao.json'
   const { state } = await loadState(now, statePath)
   const settings = await getSettings()
+  const stationMusic = await readJson<Record<string, StationSettings['customArtists']>>('station/music-rotation.json', {})
+  const stationArtists = stationMusic[stationId] ?? []
+  const hasStationSetup = stationArtists.length > 0
   const offAir = isOffAir(now) || !settings.broadcastEnabled
   if (offAir) {
     if (state.tracks.length) { state.tracks = []; await writeJson(statePath, state) }
@@ -392,7 +395,7 @@ export async function getNowPlayingForStation(stationId: 'manila' | 'naga' | 'ce
   if (needsFill && state.fillingUntil < now) {
     state.fillingUntil = now + FILL_LOCK_MS
     await writeJson(statePath, state)
-    await fill(state, now, settings.remixMode, settings.customArtists, settings.autoAddArtistNames, settings.djYuanHongMode, false)
+    await fill(state, now, settings.remixMode, hasStationSetup ? stationArtists : settings.customArtists, false, settings.djYuanHongMode, false, hasStationSetup)
     state.fillingUntil = 0
     await writeJson(statePath, state)
   }
