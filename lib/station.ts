@@ -390,7 +390,7 @@ export async function getNowPlayingForStation(stationId: 'manila' | 'naga' | 'ce
   const { state } = await loadState(now, statePath)
   const settings = await getSettings()
   const stationMusic = await readJson<Record<string, StationSettings['customArtists']>>('station/music-rotation.json', {})
-  const stationArtists = stationMusic[stationId] ?? []
+  const stationArtists = stationMusic[stationId === 'davao' ? 'cebu' : stationId] ?? []
   const hasStationSetup = stationArtists.length > 0
   const offAir = isOffAir(now) || !settings.broadcastEnabled
   if (offAir) {
