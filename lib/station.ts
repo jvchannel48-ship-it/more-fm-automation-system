@@ -254,7 +254,7 @@ function nextStart(state: StationState, now: number) {
   return Math.max(now, trackEnd(last) - last.fadeOut * 1000)
 }
 
-async function fill(state: StationState, now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], autoAddArtistNames = false, djYuanHongMode = false) {
+async function fill(state: StationState, now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], autoAddArtistNames = false, djYuanHongMode = false, includeJingle = true) {
   let guard = 0
   while (state.tracks.filter((t) => t.startAt > now).length < 1 && guard++ < 3) {
     const startAt = nextStart(state, now)
@@ -264,7 +264,7 @@ async function fill(state: StationState, now: number, remixMode = false, customA
 
     // Play the station ID jingle after every two songs, then resume the next song.
     // The MP3 in /public is 10.104 seconds long (128 kbps, 48 kHz).
-    if ((state.songsSinceJingle ?? 0) >= 2) {
+    if (includeJingle && (state.songsSinceJingle ?? 0) >= 2) {
       const previous = state.tracks.at(-1)
       if (previous) previous.fadeOut = 0
       const jingleStart = previous ? trackEnd(previous) : startAt
@@ -392,7 +392,7 @@ export async function getNowPlayingForStation(stationId: 'manila' | 'naga' | 'ce
   if (needsFill && state.fillingUntil < now) {
     state.fillingUntil = now + FILL_LOCK_MS
     await writeJson(statePath, state)
-    await fill(state, now, settings.remixMode, settings.customArtists, settings.autoAddArtistNames, settings.djYuanHongMode)
+    await fill(state, now, settings.remixMode, settings.customArtists, settings.autoAddArtistNames, settings.djYuanHongMode, false)
     state.fillingUntil = 0
     await writeJson(statePath, state)
   }
