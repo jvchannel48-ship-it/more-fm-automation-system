@@ -110,12 +110,14 @@ export async function getSettings(): Promise<StationSettings> {
 }
 
 
+
 export async function pingLiveListener(sessionId: string, countryCode: string) {
   const { url, key } = supabaseConfig()
-  const response = await fetch(`${url}/rest/v1/ysfm_live_listeners?on_conflict=session_id`, {
+  const now = new Date().toISOString()
+  const response = await fetch(`${url}/rest/v1/ysfm_kv?on_conflict=key`, {
     method: 'POST',
     headers: { ...supabaseHeaders(key), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({ session_id: sessionId, country_code: countryCode, last_seen: new Date().toISOString() }),
+    body: JSON.stringify({ key: `station/listeners/${sessionId}`, value: { countryCode, lastSeen: now }, updated_at: now }),
     cache: 'no-store',
   })
   if (!response.ok) throw new Error(`Listener heartbeat failed: ${response.status}`)
@@ -123,7 +125,7 @@ export async function pingLiveListener(sessionId: string, countryCode: string) {
 
 export async function removeLiveListener(sessionId: string) {
   const { url, key } = supabaseConfig()
-  const response = await fetch(`${url}/rest/v1/ysfm_live_listeners?session_id=eq.${encodeURIComponent(sessionId)}`, {
+  const response = await fetch(`${url}/rest/v1/ysfm_kv?key=eq.${encodeURIComponent(`station/listeners/${sessionId}`)}`, {
     method: 'DELETE',
     headers: { ...supabaseHeaders(key), Prefer: 'return=minimal' },
     cache: 'no-store',
@@ -134,18 +136,26 @@ export async function removeLiveListener(sessionId: string) {
 export async function getLiveListenerStats() {
   const { url, key } = supabaseConfig()
   const headers = { ...supabaseHeaders(key), Accept: 'application/json' }
-  const cutoff = new Date(Date.now() - 90_000).toISOString()
-  const cleanup = await fetch(`${url}/rest/v1/ysfm_live_listeners?last_seen=lt.${encodeURIComponent(cutoff)}`, { method: 'DELETE', headers, cache: 'no-store' })
-  if (!cleanup.ok) throw new Error(`Listener cleanup failed: ${cleanup.status}`)
-  const response = await fetch(`${url}/rest/v1/ysfm_live_listeners?select=country_code&last_seen=gte.${encodeURIComponent(cutoff)}`, { headers, cache: 'no-store' })
+  const pattern = encodeURIComponent('station/listeners/%')
+  const response = await fetch(`${url}/rest/v1/ysfm_kv?select=key,value&key=like.${pattern}`, { headers, cache: 'no-store' })
   if (!response.ok) throw new Error(`Listener stats failed: ${response.status}`)
-  const rows = await response.json() as Array<{ country_code: string }>
-  const byCountry: Record<string, number> = {}
+  const rows = await response.json() as Array<{ key: string; value: { countryCode?: string; lastSeen?: string } }>
+  const cutoff = Date.now() - 90_000
+  const active: typeof rows = []
+  const stale: string[] = []
   for (const row of rows) {
-    const code = /^[A-Z]{2}$/.test(row.country_code) ? row.country_code : 'XX'
+    const lastSeen = Date.parse(row.value?.lastSeen ?? '')
+    if (!Number.isFinite(lastSeen) || lastSeen < cutoff) stale.push(row.key)
+    else active.push(row)
+  }
+  await Promise.all(stale.map(keyName => fetch(`${url}/rest/v1/ysfm_kv?key=eq.${encodeURIComponent(keyName)}`, { method: 'DELETE', headers, cache: 'no-store' })))
+  const byCountry: Record<string, number> = {}
+  for (const row of active) {
+    const raw = (row.value?.countryCode ?? 'XX').toUpperCase()
+    const code = /^[A-Z]{2}$/.test(raw) ? raw : 'XX'
     byCountry[code] = (byCountry[code] ?? 0) + 1
   }
-  return { total: rows.length, byCountry: Object.entries(byCountry).map(([countryCode, count]) => ({ countryCode, count })).sort((a, b) => b.count - a.count) }
+  return { total: active.length, byCountry: Object.entries(byCountry).map(([countryCode, count]) => ({ countryCode, count })).sort((a, b) => b.count - a.count) }
 }
 
 export async function getMediaStorageStats() {
