@@ -42,9 +42,9 @@ export async function GET() {
     const query = 'mediatype:movies AND (collection:feature_films OR collection:classic_tv OR collection:opensource_movies)'
     const searchUrl = new URL('https://archive.org/advancedsearch.php')
     searchUrl.searchParams.set('q', query)
-    searchUrl.searchParams.set('fl[]', 'identifier')
-    searchUrl.searchParams.set('fl[]', 'title')
-    searchUrl.searchParams.set('fl[]', 'year')
+    searchUrl.searchParams.append('fl[]', 'identifier')
+    searchUrl.searchParams.append('fl[]', 'title')
+    searchUrl.searchParams.append('fl[]', 'year')
     searchUrl.searchParams.set('rows', '36')
     searchUrl.searchParams.set('page', '1')
     searchUrl.searchParams.set('output', 'json')
