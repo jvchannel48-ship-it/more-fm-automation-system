@@ -324,7 +324,13 @@ async function loadState(now: number, statePath = STATE_PATH) {
 
 export async function getNowPlaying(): Promise<NowResponse> {
   const now = Date.now()
-  const [{ state, changed }, settings] = await Promise.all([loadState(now), getSettings()])
+  const [{ state, changed }, settings, stationMusic] = await Promise.all([
+    loadState(now),
+    getSettings(),
+    readJson<Record<string, StationSettings['customArtists']>>('station/music-rotation.json', {}),
+  ])
+  const manilaArtists = stationMusic.manila ?? []
+  const hasManilaSetup = manilaArtists.length > 0
   const offAir = isOffAir(now) || !settings.broadcastEnabled
 
   if (offAir) {
@@ -344,7 +350,7 @@ export async function getNowPlaying(): Promise<NowResponse> {
   if (needsFill && state.fillingUntil < now) {
     state.fillingUntil = now + FILL_LOCK_MS
     await writeJson(STATE_PATH, state)
-    await fill(state, now, settings.remixMode, settings.customArtists, settings.autoAddArtistNames, settings.djYuanHongMode)
+    await fill(state, now, settings.remixMode, hasManilaSetup ? manilaArtists : settings.customArtists, hasManilaSetup ? false : settings.autoAddArtistNames, settings.djYuanHongMode, true, hasManilaSetup)
     state.fillingUntil = 0
     await writeJson(STATE_PATH, state)
   } else if (changed) {
