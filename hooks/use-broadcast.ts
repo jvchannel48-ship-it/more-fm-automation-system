@@ -85,7 +85,8 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         el.muted = false
         // Apply only player volume and fade; avoid WebAudio routing that can silence playback.
         const studioVolume = clamp(readNumber('ysfm-tx-volume', 70) / 100)
-        const outputGain = clamp(trackGain(track, now) * volume * studioVolume)
+        const listenerVolume = clamp(readNumber('ysfm-listener-volume', 70) / 100)
+        const outputGain = clamp(trackGain(track, now) * volume * studioVolume * listenerVolume)
         el.volume = outputGain
         if (el.paused && !el.ended && now >= s.retryAt) {
           el.play().then(() => { s!.retries = 0 }).catch(() => {
