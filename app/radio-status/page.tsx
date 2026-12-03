@@ -22,11 +22,6 @@ function Card({icon:Icon,title,value,detail}:{icon:any;title:string;value:string
 }
 export default function RadioStatusPage() {
  const {data,error,isLoading} = useSWR<StatusData>('/api/radio-status',fetcher,{refreshInterval:10000,revalidateOnFocus:true})
- const [volume,setVolume] = useState(70)
- const [quality,setQuality] = useState('normal')
- useEffect(()=>{try{const v=localStorage.getItem('ysfm-listener-volume');if(v!==null)setVolume(Math.max(0,Math.min(100,Number(v)||0)));const q=localStorage.getItem('ysfm-listener-quality');if(q)setQuality(q)}catch{}},[])
- const changeVolume=(value:number)=>{const next=Math.max(0,Math.min(100,value));setVolume(next);try{localStorage.setItem('ysfm-listener-volume',String(next))}catch{}}
- const changeQuality=(value:string)=>{setQuality(value);try{localStorage.setItem('ysfm-listener-quality',value)}catch{}}
  const {data:nowData} = useSWR<NowData>('/api/now',fetcher,{refreshInterval:12000,revalidateOnFocus:true})
  const activeTrack = nowData?.tracks?.find(t => Date.now() >= t.startAt && Date.now() < t.startAt + t.duration*1000)
  const onAir = !!nowData && !nowData.offAir && !!activeTrack
