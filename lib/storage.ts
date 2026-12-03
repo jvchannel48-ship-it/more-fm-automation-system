@@ -158,7 +158,10 @@ export async function getLiveListenerStats() {
   return { total: active.length, byCountry: Object.entries(byCountry).map(([countryCode, count]) => ({ countryCode, count })).sort((a, b) => b.count - a.count) }
 }
 
+let mediaStorageCache: { value: { bucket: string; fileCount: number; totalBytes: number }; expiresAt: number } | null = null
+
 export async function getMediaStorageStats() {
+  if (mediaStorageCache && mediaStorageCache.expiresAt > Date.now()) return mediaStorageCache.value
   const { url, key } = supabaseConfig()
   let totalBytes = 0
   let fileCount = 0
@@ -178,5 +181,7 @@ export async function getMediaStorageStats() {
     }
     if (objects.length < 1000) break
   }
-  return { bucket: 'ysfm-media', fileCount, totalBytes }
+  const value = { bucket: 'ysfm-media', fileCount, totalBytes }
+  mediaStorageCache = { value, expiresAt: Date.now() + 60_000 }
+  return value
 }
