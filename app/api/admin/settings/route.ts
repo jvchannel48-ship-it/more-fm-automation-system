@@ -10,7 +10,7 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const body = (await request.json().catch(() => ({}))) as { broadcastEnabled?: unknown; remixMode?: unknown; fullBass?: unknown; autoPost?: unknown; whatsNew?: unknown; screenBannerEnabled?: unknown; screenBanners?: unknown; customArtists?: unknown; cloudflareVerification?: unknown; autoAddArtistNames?: unknown; djYuanHongMode?: unknown }
+  const body = (await request.json().catch(() => ({}))) as { broadcastEnabled?: unknown; remixMode?: unknown; fullBass?: unknown; autoPost?: unknown; whatsNew?: unknown; screenBannerEnabled?: unknown; screenBanners?: unknown; customArtists?: unknown; cloudflareVerification?: unknown; autoAddArtistNames?: unknown; djYuanHongMode?: unknown; dreamtrackJingleEnabled?: unknown; calabangaJingleEnabled?: unknown }
   const current = await getSettings()
   const next = {
     broadcastEnabled: typeof body.broadcastEnabled === 'boolean' ? body.broadcastEnabled : current.broadcastEnabled,
@@ -24,6 +24,8 @@ export async function PUT(request: NextRequest) {
     cloudflareVerification: typeof body.cloudflareVerification==='boolean' ? body.cloudflareVerification : current.cloudflareVerification ?? false,
     autoAddArtistNames: typeof body.autoAddArtistNames==='boolean' ? body.autoAddArtistNames : current.autoAddArtistNames ?? false,
     djYuanHongMode: typeof body.djYuanHongMode === 'boolean' ? body.djYuanHongMode : current.djYuanHongMode ?? false,
+    dreamtrackJingleEnabled: typeof body.dreamtrackJingleEnabled === 'boolean' ? body.dreamtrackJingleEnabled : current.dreamtrackJingleEnabled ?? true,
+    calabangaJingleEnabled: typeof body.calabangaJingleEnabled === 'boolean' ? body.calabangaJingleEnabled : current.calabangaJingleEnabled ?? true,
   }
   await writeJson(SETTINGS_PATH, next)
   return NextResponse.json(await getAdminStatus())
