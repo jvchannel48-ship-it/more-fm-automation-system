@@ -86,6 +86,8 @@ export const DEFAULT_SETTINGS: StationSettings = {
   screenBanners: [],
   autoAddArtistNames: false,
   djYuanHongMode: false,
+  dreamtrackJingleEnabled: true,
+  calabangaJingleEnabled: true,
 }
 
 export async function getSettings(): Promise<StationSettings> {
@@ -102,5 +104,7 @@ export async function getSettings(): Promise<StationSettings> {
     cloudflareVerification: typeof saved.cloudflareVerification==='boolean' ? saved.cloudflareVerification : false,
     autoAddArtistNames: typeof saved.autoAddArtistNames==='boolean' ? saved.autoAddArtistNames : false,
     djYuanHongMode: typeof saved.djYuanHongMode === 'boolean' ? saved.djYuanHongMode : false,
+    dreamtrackJingleEnabled: typeof saved.dreamtrackJingleEnabled === 'boolean' ? saved.dreamtrackJingleEnabled : true,
+    calabangaJingleEnabled: typeof saved.calabangaJingleEnabled === 'boolean' ? saved.calabangaJingleEnabled : true,
   }
 }
