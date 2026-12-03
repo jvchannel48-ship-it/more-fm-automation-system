@@ -1,52 +1,27 @@
 import { NextResponse } from 'next/server'
-import os from 'node:os'
-import { statfsSync } from 'node:fs'
+import { getLiveListenerStats, getMediaStorageStats } from '@/lib/storage'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
   const memory = process.memoryUsage()
-  const totalMemory = os.totalmem()
-  let tempStorage: { total: number; free: number; used: number } | null = null
-  try {
-    const fs = statfsSync('/tmp')
-    const total = Number(fs.blocks) * Number(fs.bsize)
-    const free = Number(fs.bavail) * Number(fs.bsize)
-    tempStorage = { total, free, used: Math.max(0, total - free) }
-  } catch {}
-  const cpus = os.cpus()
+  const uptimeSeconds = Math.max(1, process.uptime())
+  const cpu = process.cpuUsage()
+  const cpuPercent = Math.min(100, Math.round(((cpu.user + cpu.system) / 1_000_000 / uptimeSeconds) * 1000) / 10)
+  const [listenersResult, storageResult] = await Promise.allSettled([getLiveListenerStats(), getMediaStorageStats()])
+  const listeners = listenersResult.status === 'fulfilled' ? listenersResult.value : { total: 0, byCountry: [] }
+  const storage = storageResult.status === 'fulfilled' ? storageResult.value : null
+
   return NextResponse.json({
     status: 'online',
     station: 'YS FM 107.1',
-    frequency: '107.1 MHz (online station branding; not an over-the-air FM transmitter)',
+    frequencyMHz: 107.1,
     broadcast: 'Online livestream',
-    transmitterWatts: null,
-    transmitterStatus: 'Unavailable — no physical FM transmitter telemetry',
-    server: {
-      platform: process.env.VERCEL ? 'Vercel serverless runtime' : os.platform(),
-      uptimeSeconds: Math.round(process.uptime()),
-      cpuCoresVisible: cpus.length,
-      loadAverage: os.loadavg(),
-      cpuUsagePercent: null,
-      cpuNote: 'Exact host CPU percentage is not exposed by this serverless runtime'
-    },
-    memory: {
-      processRss: memory.rss,
-      heapUsed: memory.heapUsed,
-      heapTotal: memory.heapTotal,
-      systemTotal: totalMemory,
-      systemFree: os.freemem(),
-      note: 'Process memory is the app runtime usage; host-wide RAM may be restricted'
-    },
-    storage: {
-      temp: tempStorage,
-      note: 'Temporary /tmp storage only; not the project database or Blob storage quota'
-    },
-    listeners: {
-      count: null,
-      status: 'Unavailable — connect stream-provider analytics for verified listener totals'
-    },
-    sampledAt: new Date().toISOString()
+    server: { status: 'online', cpuPercent },
+    memory: { rssBytes: memory.rss, heapUsedBytes: memory.heapUsed, heapTotalBytes: memory.heapTotal },
+    storage,
+    listeners,
+    sampledAt: new Date().toISOString(),
   }, { headers: { 'Cache-Control': 'no-store, max-age=0' } })
 }
