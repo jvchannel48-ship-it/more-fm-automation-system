@@ -11,7 +11,7 @@ type StatusData = {
   server: { status: string; cpuPercent: number }
   memory: { rssBytes: number; heapUsedBytes: number; heapTotalBytes: number }
   storage: { bucket: string; fileCount: number; totalBytes: number } | null
-  listeners: { total: number; byCountry: Country[] }
+  listeners: { total: number; byCountry: Country[]; available: boolean }
 }
 type NowData = { serverTime: number; offAir: boolean; tracks: { title?: string; artist?: string; startAt: number; duration: number }[] }
 const fetcher = (url: string) => fetch(url, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Status unavailable'); return r.json() })
@@ -42,7 +42,7 @@ export default function RadioStatusPage() {
    </section>
    <div className="grid grid-cols-2 gap-3">
     <Card icon={Server} title="Radio Server" value="ONLINE" detail="YS FM web radio runtime"/>
-    <Card icon={Users} title="Total Listeners" value={String(data.listeners.total)} detail="Active listeners right now"/>
+    <Card icon={Users} title="Total Listeners" value={data.listeners.available?String(data.listeners.total):'Unavailable'} detail={data.listeners.available?'Active listeners right now':'Listener analytics unavailable'}/>
     <Card icon={MemoryStick} title="RAM Usage" value={fmt(data.memory.rssBytes)} detail={'Heap '+fmt(data.memory.heapUsedBytes)+' / '+fmt(data.memory.heapTotalBytes)}/>
     <Card icon={Cpu} title="CPU Usage" value={data.server.cpuPercent.toFixed(1)+'%'} detail="Average CPU used by this radio app runtime"/>
     <Card icon={HardDrive} title="Supabase Storage" value={data.storage?fmt(data.storage.totalBytes):'Unavailable'} detail={data.storage?data.storage.fileCount+' media files in '+data.storage.bucket:'Storage metrics unavailable'}/>
@@ -50,7 +50,7 @@ export default function RadioStatusPage() {
    </div>
    <section className="glass-panel rounded-2xl p-4">
     <div className="mb-3 flex items-center gap-2"><Globe2 className="size-5 text-cyan-200"/><h2 className="font-semibold">Listeners by Country</h2></div>
-    {data.listeners.byCountry.length===0?<p className="text-sm text-muted-foreground">Wala pang active listener na naitala.</p>:<div className="space-y-3">{data.listeners.byCountry.map(c=><div key={c.countryCode} className="flex items-center gap-3"><span className="text-2xl">{flag(c.countryCode)}</span><span className="min-w-0 flex-1 truncate text-sm">{countryName(c.countryCode)}</span><span className="font-semibold tabular-nums">{c.count}</span></div>)}</div>}
+    {!data.listeners.available?<p className="text-sm text-muted-foreground">Listener analytics unavailable.</p>:data.listeners.byCountry.length===0?<p className="text-sm text-muted-foreground">Wala pang active listener na naitala.</p>:<div className="space-y-3">{data.listeners.byCountry.map(c=><div key={c.countryCode} className="flex items-center gap-3"><span className="text-2xl">{flag(c.countryCode)}</span><span className="min-w-0 flex-1 truncate text-sm">{countryName(c.countryCode)}</span><span className="font-semibold tabular-nums">{c.count}</span></div>)}</div>}
    </section>
   </>}
  </main>
