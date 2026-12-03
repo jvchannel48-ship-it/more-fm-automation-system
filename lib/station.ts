@@ -71,6 +71,7 @@ interface StationState {
   history: HistoryEntry[]
   fillingUntil: number
   songsSinceJingle?: number
+  nextJingle?: 'calabanga' | 'dreamtrack'
   pendingRequests?: { artist: string; title: string; createdAt: number }[]
 }
 
@@ -312,22 +313,29 @@ async function fill(state: StationState, now: number, remixMode = false, customA
     const program = programAt(startAt, state.songCount)
     const fadeIn = state.tracks.at(-1)?.fadeOut ?? 0
 
-    // Play the station ID jingle after every two songs, then resume the next song.
-    // The MP3 in /public is 10.104 seconds long (128 kbps, 48 kHz).
+    // Alternate the two 107.1 station IDs after every two songs.
+    // Existing state defaults to Calabanga first, then DreamTrackAI, repeatedly.
     if (includeJingle && (state.songsSinceJingle ?? 0) >= 2) {
       const previous = state.tracks.at(-1)
       if (previous) previous.fadeOut = 0
       const jingleStart = previous ? trackEnd(previous) : startAt
+      const jingle = state.nextJingle ?? 'calabanga'
+      const isDreamTrack = jingle === 'dreamtrack'
       state.tracks.push({
-        uid: `ysfm-calabangga-jingle-${jingleStart}`,
-        src: '/107.1%20YS%20FM%20CALABANGGA%20jingle.mp3',
-        title: '107.1 YS FM CALABANGGA',
+        uid: `ysfm-${jingle}-jingle-${jingleStart}`,
+        src: isDreamTrack
+          ? '/%23DreamTrackAI%20107.1%20YS%20FM%20YOUR%20HOME%20OF%20ROMANTIC%20MUSIC.mp3'
+          : '/107.1%20YS%20FM%20CALABANGGA%20jingle.mp3',
+        title: isDreamTrack
+          ? 'DreamTrackAI 107.1 YS FM YOUR HOME OF ROMANTIC MUSIC'
+          : '107.1 YS FM CALABANGGA',
         artist: 'YS FM Station Jingle',
         startAt: jingleStart,
         duration: 10.104,
         fadeIn: 0,
         fadeOut: 0,
       })
+      state.nextJingle = isDreamTrack ? 'calabangga' : 'dreamtrack'
       state.songsSinceJingle = 0
       continue
     }
