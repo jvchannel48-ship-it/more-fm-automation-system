@@ -379,8 +379,9 @@ async function fill(state: StationState, now: number, remixMode = false, customA
         'yuanhong',
       ]
       const preferred = state.nextJingle ?? 'dreamtrack'
-      const selectedIndex = enabledJingles.indexOf(preferred)
-      const jingle = enabledJingles[selectedIndex >= 0 ? selectedIndex : 0]
+      const foundIndex = enabledJingles.indexOf(preferred)
+      const selectedIndex = foundIndex >= 0 ? foundIndex : 0
+      const jingle = enabledJingles[selectedIndex]
       const jingleFiles = {
         dreamtrack: {
           src: '/%23DreamTrackAI%20107.1%20YS%20FM%20YOUR%20HOME%20OF%20ROMANTIC%20MUSIC.mp3',
@@ -407,7 +408,7 @@ async function fill(state: StationState, now: number, remixMode = false, customA
         fadeIn: 0,
         fadeOut: 0,
       })
-      state.nextJingle = enabledJingles[(selectedIndex + 1 + enabledJingles.length) % enabledJingles.length]
+      state.nextJingle = enabledJingles[(selectedIndex + 1) % enabledJingles.length]
       state.songsSinceJingle = 0
       continue
     }
