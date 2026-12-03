@@ -15,7 +15,7 @@ export function RadioPlayer(){
  const {data,error}=useSWR('/api/now',fetcher,{refreshInterval:playing?8000:15000,keepPreviousData:true,revalidateOnFocus:true})
  const {buffering,unlock}=useBroadcast(data,playing,0.7)
  const offAir=data?.offAir??false;const loading=!data&&!error
- useEffect(()=>{if(!playing||offAir||error||!listenerId)return;const ping=()=>fetch('/api/radio-listener',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:listenerId}),keepalive:true}).catch(()=>{});ping();const timer=window.setInterval(ping,30000);return()=>{window.clearInterval(timer);fetch('/api/radio-listener',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:listenerId}),keepalive:true}).catch(()=>{})}},[playing,offAir,error,listenerId])
+ useEffect(()=>{if(!playing||buffering||offAir||error||!listenerId)return;const ping=()=>fetch('/api/radio-listener',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:listenerId}),keepalive:true}).catch(()=>{});ping();const timer=window.setInterval(ping,30000);return()=>{window.clearInterval(timer);fetch('/api/radio-listener',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:listenerId}),keepalive:true}).catch(()=>{})}},[playing,buffering,offAir,error,listenerId])
  if(pathname==='/ys-tv'||pathname.startsWith('/discover-all'))return null
  return <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] inset-x-0 z-30 border-t border-white/10 bg-zinc-900/95 backdrop-blur-xl">
   <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2.5">
