@@ -12,7 +12,7 @@ export async function GET() {
     const settings = await getSettings()
     if(settings.autoPost && !data.offAir){
       const now=Date.now(); const track=data.tracks.find(t=>now>=t.startAt && now<t.startAt+t.duration*1000)
-      if(track?.uid && track.title && track.artist){
+      if(track?.uid && track.title && track.artist && !track.liveStream){
         const original=await getPosts()
         const posts=original.filter(p=>!p.trackUid || Date.now()-new Date(p.createdAt).getTime() < 14*24*60*60*1000)
         const trimmed=posts.length!==original.length

@@ -78,7 +78,7 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         const isActive = active.includes(track)
         if (!playing || !isActive) { if (!el.paused) el.pause(); continue }
         const expected = Math.max(0, (now - track.startAt) / 1000)
-        if (el.readyState >= 1 && (!s.synced || Math.abs(el.currentTime - expected) > DRIFT_TOLERANCE_S)) {
+        if (!track.liveStream && el.readyState >= 1 && (!s.synced || Math.abs(el.currentTime - expected) > DRIFT_TOLERANCE_S)) {
           try { if (!el.duration || expected < el.duration - 1) el.currentTime = expected; s.synced = true } catch {}
         }
         if (el.readyState < 3 && !el.ended) buffering = true

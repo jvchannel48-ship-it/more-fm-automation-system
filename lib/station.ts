@@ -8,6 +8,56 @@ const CROSSFADE_SECONDS = 8
 const ARTIST_WINDOW_MS = 60 * 60 * 1000
 const FILL_LOCK_MS = 45_000
 
+type DzmmWindow = { startAt: number; endAt: number }
+let dzmmStreamCache: { url: string; expiresAt: number } | null = null
+
+function dzmmWindow(now: number): DzmmWindow | null {
+  const local = new Date(now + 8 * 60 * 60 * 1000)
+  const day = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate())
+  const minuteOfDay = local.getUTCHours() * 60 + local.getUTCMinutes()
+  if (minuteOfDay >= 22 * 60 + 1 || minuteOfDay <= 59) {
+    const startDay = minuteOfDay <= 59 ? day - 86400000 : day
+    return {
+      startAt: startDay + (22 * 60 + 1) * 60000 - 8 * 60 * 60 * 1000,
+      endAt: startDay + 86400000 + 60 * 60000 - 8 * 60 * 60 * 1000,
+    }
+  }
+  if (minuteOfDay >= 6 * 60 + 1 && minuteOfDay <= 7 * 60) {
+    return {
+      startAt: day + (6 * 60 + 1) * 60000 - 8 * 60 * 60 * 1000,
+      endAt: day + (7 * 60 + 1) * 60000 - 8 * 60 * 60 * 1000,
+    }
+  }
+  return null
+}
+
+async function getDzmmStreamUrl(): Promise<string> {
+  if (dzmmStreamCache && dzmmStreamCache.expiresAt > Date.now()) return dzmmStreamCache.url
+  const fallback = 'https://us1.amfmph.com:8852/live'
+  try {
+    const response = await fetch('https://de1.api.radio-browser.info/json/stations/search?name=DZMM&countrycode=PH&hidebroken=true&limit=20&order=clickcount&reverse=true', {
+      headers: { 'User-Agent': 'YSFM1071/1.0 (radio station directory lookup)' },
+      signal: AbortSignal.timeout(7000),
+      cache: 'no-store',
+    })
+    if (response.ok) {
+      const stations = await response.json() as Array<{ name?: string; countrycode?: string; url_resolved?: string; url?: string }>
+      const matches = stations.filter(s => /dzmm/i.test(s.name ?? '') && (s.countrycode ?? '').toUpperCase() === 'PH')
+      const selected = matches.find(s => /radyo patrol|630/i.test(s.name ?? '')) ?? matches[0]
+      const candidate = selected?.url_resolved || selected?.url
+      if (candidate && /^https:\/\//i.test(candidate)) {
+        dzmmStreamCache = { url: candidate, expiresAt: Date.now() + 15 * 60 * 1000 }
+        return candidate
+      }
+    }
+  } catch (error) {
+    console.error('[morefm] Radio Browser DZMM lookup failed; using fallback stream', error)
+  }
+  dzmmStreamCache = { url: fallback, expiresAt: Date.now() + 2 * 60 * 1000 }
+  return fallback
+}
+
+
 interface HistoryEntry {
   id: string
   key: string
@@ -324,6 +374,29 @@ async function loadState(now: number, statePath = STATE_PATH) {
 
 export async function getNowPlaying(): Promise<NowResponse> {
   const now = Date.now()
+  const dzmmSlot = dzmmWindow(now)
+  if (dzmmSlot) {
+    const settings = await getSettings()
+    if (settings.broadcastEnabled) {
+      const stream = await getDzmmStreamUrl()
+      return {
+        serverTime: Date.now(),
+        offAir: false,
+        nextOnAir: null,
+        tracks: [{
+          uid: `dzmm-radyo-patrol-${dzmmSlot.startAt}`,
+          title: 'DZMM Radyo Patrol 630',
+          artist: 'Live Radio',
+          src: stream,
+          startAt: dzmmSlot.startAt,
+          duration: (dzmmSlot.endAt - dzmmSlot.startAt) / 1000,
+          fadeIn: 0,
+          fadeOut: 0,
+          liveStream: true,
+        }],
+      }
+    }
+  }
   const [{ state, changed }, settings, stationMusic] = await Promise.all([
     loadState(now),
     getSettings(),

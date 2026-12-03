@@ -7,6 +7,7 @@ export interface Track {
   duration: number
   fadeIn: number
   fadeOut: number
+  liveStream?: boolean
 }
 
 export interface StationSettings {

@@ -14,9 +14,9 @@ import { ScreenBannerAdmin } from './screen-banner-admin'
 import { MidiOkeEarningsAdmin } from './midioke-earnings-admin'
 import { CommentProtectionAdmin } from './comment-protection-admin'
 
-type NavKey='home'|'midioke'|'daily-trivia'|'discover-all'|'profile'|'info'
+type NavKey='home'|'midioke'|'daily-trivia'|'profile'|'info'
 type NavSetting={enabled:boolean;notFound:boolean}
-const navLabels:{key:NavKey;label:string}[]=[{key:'home',label:'Home'},{key:'midioke',label:'MidiOke'},{key:'daily-trivia',label:'Daily Trivia'},{key:'discover-all',label:'Discover All YS FM Station'},{key:'profile',label:'Profile'},{key:'info',label:'Info'}]
+const navLabels:{key:NavKey;label:string}[]=[{key:'home',label:'Home'},{key:'midioke',label:'MidiOke'},{key:'daily-trivia',label:'Daily Trivia'},{key:'profile',label:'Profile'},{key:'info',label:'Info'}]
 const fetcher = (url: string) =>
   fetch(url).then((r) => {
     if (!r.ok) throw new Error('Unauthorized')
@@ -39,7 +39,7 @@ export function AdminPanel() {
   const [whatsNewDraft, setWhatsNewDraft] = useState<string | null>(null)
   const [artistDraft,setArtistDraft]=useState<string|null>(null)
   const [scanResult,setScanResult]=useState<string[]>([])
-  const [navSettings,setNavSettings]=useState<Record<NavKey,NavSetting>>({home:{enabled:true,notFound:false},midioke:{enabled:true,notFound:false},'daily-trivia':{enabled:true,notFound:false},'discover-all':{enabled:true,notFound:false},profile:{enabled:true,notFound:false},info:{enabled:true,notFound:false}})
+  const [navSettings,setNavSettings]=useState<Record<NavKey,NavSetting>>({home:{enabled:true,notFound:false},midioke:{enabled:true,notFound:false},'daily-trivia':{enabled:true,notFound:false},profile:{enabled:true,notFound:false},info:{enabled:true,notFound:false}})
   useEffect(()=>{fetch('/api/navigation',{cache:'no-store'}).then(r=>r.json()).then(setNavSettings).catch(()=>{})},[])
   const changeNav=async(key:NavKey,field:keyof NavSetting,value:boolean)=>{const next={...navSettings,[key]:{...navSettings[key],[field]:value}};setNavSettings(next);try{const r=await fetch('/api/navigation',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});if(!r.ok)throw new Error();}catch{setError('Hindi na-save ang navigation control. Mag-login ulit sa Admin kung nag-expire ang session.');fetch('/api/navigation',{cache:'no-store'}).then(r=>r.json()).then(setNavSettings).catch(()=>{})}}
 
