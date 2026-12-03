@@ -100,3 +100,36 @@ img, video, iframe {
   max-width: 100%;
   touch-action: pan-y;
 }
+
+/* Vivid 3D visual refresh: presentation only, no playback or navigation logic changes. */
+:root {
+  --background: oklch(0.13 0.035 278); --foreground: oklch(0.97 0.012 250);
+  --card: oklch(0.2 0.045 278); --card-foreground: oklch(0.97 0.012 250);
+  --popover: oklch(0.19 0.045 278); --popover-foreground: oklch(0.97 0.012 250);
+  --primary: oklch(0.78 0.19 195); --primary-foreground: oklch(0.14 0.035 278);
+  --secondary: oklch(0.27 0.065 285); --secondary-foreground: oklch(0.97 0.012 250);
+  --muted: oklch(0.24 0.045 278); --muted-foreground: oklch(0.76 0.035 265);
+  --accent: oklch(0.32 0.09 310); --accent-foreground: oklch(0.98 0.01 250);
+  --border: oklch(0.42 0.07 285 / 55%); --input: oklch(0.28 0.055 278);
+  --ring: oklch(0.78 0.19 195);
+}
+body {
+  background-image: radial-gradient(ellipse at 12% 0%, oklch(0.38 0.16 285 / 32%), transparent 42%), radial-gradient(ellipse at 92% 18%, oklch(0.42 0.16 195 / 20%), transparent 38%), linear-gradient(155deg, oklch(0.14 0.04 278), oklch(0.11 0.035 255) 55%, oklch(0.16 0.055 310));
+  background-attachment: fixed;
+}
+[data-slot="button"] {
+  position: relative; isolation: isolate; border-radius: .9rem; font-weight: 650;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 12%);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 28%), 0 7px 18px rgb(0 0 0 / 22%), inset 0 1px 0 rgb(255 255 255 / 18%);
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+[data-slot="button"]:hover:not(:disabled) { filter: saturate(1.18) brightness(1.08); transform: translateY(-2px); box-shadow: 0 5px 0 rgb(0 0 0 / 24%), 0 12px 24px oklch(0.58 0.18 285 / 22%), inset 0 1px 0 rgb(255 255 255 / 24%); }
+[data-slot="button"]:active:not(:disabled) { transform: translateY(2px) scale(.985); box-shadow: 0 1px 0 rgb(0 0 0 / 25%), 0 3px 8px rgb(0 0 0 / 20%), inset 0 2px 5px rgb(0 0 0 / 18%); }
+[data-slot="button"]:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+nav.fixed {
+  border-color: rgb(103 232 249 / 18%); background: linear-gradient(110deg, rgb(8 15 38 / 96%), rgb(15 18 48 / 93%), rgb(8 28 43 / 96%));
+  box-shadow: 0 -12px 38px rgb(8 145 178 / 16%); backdrop-filter: blur(22px) saturate(1.4);
+}
+nav.fixed a { border-radius: .9rem; transition: transform 180ms ease, color 180ms ease, background 180ms ease; }
+nav.fixed a:hover { color: rgb(165 243 252); background: rgb(34 211 238 / 9%); transform: translateY(-2px); }
+.glass-panel { background: linear-gradient(145deg, rgb(255 255 255 / 10%), rgb(255 255 255 / 3%)); border: 1px solid rgb(255 255 255 / 12%); box-shadow: 0 18px 45px rgb(0 0 0 / 24%), inset 0 1px 0 rgb(255 255 255 / 10%); backdrop-filter: blur(18px) saturate(1.35); }
