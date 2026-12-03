@@ -107,19 +107,17 @@ export default function YSTVPage(){
  },[index,queue.length])
  useEffect(()=>{
   if(commercial<0)return
-  if(adTimer.current)clearInterval(adTimer.current)
-  adTimer.current=setInterval(()=>{
-   setAdCountdown(v=>{
-    if(v<=1){
-     if(adTimer.current)clearInterval(adTimer.current)
-     setCommercial(old=>{if(old>=3){setIndex(i=>Math.min(i+1,queue.length-1));return -1}return old+1})
-     return 12
-    }
-    return v-1
-   })
-  },1000)
-  return()=>{if(adTimer.current)clearInterval(adTimer.current)}
+  const timer=setInterval(()=>setAdCountdown(v=>Math.max(0,v-1)),1000)
+  return()=>clearInterval(timer)
  },[commercial])
+ useEffect(()=>{
+  if(commercial<0||adCountdown>0)return
+  if(commercial>=3){
+   setCommercial(-1)
+   setIndex(v=>Math.min(v+1,queue.length-1))
+  }else setCommercial(v=>v<0?-1:v+1)
+  setAdCountdown(12)
+ },[adCountdown,commercial,queue.length])
  const finishAds=()=>{setCommercial(-1);setIndex(v=>Math.min(v+1,queue.length-1))}
  const goFullscreen=()=>{const el=document.getElementById('ys-tv-screen');if(el?.requestFullscreen)void el.requestFullscreen()}
  const clock=new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit',hour12:true}).format(now)
