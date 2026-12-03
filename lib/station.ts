@@ -20,10 +20,11 @@ interface StationState {
   songCount: number
   history: HistoryEntry[]
   fillingUntil: number
+  songsSinceJingle?: number
   pendingRequests?: { artist: string; title: string; createdAt: number }[]
 }
 
-const EMPTY_STATE: StationState = { tracks: [], songCount: 0, history: [], fillingUntil: 0, pendingRequests: [] }
+const EMPTY_STATE: StationState = { tracks: [], songCount: 0, history: [], fillingUntil: 0, songsSinceJingle: 0, pendingRequests: [] }
 
 interface SearchItem {
   id: string
@@ -261,6 +262,26 @@ async function fill(state: StationState, now: number, remixMode = false, customA
     const program = programAt(startAt, state.songCount)
     const fadeIn = state.tracks.at(-1)?.fadeOut ?? 0
 
+    // Play the station ID jingle after every two songs, then resume the next song.
+    // The MP3 in /public is 10.104 seconds long (128 kbps, 48 kHz).
+    if ((state.songsSinceJingle ?? 0) >= 2) {
+      const previous = state.tracks.at(-1)
+      if (previous) previous.fadeOut = 0
+      const jingleStart = previous ? trackEnd(previous) : startAt
+      state.tracks.push({
+        uid: `ysfm-calabangga-jingle-${jingleStart}`,
+        src: '/107.1%20YS%20FM%20CALABANGGA%20jingle.mp3',
+        title: '107.1 YS FM CALABANGGA',
+        artist: 'YS FM Station Jingle',
+        startAt: jingleStart,
+        duration: 10.104,
+        fadeIn: 0,
+        fadeOut: 0,
+      })
+      state.songsSinceJingle = 0
+      continue
+    }
+
     const request = state.pendingRequests?.[0]
     const requestedSong = request ? await findRequestedSong(request, state.history) : null
     const song = requestedSong ?? (await findSong(program, state.songCount, state.history, startAt, remixMode, customArtists, djYuanHongMode))
@@ -289,6 +310,7 @@ async function fill(state: StationState, now: number, remixMode = false, customA
       }
     }
     state.songCount++
+    state.songsSinceJingle = (state.songsSinceJingle ?? 0) + 1
   }
 }
 
