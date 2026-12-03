@@ -126,7 +126,7 @@ interface StationState {
   history: HistoryEntry[]
   fillingUntil: number
   songsSinceJingle?: number
-  nextJingle?: 'calabanga' | 'dreamtrack'
+  nextJingle?: 'calabanga' | 'dreamtrack' | 'yuanhong'
   pendingRequests?: { artist: string; title: string; createdAt: number }[]
 }
 
@@ -368,34 +368,46 @@ async function fill(state: StationState, now: number, remixMode = false, customA
     const program = programAt(startAt, state.songCount)
     const fadeIn = state.tracks.at(-1)?.fadeOut ?? 0
 
-    // Alternate the two 107.1 station IDs after every two songs.
-    // Existing state defaults to Calabanga first, then DreamTrackAI, repeatedly.
-    if (includeJingle && (state.songsSinceJingle ?? 0) >= 2 && (jingleOptions.dreamtrack || jingleOptions.calabanga)) {
+    // Rotate all enabled YS FM station IDs after every two songs.
+    if (includeJingle && (state.songsSinceJingle ?? 0) >= 2) {
       const previous = state.tracks.at(-1)
       if (previous) previous.fadeOut = 0
       const jingleStart = previous ? trackEnd(previous) : startAt
+      const enabledJingles: Array<'calabanga' | 'dreamtrack' | 'yuanhong'> = [
+        ...(jingleOptions.calabanga ? ['calabanga' as const] : []),
+        ...(jingleOptions.dreamtrack ? ['dreamtrack' as const] : []),
+        'yuanhong',
+      ]
       const preferred = state.nextJingle ?? 'dreamtrack'
-      const jingle = preferred === 'dreamtrack'
-        ? (jingleOptions.dreamtrack ? 'dreamtrack' : 'calabangga')
-        : (jingleOptions.calabanga ? 'calabangga' : 'dreamtrack')
-      const isDreamTrack = jingle === 'dreamtrack'
-      const jingleSrc = isDreamTrack
-        ? '/%23DreamTrackAI%20107.1%20YS%20FM%20YOUR%20HOME%20OF%20ROMANTIC%20MUSIC.mp3'
-        : '/107.1%20YS%20FM%20CALABANGGA%20jingle.mp3'
-      const jingleDuration = await getJingleDuration(jingleSrc, 10.104)
+      const selectedIndex = enabledJingles.indexOf(preferred)
+      const jingle = enabledJingles[selectedIndex >= 0 ? selectedIndex : 0]
+      const jingleFiles = {
+        dreamtrack: {
+          src: '/%23DreamTrackAI%20107.1%20YS%20FM%20YOUR%20HOME%20OF%20ROMANTIC%20MUSIC.mp3',
+          title: 'DreamTrackAI 107.1 YS FM YOUR HOME OF ROMANTIC MUSIC',
+        },
+        calabanga: {
+          src: '/107.1%20YS%20FM%20CALABANGGA%20jingle.mp3',
+          title: '107.1 YS FM CALABANGGA',
+        },
+        yuanhong: {
+          src: '/%23DreamTrackAI%20Dj%20Yuan%20Hong%20from%20107.1%20YS%20FM%20no%20voice%20just%20playing%20your%20romantic%20and%20the%20best%20music.mp3',
+          title: 'DreamTrackAI DJ Yuan Hong · 107.1 YS FM',
+        },
+      }
+      const selected = jingleFiles[jingle]
+      const jingleDuration = await getJingleDuration(selected.src, 10.104)
       state.tracks.push({
         uid: `ysfm-${jingle}-jingle-${jingleStart}`,
-        src: jingleSrc,
-        title: isDreamTrack
-          ? 'DreamTrackAI 107.1 YS FM YOUR HOME OF ROMANTIC MUSIC'
-          : '107.1 YS FM CALABANGGA',
+        src: selected.src,
+        title: selected.title,
         artist: 'YS FM Station Jingle',
         startAt: jingleStart,
         duration: jingleDuration,
         fadeIn: 0,
         fadeOut: 0,
       })
-      state.nextJingle = isDreamTrack ? 'calabangga' : 'dreamtrack'
+      state.nextJingle = enabledJingles[(selectedIndex + 1 + enabledJingles.length) % enabledJingles.length]
       state.songsSinceJingle = 0
       continue
     }
@@ -435,11 +447,14 @@ async function fill(state: StationState, now: number, remixMode = false, customA
 async function loadState(now: number, statePath = STATE_PATH) {
   const state: StationState = { ...EMPTY_STATE, ...(await readJson<Partial<StationState>>(statePath, {})) }
   let durationUpdated = false
-  // Repair an already-queued DreamTrackAI ID that used the old 10.104s guessed duration.
+  // Repair queued station IDs whose previous duration was guessed.
   for (const track of state.tracks) {
-    if (track.uid.startsWith('ysfm-dreamtrack-jingle-') && track.duration < 20) {
+    if ((track.uid.startsWith('ysfm-dreamtrack-jingle-') || track.uid.startsWith('ysfm-yuanhong-jingle-')) && track.duration < 20) {
+      const durationPath = track.uid.startsWith('ysfm-yuanhong-jingle-')
+        ? '/%23DreamTrackAI%20Dj%20Yuan%20Hong%20from%20107.1%20YS%20FM%20no%20voice%20just%20playing%20your%20romantic%20and%20the%20best%20music.mp3'
+        : '/%23DreamTrackAI%20107.1%20YS%20FM%20YOUR%20HOME%20OF%20ROMANTIC%20MUSIC.mp3'
       const actualDuration = await getJingleDuration(
-        '/%23DreamTrackAI%20107.1%20YS%20FM%20YOUR%20HOME%20OF%20ROMANTIC%20MUSIC.mp3',
+        durationPath,
         track.duration,
       )
       if (actualDuration > track.duration) {
