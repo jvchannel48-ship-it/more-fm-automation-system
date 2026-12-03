@@ -434,10 +434,24 @@ async function fill(state: StationState, now: number, remixMode = false, customA
 
 async function loadState(now: number, statePath = STATE_PATH) {
   const state: StationState = { ...EMPTY_STATE, ...(await readJson<Partial<StationState>>(statePath, {})) }
+  let durationUpdated = false
+  // Repair an already-queued DreamTrackAI ID that used the old 10.104s guessed duration.
+  for (const track of state.tracks) {
+    if (track.uid.startsWith('ysfm-dreamtrack-jingle-') && track.duration < 20) {
+      const actualDuration = await getJingleDuration(
+        '/%23DreamTrackAI%20107.1%20YS%20FM%20YOUR%20HOME%20OF%20ROMANTIC%20MUSIC.mp3',
+        track.duration,
+      )
+      if (actualDuration > track.duration) {
+        track.duration = actualDuration
+        durationUpdated = true
+      }
+    }
+  }
   const before = state.tracks.length
   state.tracks = state.tracks.filter((t) => trackEnd(t) >= now - 1000)
   // Keep the complete play history so a song cannot repeat in a later rotation.
-  return { state, changed: state.tracks.length !== before }
+  return { state, changed: durationUpdated || state.tracks.length !== before }
 }
 
 export async function getNowPlaying(): Promise<NowResponse> {
