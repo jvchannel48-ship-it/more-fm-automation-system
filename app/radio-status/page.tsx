@@ -1,6 +1,7 @@
 'use client'
 import useSWR from 'swr'
-import {Activity, Radio, Server, Cpu, MemoryStick, HardDrive, Users, Globe2, Music2} from 'lucide-react'
+import {Activity, Radio, Server, Cpu, MemoryStick, Users, Globe2, Music2, Volume2, SlidersHorizontal} from 'lucide-react'
+import {useEffect, useState} from 'react'
 
 type Country = { countryCode: string; count: number }
 type StatusData = {
@@ -10,7 +11,6 @@ type StatusData = {
   broadcast: string
   server: { status: string; cpuPercent: number }
   memory: { rssBytes: number; heapUsedBytes: number; heapTotalBytes: number }
-  storage: { bucket: string; fileCount: number; totalBytes: number } | null
   listeners: { total: number; byCountry: Country[]; available: boolean }
 }
 type NowData = { serverTime: number; offAir: boolean; tracks: { title?: string; artist?: string; startAt: number; duration: number; liveStream?: boolean }[] }
@@ -23,6 +23,11 @@ function Card({icon:Icon,title,value,detail}:{icon:any;title:string;value:string
 }
 export default function RadioStatusPage() {
  const {data,error,isLoading} = useSWR<StatusData>('/api/radio-status',fetcher,{refreshInterval:10000,revalidateOnFocus:true})
+ const [volume,setVolume] = useState(70)
+ const [quality,setQuality] = useState('normal')
+ useEffect(()=>{try{const v=localStorage.getItem('ysfm-listener-volume');if(v!==null)setVolume(Math.max(0,Math.min(100,Number(v)||0)));const q=localStorage.getItem('ysfm-listener-quality');if(q)setQuality(q)}catch{}},[])
+ const changeVolume=(value:number)=>{const next=Math.max(0,Math.min(100,value));setVolume(next);try{localStorage.setItem('ysfm-listener-volume',String(next))}catch{}}
+ const changeQuality=(value:string)=>{setQuality(value);try{localStorage.setItem('ysfm-listener-quality',value)}catch{}}
  const {data:nowData} = useSWR<NowData>('/api/now',fetcher,{refreshInterval:12000,revalidateOnFocus:true})
  const activeTrack = nowData?.tracks?.find(t => Date.now() >= t.startAt && Date.now() < t.startAt + t.duration*1000)
  const onAir = !!nowData && !nowData.offAir && !!activeTrack
@@ -46,9 +51,23 @@ export default function RadioStatusPage() {
     <Card icon={Users} title="Total Listeners" value={data.listeners.available?String(data.listeners.total):'Unavailable'} detail={data.listeners.available?'Active listeners right now':'Listener analytics unavailable'}/>
     <Card icon={MemoryStick} title="RAM Usage" value={fmt(data.memory.rssBytes)} detail={'Heap '+fmt(data.memory.heapUsedBytes)+' / '+fmt(data.memory.heapTotalBytes)}/>
     <Card icon={Cpu} title="CPU Usage" value={data.server.cpuPercent.toFixed(1)+'%'} detail="Average CPU used by this radio app runtime"/>
-    <Card icon={HardDrive} title="Supabase Storage" value={data.storage?fmt(data.storage.totalBytes):'Unavailable'} detail={data.storage?data.storage.fileCount+' media files in '+data.storage.bucket:'Storage metrics unavailable'}/>
     <Card icon={Globe2} title="Listener Countries" value={String(data.listeners.byCountry.length)} detail="Countries with active listeners"/>
    </div>
+   <section className="glass-panel rounded-2xl p-4">
+    <div className="mb-4 flex items-center gap-2"><SlidersHorizontal className="size-5 text-cyan-200"/><h2 className="font-semibold">Audio Settings</h2></div>
+    <div className="space-y-3">
+     <div className="flex items-center justify-between"><label htmlFor="listener-volume" className="flex items-center gap-2 text-sm font-medium"><Volume2 className="size-4 text-cyan-200"/>Volume</label><span className="text-sm font-semibold tabular-nums">{volume}%</span></div>
+     <input id="listener-volume" type="range" min="0" max="100" step="1" value={volume} onChange={e=>changeVolume(Number(e.target.value))} className="w-full accent-cyan-400"/>
+     <div className="flex justify-between text-xs text-muted-foreground"><span>Mute</span><span>Maximum</span></div>
+    </div>
+    <div className="mt-5 space-y-2">
+     <label htmlFor="listener-quality" className="text-sm font-medium">Sound Quality</label>
+     <select id="listener-quality" value={quality} onChange={e=>changeQuality(e.target.value)} className="w-full rounded-xl border border-white/10 bg-zinc-900 px-3 py-3 text-sm text-white">
+      <option value="low">Low · Data Saver</option><option value="normal">Normal · Balanced</option><option value="high">High · Clear Sound</option>
+     </select>
+     <p className="text-xs leading-relaxed text-muted-foreground">Volume applies immediately to this browser's YS FM player. Quality selection is saved as your preference; actual data usage and sound bitrate will change only when separate low, normal, and high stream sources are available.</p>
+    </div>
+   </section>
    <section className="glass-panel rounded-2xl p-4">
     <div className="mb-3 flex items-center gap-2"><Globe2 className="size-5 text-cyan-200"/><h2 className="font-semibold">Listeners by Country</h2></div>
     {!data.listeners.available?<p className="text-sm text-muted-foreground">Listener analytics unavailable.</p>:data.listeners.byCountry.length===0?<p className="text-sm text-muted-foreground">Wala pang active listener na naitala.</p>:<div className="space-y-3">{data.listeners.byCountry.map(c=><div key={c.countryCode} className="flex items-center gap-3"><span className="text-2xl">{flag(c.countryCode)}</span><span className="min-w-0 flex-1 truncate text-sm">{countryName(c.countryCode)}</span><span className="font-semibold tabular-nums">{c.count}</span></div>)}</div>}
