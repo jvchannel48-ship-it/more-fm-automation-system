@@ -1,34 +1,80 @@
-import {NextResponse} from 'next/server'
+import { NextResponse } from 'next/server'
 
-export const dynamic='force-dynamic'
-export const revalidate=0
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
 
-type YouTubeItem={id:{videoId?:string;playlistId?:string};snippet:{title:string;description:string;thumbnails?:{high?:{url:string};medium?:{url:string};default?:{url:string}};channelTitle:string;publishedAt:string}}
-async function searchYouTube(key:string,q:string,type:'video'|'playlist',pageToken?:string){
- const url=new URL('https://www.googleapis.com/youtube/v3/search')
- url.searchParams.set('key',key);url.searchParams.set('part','snippet');url.searchParams.set('q',q||'full episodes movies')
- url.searchParams.set('type',type);url.searchParams.set('maxResults','24');url.searchParams.set('regionCode','PH');url.searchParams.set('relevanceLanguage','tl')
- url.searchParams.set('safeSearch','strict');url.searchParams.set('order','relevance')
- if(type==='video'){url.searchParams.set('videoDuration','long');url.searchParams.set('videoEmbeddable','true')}
- if(pageToken&&type==='video')url.searchParams.set('pageToken',pageToken)
- const response=await fetch(url,{cache:'no-store'})
- const data=await response.json()
- if(!response.ok)throw new Error(data?.error?.message||'YouTube API request failed')
- return data as {items:YouTubeItem[];nextPageToken?:string;pageInfo?:{totalResults?:number}}
+const BETADASH_API = 'https://betadash-api-swordslush-production.up.railway.app/mp3juice/api'
+
+type BetaDashItem = {
+  id?: string
+  title?: string
+  url?: string
+  duration?: string
+  thumbnail?: string
+  artist?: string
+  uploader?: string
+  channel?: string
+  description?: string
 }
-export async function GET(request:Request){
- try{
-  const key=process.env.YOUTUBE_API_KEY
-  if(!key)return NextResponse.json({items:[],playlists:[],message:'Hindi pa naka-set ang YOUTUBE_API_KEY sa Vercel Environment Variables.'},{status:503,headers:{'Cache-Control':'no-store'}})
-  const params=new URL(request.url).searchParams
-  const q=(params.get('q')||'').trim().slice(0,120)
-  const token=(params.get('pageToken')||'').slice(0,500)
-  const [videos,lists]=await Promise.all([
-   searchYouTube(key,q+' full episode movie', 'video',token||undefined),
-   token?Promise.resolve({items:[]} as {items:YouTubeItem[]}):searchYouTube(key,q+' full episodes playlist','playlist')
-  ])
-  const items=(videos.items||[]).filter(v=>v.id?.videoId).map(v=>({id:v.id.videoId,title:v.snippet.title,description:v.snippet.description,channel:v.snippet.channelTitle,publishedAt:v.snippet.publishedAt,thumbnail:v.snippet.thumbnails?.high?.url||v.snippet.thumbnails?.medium?.url||v.snippet.thumbnails?.default?.url||'',url:'https://www.youtube.com/watch?v='+v.id.videoId,embedUrl:'https://www.youtube-nocookie.com/embed/'+v.id.videoId}))
-  const playlists=(lists.items||[]).filter(v=>v.id?.playlistId).map(v=>({id:v.id.playlistId,title:v.snippet.title,description:v.snippet.description,channel:v.snippet.channelTitle,thumbnail:v.snippet.thumbnails?.high?.url||v.snippet.thumbnails?.medium?.url||'',url:'https://www.youtube.com/playlist?list='+v.id.playlistId,embedUrl:'https://www.youtube-nocookie.com/embed/videoseries?list='+v.id.playlistId}))
-  return NextResponse.json({items,playlists,nextPageToken:videos.nextPageToken||null,total:videos.pageInfo?.totalResults||0,source:'YouTube Data API v3'},{headers:{'Cache-Control':'public, s-maxage=120, stale-while-revalidate=600'}})
- }catch(error){return NextResponse.json({items:[],playlists:[],message:error instanceof Error?error.message:'Hindi ma-load ang YouTube search.'},{status:502,headers:{'Cache-Control':'no-store'}})}
+function getYouTubeId(item: BetaDashItem): string {
+  if (item.id && /^[a-zA-Z0-9_-]{6,}$/.test(item.id)) return item.id
+  if (!item.url) return ''
+  try {
+    const url = new URL(item.url)
+    if (url.hostname.endsWith('youtu.be')) return url.pathname.slice(1)
+    if (url.searchParams.get('v')) return url.searchParams.get('v') || ''
+    const parts = url.pathname.split('/')
+    const marker = parts.findIndex((part) => ['embed', 'shorts', 'live'].includes(part))
+    return marker >= 0 ? parts[marker + 1] || '' : ''
+  } catch {
+    return ''
+  }
+}
+export async function GET(request: Request) {
+  try {
+    const params = new URL(request.url).searchParams
+    const q = (params.get('q') || 'full episodes').trim().slice(0, 120)
+    const endpoint = new URL(BETADASH_API)
+    endpoint.searchParams.set('search', q)
+    const response = await fetch(endpoint, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(20_000),
+      headers: { Accept: 'application/json' },
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      return NextResponse.json(
+        { items: [], playlists: [], message: 'Hindi sumagot nang maayos ang Betadash API. Subukan ulit mamaya.' },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } },
+      )
+    }
+    const sourceItems: BetaDashItem[] = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : []
+    const items = sourceItems.map((item) => {
+      const id = getYouTubeId(item)
+      if (!id) return null
+      return {
+        id,
+        title: item.title || 'Untitled video',
+        description: item.description || '',
+        channel: item.channel || item.uploader || item.artist || 'YouTube',
+        duration: item.duration || '',
+        publishedAt: '',
+        thumbnail: item.thumbnail || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+        url: item.url || `https://www.youtube.com/watch?v=${id}`,
+        embedUrl: `https://www.youtube-nocookie.com/embed/${id}`,
+      }
+    }).filter(Boolean)
+    return NextResponse.json(
+      { items, playlists: [], nextPageToken: null, total: items.length, source: 'Betadash MP3Juice API' },
+      { headers: { 'Cache-Control': 'public, s-maxage=90, stale-while-revalidate=300' } },
+    )
+  } catch (error) {
+    const message = error instanceof Error && error.name === 'TimeoutError'
+      ? 'Nag-timeout ang Betadash API. Subukan ulit mamaya.'
+      : 'Hindi maabot ang Betadash API sa ngayon.'
+    return NextResponse.json({ items: [], playlists: [], message }, {
+      status: 502,
+      headers: { 'Cache-Control': 'no-store' },
+    })
+  }
 }
