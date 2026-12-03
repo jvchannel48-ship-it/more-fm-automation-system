@@ -21,6 +21,7 @@ export default function YSTVPage(){
  const [now,setNow]=useState(manilaNow)
  const [items,setItems]=useState<MediaItem[]>([])
  const [index,setIndex]=useState(0)
+ const [playCycle,setPlayCycle]=useState(0)
  const [loading,setLoading]=useState(true)
  const [catalogMessage,setCatalogMessage]=useState('')
  const [failed,setFailed]=useState(false)
@@ -37,12 +38,12 @@ export default function YSTVPage(){
  const current=useMemo(()=>activeShow(playlist.shows,minute),[playlist.shows,minute])
  const playing=items[index]
  const clock=fmt(now.hour)+':'+fmt(now.minute)
- const advance=()=>{if(items.length>1)setIndex(v=>(v+1)%items.length)}
+ const advance=()=>{if(items.length>0){setIndex(v=>(v+1)%items.length);setPlayCycle(v=>v+1)}}
  return <main className="mx-auto min-h-screen max-w-4xl space-y-5 px-4 pb-44 pt-5">
   <header className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><div className="flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-primary"><Tv className="size-7"/></div><div><h1 className="text-2xl font-black tracking-tight">YS TV</h1><p className="text-xs text-muted-foreground">YOUR HOME OF PINOY ENTERTAINMENT</p></div></div><div className="flex items-center gap-2 rounded-full border px-3 py-2 text-xs"><span className={'size-2 rounded-full '+(offAir?'bg-zinc-500':'bg-red-500 animate-pulse')}/>{offAir?'SIGN OFF':'ON AIR'}</div></header>
   <section className="overflow-hidden rounded-3xl border border-white/10 bg-[#08090d] shadow-2xl">
    <div className="relative aspect-video w-full bg-black">
-    {!offAir&&playing?<video key={playing.id+'-'+playing.src} className="h-full w-full object-contain" controls autoPlay playsInline preload="metadata" src={playing.src} onEnded={advance} onError={()=>{setFailed(true);advance()}} onCanPlay={()=>setFailed(false)}/>:<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[radial-gradient(ellipse_at_center,#20232e_0%,#08090d_72%)] p-5 text-center"><div className="flex size-16 items-center justify-center rounded-2xl border border-white/10 bg-white/5"><Tv className="size-9 text-primary"/></div><div className="text-2xl font-black tracking-widest">YS TV <span className="text-primary">107.1</span></div><p className="max-w-sm text-sm text-white/65">{offAir?'SIGN OFF · Babalik ang YS TV ng 5:00 AM':loading?'Naghahanap ng libreng legal na palabas…':'Wala pang nahanap na playable na legal na video.'}</p><span className="rounded-full border border-white/15 px-3 py-1 text-[10px] tracking-[.2em] text-white/50">{offAir?'OFF AIR':loading?'SEARCHING CATALOG':'AUTO LIVE CATALOG'}</span></div>}
+    {!offAir&&playing?<video key={playing.id+'-'+playing.src+'-'+playCycle} className="h-full w-full object-contain" controls autoPlay playsInline preload="metadata" src={playing.src} onEnded={advance} onError={()=>{setFailed(true);advance()}} onCanPlay={()=>setFailed(false)}/>:<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[radial-gradient(ellipse_at_center,#20232e_0%,#08090d_72%)] p-5 text-center"><div className="flex size-16 items-center justify-center rounded-2xl border border-white/10 bg-white/5"><Tv className="size-9 text-primary"/></div><div className="text-2xl font-black tracking-widest">YS TV <span className="text-primary">107.1</span></div><p className="max-w-sm text-sm text-white/65">{offAir?'SIGN OFF · Babalik ang YS TV ng 5:00 AM':loading?'Naghahanap ng libreng legal na palabas…':'Wala pang nahanap na playable na legal na video.'}</p><span className="rounded-full border border-white/15 px-3 py-1 text-[10px] tracking-[.2em] text-white/50">{offAir?'OFF AIR':loading?'SEARCHING CATALOG':'AUTO LIVE CATALOG'}</span></div>}
    </div>
    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-3"><div className="min-w-0"><p className="text-xs text-white/50">{offAir?'NEXT SIGN ON · 5:00 AM':'NOW SHOWING · AUTO PLAY'}</p><p className="truncate font-semibold">{offAir?'YS TV Daily Broadcast':playing?.title||current?.title||'YS TV Live Movie Stream'}</p><p className="text-[11px] text-white/45">{playing?playing.year+' · '+playing.source:'Free catalog discovery'}</p></div><div className="flex items-center gap-2 text-sm text-white/70"><Clock className="size-4"/>{clock} PHT</div></div>
   </section>
