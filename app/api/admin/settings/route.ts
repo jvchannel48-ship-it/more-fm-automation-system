@@ -28,6 +28,7 @@ export async function PUT(request: NextRequest) {
     calabangaJingleEnabled: typeof body.calabangaJingleEnabled === 'boolean' ? body.calabangaJingleEnabled : current.calabangaJingleEnabled ?? true,
   }
   await writeJson(SETTINGS_PATH, next)
+  if (typeof body.dreamtrackJingleEnabled === 'boolean' || typeof body.calabangaJingleEnabled === 'boolean') await refreshQueue()
   return NextResponse.json(await getAdminStatus())
 }
 
