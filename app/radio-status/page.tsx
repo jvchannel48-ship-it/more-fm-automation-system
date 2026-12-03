@@ -1,7 +1,6 @@
 'use client'
 import useSWR from 'swr'
-import {Activity, Radio, Server, Cpu, MemoryStick, Users, Globe2, Music2, Volume2, SlidersHorizontal} from 'lucide-react'
-import {useEffect, useState} from 'react'
+import {Activity, Radio, Server, Cpu, MemoryStick, Users, Globe2, Music2} from 'lucide-react'
 
 type Country = { countryCode: string; count: number }
 type StatusData = {
@@ -53,21 +52,6 @@ export default function RadioStatusPage() {
     <Card icon={Cpu} title="CPU Usage" value={data.server.cpuPercent.toFixed(1)+'%'} detail="Average CPU used by this radio app runtime"/>
     <Card icon={Globe2} title="Listener Countries" value={String(data.listeners.byCountry.length)} detail="Countries with active listeners"/>
    </div>
-   <section className="glass-panel rounded-2xl p-4">
-    <div className="mb-4 flex items-center gap-2"><SlidersHorizontal className="size-5 text-cyan-200"/><h2 className="font-semibold">Audio Settings</h2></div>
-    <div className="space-y-3">
-     <div className="flex items-center justify-between"><label htmlFor="listener-volume" className="flex items-center gap-2 text-sm font-medium"><Volume2 className="size-4 text-cyan-200"/>Volume</label><span className="text-sm font-semibold tabular-nums">{volume}%</span></div>
-     <input id="listener-volume" type="range" min="0" max="100" step="1" value={volume} onChange={e=>changeVolume(Number(e.target.value))} className="w-full accent-cyan-400"/>
-     <div className="flex justify-between text-xs text-muted-foreground"><span>Mute</span><span>Maximum</span></div>
-    </div>
-    <div className="mt-5 space-y-2">
-     <label htmlFor="listener-quality" className="text-sm font-medium">Sound Quality</label>
-     <select id="listener-quality" value={quality} onChange={e=>changeQuality(e.target.value)} className="w-full rounded-xl border border-white/10 bg-zinc-900 px-3 py-3 text-sm text-white">
-      <option value="low">Low · Data Saver</option><option value="normal">Normal · Balanced</option><option value="high">High · Clear Sound</option>
-     </select>
-     <p className="text-xs leading-relaxed text-muted-foreground">Volume applies immediately to this browser's YS FM player. Quality selection is saved as your preference; actual data usage and sound bitrate will change only when separate low, normal, and high stream sources are available.</p>
-    </div>
-   </section>
    <section className="glass-panel rounded-2xl p-4">
     <div className="mb-3 flex items-center gap-2"><Globe2 className="size-5 text-cyan-200"/><h2 className="font-semibold">Listeners by Country</h2></div>
     {!data.listeners.available?<p className="text-sm text-muted-foreground">Listener analytics unavailable.</p>:data.listeners.byCountry.length===0?<p className="text-sm text-muted-foreground">Wala pang active listener na naitala.</p>:<div className="space-y-3">{data.listeners.byCountry.map(c=><div key={c.countryCode} className="flex items-center gap-3"><span className="text-2xl">{flag(c.countryCode)}</span><span className="min-w-0 flex-1 truncate text-sm">{countryName(c.countryCode)}</span><span className="font-semibold tabular-nums">{c.count}</span></div>)}</div>}
