@@ -66,8 +66,8 @@ export async function GET(request: Request) {
     }).filter((item) => {
       if (!item) return false
       const label = `${item.channel || ''} ${item.title || ''}`
-      const familySafe = !/\\b(adult|xxx|porn|erotic|nude|nudity|18\\+|bold\\s+scenes|sex\\s+scenes)\\b/i.test(label)
-      const absCbnSource = /abs[\\s-]?cbn|star\\s*cinema|cinema\\s*one|jeepney\\s*tv/i.test(label)
+      const familySafe = !/\b(adult|xxx|porn|erotic|nude|nudity|18\\+|bold\s+scenes|sex\s+scenes)\b/i.test(label)
+      const absCbnSource = /abs[\s-]?cbn|star\s*cinema|cinema\s*one|jeepney\s*tv/i.test(label)
       return familySafe && absCbnSource
     })
     return NextResponse.json(
