@@ -133,3 +133,23 @@ nav.fixed {
 nav.fixed a { border-radius: .9rem; transition: transform 180ms ease, color 180ms ease, background 180ms ease; }
 nav.fixed a:hover { color: rgb(165 243 252); background: rgb(34 211 238 / 9%); transform: translateY(-2px); }
 .glass-panel { background: linear-gradient(145deg, rgb(255 255 255 / 10%), rgb(255 255 255 / 3%)); border: 1px solid rgb(255 255 255 / 12%); box-shadow: 0 18px 45px rgb(0 0 0 / 24%), inset 0 1px 0 rgb(255 255 255 / 10%); backdrop-filter: blur(18px) saturate(1.35); }
+
+
+@keyframes ysfm-radio-wave {
+  0%, 100% { transform: scaleY(.18); }
+  50% { transform: scaleY(1); }
+}
+.radio-wave-bar {
+  display: block;
+  flex: 1 1 0;
+  min-width: 2px;
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: center;
+  background: linear-gradient(180deg, #67e8f9, #3b82f6 55%, #8b5cf6);
+  animation: ysfm-radio-wave .9s ease-in-out infinite;
+  transition: opacity .2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .radio-wave-bar { animation: none; transform: scaleY(.35); }
+}
