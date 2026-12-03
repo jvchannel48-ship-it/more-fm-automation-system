@@ -12,6 +12,7 @@ import { DailyTriviaAdmin } from './daily-trivia-admin'
 import { ScreenBannerAdmin } from './screen-banner-admin'
 import { MidiOkeEarningsAdmin } from './midioke-earnings-admin'
 import { CommentProtectionAdmin } from './comment-protection-admin'
+import { IptvAdmin } from './iptv-admin'
 
 type NavKey='home'|'midioke'|'daily-trivia'|'profile'|'info'
 type NavSetting={enabled:boolean;notFound:boolean}
@@ -149,6 +150,7 @@ export function AdminPanel() {
       <section className="space-y-3 border-t pt-4"><h3 className="font-semibold">Add Artist / Genre to rotation</h3><p className="text-xs text-muted-foreground">One artist name per line. Names are saved directly for rotation (default genre: Pop; language: English).</p><Textarea rows={5} placeholder="Mariah Carey
 Taylor Swift
 Adele" value={artistDraft??(data?.customArtists??[]).map((a:any)=>a.name+' | '+a.genre+' | '+a.language).join('\\n')} onChange={e=>setArtistDraft(e.target.value)} disabled={!data||busy}/><Button disabled={busy||artistDraft===null} onClick={()=>{const parsed=artistDraft.split('\\n').map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split('|').map(v=>v.trim());const name=parts[0];const genre=parts[1]||'Pop';const language=(parts[2]==='tagalog'?'tagalog':'english') as 'english'|'tagalog';return {name,genre,language}}).filter(a=>a.name);send('PUT',{customArtists:parsed});setArtistDraft(null)}}>Save Artist & Genre list</Button></section>
+      <IptvAdmin />
       <CommentProtectionAdmin />\n      <MidiOkeEarningsAdmin />
       <ScreenBannerAdmin />
       <DailyTriviaAdmin />
