@@ -33,7 +33,7 @@ function getYouTubeId(item: BetaDashItem): string {
 export async function GET(request: Request) {
   try {
     const params = new URL(request.url).searchParams
-    const q = (params.get('q') || 'full episodes').trim().slice(0, 120)
+    const q = (params.get('q') || 'ABS-CBN family friendly Filipino movie official').trim().slice(0, 120)
     const endpoint = new URL(BETADASH_API)
     endpoint.searchParams.set('search', q)
     const response = await fetch(endpoint, {
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
     const data = await response.json()
     if (!response.ok) {
       return NextResponse.json(
-        { items: [], playlists: [], message: 'Hindi sumagot nang maayos ang Betadash API. Subukan ulit mamaya.' },
+        { items: [], playlists: [], message: 'Hindi available ang official ABS-CBN videos sa ngayon. Subukan ulit mamaya.' },
         { status: 502, headers: { 'Cache-Control': 'no-store' } },
       )
     }
@@ -63,15 +63,21 @@ export async function GET(request: Request) {
         url: item.url || `https://www.youtube.com/watch?v=${id}`,
         embedUrl: `https://www.youtube-nocookie.com/embed/${id}`,
       }
-    }).filter(Boolean)
+    }).filter((item) => {
+      if (!item) return false
+      const label = `${item.channel || ''} ${item.title || ''}`
+      const familySafe = !/\\b(adult|xxx|porn|erotic|nude|nudity|18\\+|bold\\s+scenes|sex\\s+scenes)\\b/i.test(label)
+      const absCbnSource = /abs[\\s-]?cbn|star\\s*cinema|cinema\\s*one|jeepney\\s*tv/i.test(label)
+      return familySafe && absCbnSource
+    })
     return NextResponse.json(
-      { items, playlists: [], nextPageToken: null, total: items.length, source: 'Betadash MP3Juice API' },
+      { items, playlists: [], nextPageToken: null, total: items.length },
       { headers: { 'Cache-Control': 'public, s-maxage=90, stale-while-revalidate=300' } },
     )
   } catch (error) {
     const message = error instanceof Error && error.name === 'TimeoutError'
-      ? 'Nag-timeout ang Betadash API. Subukan ulit mamaya.'
-      : 'Hindi maabot ang Betadash API sa ngayon.'
+      ? 'Nag-timeout ang video search. Subukan ulit mamaya.'
+      : 'Hindi maabot ang video search sa ngayon.'
     return NextResponse.json({ items: [], playlists: [], message }, {
       status: 502,
       headers: { 'Cache-Control': 'no-store' },
