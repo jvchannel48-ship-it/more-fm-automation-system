@@ -1,9 +1,10 @@
 const CACHE='ysfm-offline-v1';
 const STATIC=['/','/ys-fm-logo.svg'];
+const TEMP_CACHE_PREFIXES=['ysfm-downloads-','ysfm-temp-'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(STATIC)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
   const ks=await caches.keys();
-  await Promise.all(ks.filter(k=>k.startsWith('ysfm-')&&k!==CACHE).map(k=>caches.delete(k)));
+  await Promise.all(ks.filter(k=>(k.startsWith('ysfm-')&&k!==CACHE)||TEMP_CACHE_PREFIXES.some(p=>k.startsWith(p))).map(k=>caches.delete(k)));
   // Remove any previously cached audio responses so songs are always fetched fresh.
   const cache=await caches.open(CACHE);
   for(const request of await cache.keys()){
