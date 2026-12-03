@@ -460,33 +460,6 @@ export async function getNowPlaying(): Promise<NowResponse> {
   if (dzmmSlot) {
     const settings = await getSettings()
     if (settings.broadcastEnabled) {
-      // Prepare the YS FM queue before the DZMM relay ends, so 11:01 PM
-      // switches straight back to music without waiting for a fresh search.
-      const [{ state }, stationMusic] = await Promise.all([
-        loadState(now),
-        readJson<Record<string, StationSettings['customArtists']>>('station/music-rotation.json', {}),
-      ])
-      const resumeQueued = state.tracks.some((track) => track.startAt >= dzmmSlot.endAt)
-      if (!resumeQueued && state.fillingUntil < now) {
-        state.tracks = state.tracks.filter((track) => track.startAt >= dzmmSlot.endAt)
-        state.fillingUntil = now + FILL_LOCK_MS
-        await writeJson(STATE_PATH, state)
-        const manilaArtists = stationMusic.manila ?? []
-        const hasManilaSetup = manilaArtists.length > 0
-        await fill(
-          state,
-          dzmmSlot.endAt,
-          settings.remixMode,
-          hasManilaSetup ? manilaArtists : settings.customArtists,
-          hasManilaSetup ? false : settings.autoAddArtistNames,
-          settings.djYuanHongMode,
-          true,
-          hasManilaSetup,
-          { dreamtrack: settings.dreamtrackJingleEnabled !== false, calabanga: settings.calabangaJingleEnabled !== false },
-        )
-        state.fillingUntil = 0
-        await writeJson(STATE_PATH, state)
-      }
       const stream = await getDzmmStreamUrl()
       return {
         serverTime: Date.now(),
@@ -540,6 +513,42 @@ export async function getNowPlaying(): Promise<NowResponse> {
   }
 
   return { serverTime: Date.now(), offAir: false, nextOnAir: null, tracks: state.tracks }
+}
+
+/** Prepare the next YS FM music item after the DZMM relay, outside the API response path. */
+export async function prepareDzmmResumeQueue() {
+  const now = Date.now()
+  const dzmmSlot = dzmmWindow(now)
+  if (!dzmmSlot) return
+  const settings = await getSettings()
+  if (!settings.broadcastEnabled) return
+  const [{ state }, stationMusic] = await Promise.all([
+    loadState(now),
+    readJson<Record<string, StationSettings['customArtists']>>('station/music-rotation.json', {}),
+  ])
+  const resumeQueued = state.tracks.some((track) => track.startAt >= dzmmSlot.endAt)
+  if (resumeQueued || state.fillingUntil >= now) return
+  state.tracks = state.tracks.filter((track) => track.startAt >= dzmmSlot.endAt)
+  state.fillingUntil = now + FILL_LOCK_MS
+  await writeJson(STATE_PATH, state)
+  const manilaArtists = stationMusic.manila ?? []
+  const hasManilaSetup = manilaArtists.length > 0
+  try {
+    await fill(
+      state,
+      dzmmSlot.endAt,
+      settings.remixMode,
+      hasManilaSetup ? manilaArtists : settings.customArtists,
+      hasManilaSetup ? false : settings.autoAddArtistNames,
+      settings.djYuanHongMode,
+      true,
+      hasManilaSetup,
+      { dreamtrack: settings.dreamtrackJingleEnabled !== false, calabanga: settings.calabangaJingleEnabled !== false },
+    )
+  } finally {
+    state.fillingUntil = 0
+    await writeJson(STATE_PATH, state)
+  }
 }
 
 export async function getAdminStatus(): Promise<AdminStatus> {
