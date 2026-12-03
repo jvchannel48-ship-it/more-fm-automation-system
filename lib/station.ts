@@ -305,7 +305,7 @@ function nextStart(state: StationState, now: number) {
   return Math.max(now, trackEnd(last) - last.fadeOut * 1000)
 }
 
-async function fill(state: StationState, now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], autoAddArtistNames = false, djYuanHongMode = false, includeJingle = true, stationArtistsOnly = false) {
+async function fill(state: StationState, now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], autoAddArtistNames = false, djYuanHongMode = false, includeJingle = true, stationArtistsOnly = false, jingleOptions = { dreamtrack: true, calabanga: true }) {
   let guard = 0
   while (state.tracks.filter((t) => t.startAt > now).length < 1 && guard++ < 3) {
     const startAt = nextStart(state, now)
@@ -315,11 +315,14 @@ async function fill(state: StationState, now: number, remixMode = false, customA
 
     // Alternate the two 107.1 station IDs after every two songs.
     // Existing state defaults to Calabanga first, then DreamTrackAI, repeatedly.
-    if (includeJingle && (state.songsSinceJingle ?? 0) >= 2) {
+    if (includeJingle && (state.songsSinceJingle ?? 0) >= 2 && (jingleOptions.dreamtrack || jingleOptions.calabanga)) {
       const previous = state.tracks.at(-1)
       if (previous) previous.fadeOut = 0
       const jingleStart = previous ? trackEnd(previous) : startAt
-      const jingle = state.nextJingle ?? 'dreamtrack'
+      const preferred = state.nextJingle ?? 'dreamtrack'
+      const jingle = preferred === 'dreamtrack'
+        ? (jingleOptions.dreamtrack ? 'dreamtrack' : 'calabangga')
+        : (jingleOptions.calabanga ? 'calabangga' : 'dreamtrack')
       const isDreamTrack = jingle === 'dreamtrack'
       state.tracks.push({
         uid: `ysfm-${jingle}-jingle-${jingleStart}`,
@@ -431,7 +434,7 @@ export async function getNowPlaying(): Promise<NowResponse> {
   if (needsFill && state.fillingUntil < now) {
     state.fillingUntil = now + FILL_LOCK_MS
     await writeJson(STATE_PATH, state)
-    await fill(state, now, settings.remixMode, hasManilaSetup ? manilaArtists : settings.customArtists, hasManilaSetup ? false : settings.autoAddArtistNames, settings.djYuanHongMode, true, hasManilaSetup)
+    await fill(state, now, settings.remixMode, hasManilaSetup ? manilaArtists : settings.customArtists, hasManilaSetup ? false : settings.autoAddArtistNames, settings.djYuanHongMode, true, hasManilaSetup, { dreamtrack: settings.dreamtrackJingleEnabled !== false, calabanga: settings.calabangaJingleEnabled !== false })
     state.fillingUntil = 0
     await writeJson(STATE_PATH, state)
   } else if (changed) {
