@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server'
-import { getNowPlaying } from '@/lib/station'
+import { after, NextResponse } from 'next/server'
+import { getNowPlaying, prepareDzmmResumeQueue } from '@/lib/station'
 import { getSettings } from '@/lib/storage'
 import { getPosts, savePosts } from '@/lib/media-feed'
 
@@ -9,6 +9,12 @@ export const maxDuration = 60
 export async function GET() {
   try {
     const data = await getNowPlaying()
+    if (data.tracks.some(track => track.liveStream && track.uid.startsWith('dzmm-radyo-patrol-'))) {
+      after(async () => {
+        try { await prepareDzmmResumeQueue() }
+        catch (error) { console.error('[morefm] DZMM resume queue preparation failed', error) }
+      })
+    }
     const settings = await getSettings()
     if(settings.autoPost && !data.offAir){
       const now=Date.now(); const track=data.tracks.find(t=>now>=t.startAt && now<t.startAt+t.duration*1000)
