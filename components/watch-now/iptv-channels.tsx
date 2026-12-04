@@ -8,6 +8,7 @@ const playlistCache = new Map<string, Channel[]>()
 const officialWatch = [
   { name: 'Kapamilya Online Live', detail: 'ABS-CBN Entertainment · Free official livestream', url: 'https://www.youtube.com/@ABSCBNEntertainment/live', tag: 'LIVE / SHOWS' },
   { name: 'GMA Kapuso Stream', detail: 'GMA Network · Official live programs', url: 'https://www.youtube.com/@gmanetwork/live', tag: 'LIVE' },
+  { name: 'TV5 Kapatid Livestream', detail: 'TV5 Philippines · Official live programs', url: 'https://www.youtube.com/@TV5Philippines/live', tag: 'LIVE' },
   { name: 'Jeepney TV', detail: 'Official full episodes and classic shows', url: 'https://www.youtube.com/@JeepneyTV', tag: 'OFFICIAL' },
   { name: 'Jeepney TV on iWant', detail: 'Official channel listing; access may require a plan', url: 'https://mytfc.com/shows', tag: 'iWANT' },
 ]
