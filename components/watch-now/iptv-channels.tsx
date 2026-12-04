@@ -5,13 +5,6 @@ import { Tv, Play, Pause, Volume2, VolumeX, Maximize, Search, LoaderCircle } fro
 
 type Channel = { id: string; name: string; group: string; logo: string; url: string }
 const playlistCache = new Map<string, Channel[]>()
-const officialWatch = [
-  { name: 'Kapamilya Online Live', detail: 'ABS-CBN Entertainment · Free official livestream', url: 'https://www.youtube.com/@ABSCBNEntertainment/live', tag: 'LIVE / SHOWS' },
-  { name: 'GMA Kapuso Stream', detail: 'GMA Network · Official live programs', url: 'https://www.youtube.com/@gmanetwork/live', tag: 'LIVE' },
-  { name: 'TV5 Kapatid Livestream', detail: 'TV5 Philippines · Official live programs', url: 'https://www.youtube.com/@TV5Philippines/live', tag: 'LIVE' },
-  { name: 'Jeepney TV', detail: 'Official full episodes and classic shows', url: 'https://www.youtube.com/@JeepneyTV', tag: 'OFFICIAL' },
-  { name: 'Jeepney TV on iWant', detail: 'Official channel listing; access may require a plan', url: 'https://mytfc.com/shows', tag: 'iWANT' },
-]
 declare global {
   interface Window { Hls?: any }
 }
@@ -115,7 +108,7 @@ export function IPTVChannels() {
     </div>
     {current && <div className="border-b border-white/10 bg-black/30 p-3 sm:p-4">
       <div className="mb-2 flex items-center gap-2"><span className="size-2 animate-pulse rounded-full bg-red-500" /><span className="text-[10px] font-bold uppercase tracking-widest text-red-300">Now playing</span><span className="ml-auto truncate text-xs font-semibold text-zinc-300">{current.name}</span></div>
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-xl"><div className="aspect-video"><video ref={videoRef} className="h-full w-full" controls playsInline autoPlay /></div></div>
+      <div ref={playerRef} className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-xl"><div className="relative aspect-video w-full"><video ref={videoRef} className="h-full w-full object-contain" playsInline autoPlay onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onVolumeChange={event => setMuted(event.currentTarget.muted)} /><div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/90 to-transparent px-3 pb-3 pt-8"><button onClick={togglePlayback} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label={playing ? "Pause" : "Play"}>{playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}</button><span className="flex-1 text-[10px] font-semibold text-white/80">LIVE</span><button onClick={toggleMute} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</button><button onClick={openFullscreen} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label="Fullscreen"><Maximize className="size-4" /></button></div></div></div>
       <p className="mt-2 text-[11px] text-zinc-500">{current.group} · Live stream</p>
     </div>}
     <div className="p-3 sm:p-4">
