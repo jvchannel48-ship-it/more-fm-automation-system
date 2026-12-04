@@ -81,8 +81,8 @@ export default function WatchNowPage() {
     </div>
 
     {current && <section ref={playerBoxRef} className={`mb-6 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 transition-all ${compact ? 'mx-auto max-w-sm' : 'w-full'}`}>
-      <div className="relative aspect-video overflow-hidden bg-black">
-        <iframe key={current.id} className="absolute inset-0 h-full w-full origin-center transition-transform duration-200" style={{ transform: `rotate(${rotated ? 90 : 0}deg) scale(${zoom})` }} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(current.id)}?autoplay=1&controls=1&playsinline=1&rel=0&enablejsapi=1`} title={current.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+      <div className={`relative mx-auto overflow-hidden bg-black ${rotated ? "aspect-[9/16] max-h-[75dvh] max-w-sm" : "aspect-video w-full"}`}>
+        <iframe key={current.id} className="absolute origin-center transition-transform duration-200" style={{ width: rotated ? "177.78%" : "100%", height: rotated ? "56.25%" : "100%", top: "50%", left: "50%", transform: `translate(-50%, -50%) rotate(${rotated ? 90 : 0}deg) scale(${zoom})` }} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(current.id)}?autoplay=1&controls=1&playsinline=1&rel=0&enablejsapi=1`} title={current.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
       </div>
       <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2">
         <button onClick={() => setRotated(value => !value)} className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold">↻ Rotate</button>
