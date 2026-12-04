@@ -63,7 +63,7 @@ const PINOY_LOVE = artists('tagalog', [
   'Silent Sanctuary|silent sanctuary',
   'Hale|hale',
   'Orange & Lemons|orange and lemons',
-  'TJ Monterde|tj monterde',
+  'TJ Monterde|tj monterde', 'Mark Carpio|mark carpio', 'Ray Parker Jr.|ray parker jr',
   'Noel Cabangon|noel cabangon',
   'Nina|nina',
   'Juris|juris',
@@ -343,7 +343,7 @@ const EASY_TAGALOG = artists('tagalog', [
   'Juris|juris',
   'MYMP|mymp',
   'Jose Mari Chan', 'Basil Valdez', 'Rey Valera', 'Martin Nievera',
-  'Ariel Rivera', 'Ogie Alcasid', 'Lea Salonga', 'Kuh Ledesma',
+  'Ariel Rivera', 'Ogie Alcasid', 'Lea Salonga', 'Kuh Ledesma', 'Mark Carpio|mark carpio',
   'Zsa Zsa Padilla', 'Joey Albert', 'Pops Fernandez', 'Side A',
   'South Border', 'Freestyle', 'Nina', 'Juris', 'Sitti', 'MYMP',
   'True Faith', 'Rico J. Puno|rico j', 'Hajji Alejandro',
@@ -378,7 +378,7 @@ const EASY_TAGALOG = artists('tagalog', [
   'The Juans|the juans', 'Silent Sanctuary|silent sanctuary', 'Hale',
   'Sponge Cola|sponge cola', 'Autotelic', 'Ebe Dancel|ebe dancel',
   'Bullet Dumas|bullet dumas', 'Syd Hartha|syd hartha', 'Zack Tabudlo',
-  'Adie', 'Arthur Nery', 'Maki', 'TJ Monterde', 'Denise Julia',
+  'Adie', 'Arthur Nery', 'Maki', 'TJ Monterde', 'Mark Carpio|mark carpio', 'Denise Julia',
   'Kyla', 'Jason Dhakal', 'Paolo Sandejas', 'mrld', 'Rob Deniel',
 ])
 
