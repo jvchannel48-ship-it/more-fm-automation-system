@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 900
 
 const PLAYLISTS: Record<string, string> = {
-  philippines: 'https://iptv-org.github.io/iptv/countries/ph.m3u',
+  philippines: 'https://raw.githubusercontent.com/Harleythetech/IPHTV/refs/heads/main/ph.m3u',
   music: 'https://iptv-org.github.io/iptv/categories/music.m3u',
   news: 'https://iptv-org.github.io/iptv/categories/news.m3u',
   entertainment: 'https://iptv-org.github.io/iptv/categories/entertainment.m3u',
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       if (!line || line.startsWith('#') || !meta) continue
       try {
         const stream = new URL(line.trim())
-        if (!['https:', 'http:'].includes(stream.protocol)) { meta = ''; continue }
+        if (stream.protocol !== 'https:') { meta = ''; continue }
         const name = meta.slice(meta.lastIndexOf(',') + 1).trim() || 'Live channel'
         channels.push({
           id: stream.href,
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
       meta = ''
       if (channels.length >= 350) break
     }
-    return NextResponse.json({ channels }, {
+    return NextResponse.json({ channels, source: category === 'philippines' ? 'Harleythetech/IPHTV' : 'iptv-org' }, {
       headers: { 'Cache-Control': 'public, s-maxage=900, stale-while-revalidate=3600' },
     })
   } catch {
