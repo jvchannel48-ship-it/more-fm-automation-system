@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Tv, Play, Pause, Volume2, VolumeX, Maximize, Search, LoaderCircle } from 'lucide-react'
+import { Tv, Play, Pause, Volume2, VolumeX, Maximize, LoaderCircle } from 'lucide-react'
 
 type Channel = { id: string; name: string; group: string; logo: string; url: string }
 const playlistCache = new Map<string, Channel[]>()
@@ -31,7 +31,6 @@ export function IPTVChannels() {
   const [category, setCategory] = useState('philippines')
   const [channels, setChannels] = useState<Channel[]>([])
   const [current, setCurrent] = useState<Channel | null>(null)
-  const [filter, setFilter] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -120,7 +119,7 @@ export function IPTVChannels() {
     if (node?.requestFullscreen) void node.requestFullscreen()
   }
 
-  const visible = channels.filter(channel => (channel.name + ' ' + channel.group).toLowerCase().includes(filter.toLowerCase()))
+  const visible = channels
 
   return <section className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-2xl shadow-black/20">
     <div className="border-b border-white/10 bg-white/[0.03] p-4 sm:p-5">
@@ -140,12 +139,7 @@ export function IPTVChannels() {
     </div>}
     <div className="p-3 sm:p-4">
       <div className="mb-3"><h3 className="text-sm font-bold text-white">Available channels</h3><p className="text-[11px] text-zinc-500">{loading ? (channels.length ? `${visible.length} channels · updating…` : 'Loading channels…') : `${visible.length} channels`}</p></div>
-      <div className="mb-3 flex items-center gap-2 rounded-2xl border border-white/10 bg-black/30 px-3 transition-colors focus-within:border-emerald-400/50">
-        <Search className="size-4 shrink-0 text-zinc-500" />
-        <input value={filter} onChange={event => setFilter(event.target.value)} placeholder="Search TV channel…" className="h-11 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-zinc-600" />
-        {filter && <button onClick={() => setFilter('')} className="px-1 text-xs text-zinc-500 hover:text-white" aria-label="Clear search">✕</button>}
-        {loading && <LoaderCircle className="size-4 animate-spin text-emerald-400" />}
-      </div>
+      {loading && <div className="mb-3 flex justify-end"><LoaderCircle className="size-4 animate-spin text-emerald-400" /></div>}
       {error && <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200"><span>{error}</span><button onClick={() => setRetry(value => value + 1)} className="shrink-0 rounded-lg bg-amber-300/15 px-3 py-1.5 text-xs font-bold">Retry</button></div>}
       <div className="max-h-[440px] space-y-1.5 overflow-y-auto pr-1">
         {loading && channels.length === 0 && <div className="rounded-xl bg-white/[0.03] p-4 text-center text-xs text-zinc-500">Fetching playlist…</div>}
@@ -156,7 +150,7 @@ export function IPTVChannels() {
           {current?.id === channel.id ? <span className="shrink-0 rounded-full bg-emerald-400/15 px-2 py-1 text-[9px] font-bold text-emerald-300">PLAYING</span> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400 transition group-hover:bg-emerald-500 group-hover:text-white"><Play className="size-3.5 fill-current" /></span>}
         </button>)}
       </div>
-      {!loading && !error && visible.length === 0 && <div className="rounded-2xl border border-dashed border-white/10 px-4 py-9 text-center"><Tv className="mx-auto mb-2 size-7 text-zinc-600" /><p className="text-sm font-semibold text-zinc-300">Walang nahanap na channel</p><p className="mt-1 text-xs text-zinc-500">Subukan ang ibang pangalan o category.</p></div>}
+      {!loading && !error && visible.length === 0 && <div className="rounded-2xl border border-dashed border-white/10 px-4 py-9 text-center"><Tv className="mx-auto mb-2 size-7 text-zinc-600" /><p className="text-sm font-semibold text-zinc-300">Walang available na channel sa category na ito</p><p className="mt-1 text-xs text-zinc-500">Pumili ng ibang category.</p></div>}
       <p className="mt-3 border-t border-white/5 pt-3 text-[10px] leading-relaxed text-zinc-600">Public playlist sources: iptv-org and community IPTV lists. HTTPS streams only; DRM-protected streams are excluded. Channel availability and rights vary by broadcaster, region, and source uptime.</p>
     </div>
   </section>
