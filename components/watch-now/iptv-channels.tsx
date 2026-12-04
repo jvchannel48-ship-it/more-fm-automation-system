@@ -37,18 +37,26 @@ export function IPTVChannels() {
 
   useEffect(() => {
     let active = true
-    setLoading(true)
+    const cached = playlistCache.get(category)
+    if (cached) setChannels(cached)
+    else setChannels([])
+    setLoading(!cached)
     setError('')
-    fetch('/api/watch-now/iptv?category=' + category, { cache: 'no-store' })
+    const controller = new AbortController()
+    fetch('/api/watch-now/iptv?category=' + category, { cache: 'no-store', signal: controller.signal })
       .then(async response => {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'Playlist unavailable')
-        if (active) setChannels(data.channels || [])
+        if (active) {
+          const next = data.channels || []
+          playlistCache.set(category, next)
+          setChannels(next)
+        }
       })
-      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Playlist unavailable') })
+      .catch(reason => { if (active && !cached && reason?.name !== 'AbortError') setError(reason instanceof Error ? reason.message : 'Playlist unavailable') })
       .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [category])
+    return () => { active = false; controller.abort() }
+  }, [category, retry])
 
   useEffect(() => {
     const video = videoRef.current
