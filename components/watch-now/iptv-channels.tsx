@@ -106,8 +106,8 @@ export function IPTVChannels() {
     <div className="border-b border-white/10 bg-white/[0.03] p-4 sm:p-5">
       <div className="flex items-center gap-3">
         <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-700 text-white shadow-lg shadow-emerald-950/40"><Tv className="size-5" /></div>
-        <div className="min-w-0"><h2 className="text-lg font-black tracking-tight text-white">TV CHANNELS</h2><p className="text-xs text-zinc-400">Watch free public live streams</p></div>
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-emerald-300"><span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> LIVE TV</span>
+        <div className="min-w-0"><h2 className="text-lg font-black tracking-tight text-white">TV CHANNELS</h2><p className="text-xs text-zinc-400">Live TV channels</p></div>
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1.5 text-[10px] font-bold text-emerald-300"><span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> LIVE</span>
       </div>
       <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
         {categories.map(item => <button key={item.id} onClick={() => setCategory(item.id)} className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${category === item.id ? 'border-emerald-400/50 bg-emerald-500 text-white shadow-md shadow-emerald-950/40' : 'border-white/10 bg-black/20 text-zinc-400 hover:border-white/25 hover:text-white'}`}>{item.label}</button>)}
@@ -119,7 +119,7 @@ export function IPTVChannels() {
       <p className="mt-2 text-[11px] text-zinc-500">{current.group} · Live stream</p>
     </div>}
     <div className="p-3 sm:p-4">
-      <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-white">Channel playlist</h3><p className="text-[11px] text-zinc-500">{loading ? (channels.length ? `${visible.length} channels · updating…` : 'Fetching playlist…') : `${visible.length} channels available`}</p></div><span className="rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-[10px] font-semibold text-zinc-400">PUBLIC PLAYLIST</span></div>
+      <div className="mb-3"><h3 className="text-sm font-bold text-white">Available channels</h3><p className="text-[11px] text-zinc-500">{loading ? (channels.length ? `${visible.length} channels · updating…` : 'Loading channels…') : `${visible.length} channels`}</p></div>
       <div className="mb-3 flex items-center gap-2 rounded-2xl border border-white/10 bg-black/30 px-3 transition-colors focus-within:border-emerald-400/50">
         <Search className="size-4 shrink-0 text-zinc-500" />
         <input value={filter} onChange={event => setFilter(event.target.value)} placeholder="Search TV channel…" className="h-11 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-zinc-600" />
