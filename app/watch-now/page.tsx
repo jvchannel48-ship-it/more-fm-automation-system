@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Search, Play, ListVideo, Youtube, ChevronRight } from 'lucide-react'
+import { IPTVChannels } from '@/components/watch-now/iptv-channels'
 
 type Video = { id: string; title: string; channel: string; thumbnail: string; publishedAt: string }
 const discoveries = [
@@ -101,6 +102,8 @@ export default function WatchNowPage() {
       </div>
       {!items.length && !busy && !error && <p className="text-sm text-zinc-500">Pumili ng Discover category o mag-search sa itaas.</p>}
     </section>
+
+    <IPTVChannels />
 
     <section><h2 className="mb-3 text-lg font-extrabold">Playlists & Episodes</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{playlists.map(item => <button key={item.name} onClick={() => search(item.query)} className="rounded-xl border border-white/10 bg-zinc-900 p-3 text-left text-xs font-semibold">{item.name}<span className="mt-2 block text-zinc-500">Open playlist search →</span></button>)}</div></section>
   </main>
