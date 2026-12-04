@@ -3,19 +3,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Tv, Play, Pause, Volume2, VolumeX, Maximize, LoaderCircle } from 'lucide-react'
 
-type Channel = { id: string; name: string; group: string; logo: string; url: string }
+type Channel = { id: string; name: string; group: string; logo: string; url: string; youtubeHandle?: string }
 const playlistCache = new Map<string, Channel[]>()
 declare global {
   interface Window { Hls?: any }
 }
 
-const officialLiveChannels = [
-  { id: 'kapamilya-online-live', name: 'Kapamilya Online Live', network: 'ABS-CBN Entertainment', description: 'Official ABS-CBN entertainment livestreams and programs', url: 'https://www.youtube.com/@abscbnentertainment/live' },
-  { id: 'abscbn-news-live', name: 'ABS-CBN News Live', network: 'ABS-CBN News', description: 'Breaking news and special live coverage', url: 'https://www.youtube.com/@abscbnnews/live' },
-  { id: 'gma-news-live', name: 'GMA Network Live', network: 'GMA Network', description: 'Official Kapuso Stream and programs', url: 'https://www.youtube.com/@gmanetwork/live' },
-  { id: 'gma-integrated-news-live', name: 'GMA Integrated News', network: 'GMA News', description: 'Official news livestreams and coverage', url: 'https://www.youtube.com/@gmanews/live' },
-  { id: 'tv5-kapatid-live', name: 'TV5 Kapatid Livestream', network: 'TV5 Philippines', description: 'Official Kapatid Livestream', url: 'https://www.youtube.com/TV5Philippines/live' },
-  { id: 'ptv-live', name: 'PTV Philippines Live', network: "People's Television Network", description: 'Official PTV live coverage', url: 'https://www.youtube.com/@ptvph/live' },
+const officialLiveChannels: Channel[] = [
+  { id: 'kapamilya-online-live', name: 'Kapamilya Online Live', group: 'ABS-CBN Entertainment · YouTube Live', logo: '', url: '', youtubeHandle: 'abscbnentertainment' },
+  { id: 'abscbn-news-live', name: 'ABS-CBN News Live', group: 'ABS-CBN News · YouTube Live', logo: '', url: '', youtubeHandle: 'abscbnnews' },
+  { id: 'gma-news-live', name: 'GMA Network Live', group: 'GMA Network · YouTube Live', logo: '', url: '', youtubeHandle: 'gmanetwork' },
+  { id: 'gma-integrated-news-live', name: 'GMA Integrated News', group: 'GMA News · YouTube Live', logo: '', url: '', youtubeHandle: 'gmanews' },
+  { id: 'tv5-kapatid-live', name: 'TV5 Kapatid Livestream', group: 'TV5 Philippines · YouTube Live', logo: '', url: '', youtubeHandle: 'TV5Philippines' },
+  { id: 'ptv-live', name: 'PTV Philippines Live', group: "People's Television Network · YouTube Live", logo: '', url: '', youtubeHandle: 'ptvph' },
 ]
 
 const categories = [
@@ -47,6 +47,7 @@ export function IPTVChannels() {
   const playerRef = useRef<HTMLDivElement>(null)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
+  const [youtubeEmbedUrl, setYoutubeEmbedUrl] = useState('')
 
   useEffect(() => {
     let active = true
@@ -74,6 +75,7 @@ export function IPTVChannels() {
   useEffect(() => {
     const video = videoRef.current
     if (!video || !current) return
+    if (current.youtubeHandle) { video.pause(); video.removeAttribute('src'); video.load(); return }
     let hls: any
     let cancelled = false
     const src = current.url
@@ -109,6 +111,20 @@ export function IPTVChannels() {
     return () => { cancelled = true; hls?.destroy(); video.pause(); video.removeAttribute('src'); video.load() }
   }, [current])
 
+  useEffect(() => {
+    if (!current?.youtubeHandle) { setYoutubeEmbedUrl(''); return }
+    let active = true
+    setYoutubeEmbedUrl('')
+    fetch('/api/watch-now/youtube-channel?handle=' + encodeURIComponent(current.youtubeHandle))
+      .then(async response => {
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'Hindi mahanap ang official YouTube channel.')
+        if (active) setYoutubeEmbedUrl('https://www.youtube-nocookie.com/embed/live_stream?channel=' + encodeURIComponent(data.channelId) + '&autoplay=1&playsinline=1')
+      })
+      .catch(() => { if (active) setError('Hindi available ang live stream ngayon. Subukan ulit mamaya.') })
+    return () => { active = false }
+  }, [current])
+
   function togglePlayback() {
     const video = videoRef.current
     if (!video) return
@@ -128,7 +144,7 @@ export function IPTVChannels() {
     if (node?.requestFullscreen) void node.requestFullscreen()
   }
 
-  const visible = channels
+  const visible = category === 'philippines' ? [...officialLiveChannels, ...channels] : channels
 
   return <section className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-2xl shadow-black/20">
     <div className="border-b border-white/10 bg-white/[0.03] p-4 sm:p-5">
@@ -137,26 +153,14 @@ export function IPTVChannels() {
         <div className="min-w-0"><h2 className="text-lg font-black tracking-tight text-white">TV CHANNELS</h2><p className="text-xs text-zinc-400">Live TV channels</p></div>
         <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1.5 text-[10px] font-bold text-emerald-300"><span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> LIVE</span>
       </div>
-      {category === 'philippines' && <div className="mt-4">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div><h3 className="text-sm font-bold text-white">Official PH Live Channels</h3><p className="text-[11px] text-zinc-500">Direktang link sa official YouTube LIVE pages</p></div>
-          <span className="rounded-full bg-red-500/10 px-2 py-1 text-[9px] font-bold text-red-300">OFFICIAL</span>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {officialLiveChannels.map(channel => <a key={channel.id} href={channel.url} target="_blank" rel="noopener noreferrer" className="group flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-black/25 p-3 transition hover:border-red-400/40 hover:bg-white/[0.05]">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-300"><Tv className="size-5" /></span>
-            <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-white">{channel.name}</span><span className="mt-0.5 block truncate text-[10px] text-zinc-400">{channel.network}</span><span className="mt-1 block text-[10px] text-zinc-500">{channel.description}</span></span>
-            <span className="shrink-0 rounded-full bg-red-500/10 px-2 py-1 text-[9px] font-bold text-red-300">LIVE ↗</span>
-          </a>)}
-        </div>
-      </div>}
+
       <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
         {categories.map(item => <button key={item.id} onClick={() => setCategory(item.id)} className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${category === item.id ? 'border-emerald-400/50 bg-emerald-500 text-white shadow-md shadow-emerald-950/40' : 'border-white/10 bg-black/20 text-zinc-400 hover:border-white/25 hover:text-white'}`}>{item.label}</button>)}
       </div>
     </div>
     {current && <div className="border-b border-white/10 bg-black/30 p-3 sm:p-4">
       <div className="mb-2 flex items-center gap-2"><span className="size-2 animate-pulse rounded-full bg-red-500" /><span className="text-[10px] font-bold uppercase tracking-widest text-red-300">Now playing</span><span className="ml-auto truncate text-xs font-semibold text-zinc-300">{current.name}</span></div>
-      <div ref={playerRef} className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-xl"><div className="relative aspect-video w-full"><video ref={videoRef} className="h-full w-full object-contain" playsInline autoPlay onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onVolumeChange={event => setMuted(event.currentTarget.muted)} /><div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/90 to-transparent px-3 pb-3 pt-8"><button onClick={togglePlayback} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label={playing ? "Pause" : "Play"}>{playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}</button><span className="flex-1 text-[10px] font-semibold text-white/80">LIVE</span><button onClick={toggleMute} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</button><button onClick={openFullscreen} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label="Fullscreen"><Maximize className="size-4" /></button></div></div></div>
+      <div ref={playerRef} className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-xl"><div className="relative aspect-video w-full">{current.youtubeHandle ? (youtubeEmbedUrl ? <iframe title={current.name} src={youtubeEmbedUrl} className="h-full w-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> : <div className="flex h-full w-full items-center justify-center text-xs text-zinc-400">Kinukuha ang official live stream…</div>) : <video ref={videoRef} className="h-full w-full object-contain" playsInline autoPlay onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onVolumeChange={event => setMuted(event.currentTarget.muted)} />}<div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/90 to-transparent px-3 pb-3 pt-8"><button onClick={togglePlayback} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label={playing ? "Pause" : "Play"}>{playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}</button><span className="flex-1 text-[10px] font-semibold text-white/80">LIVE</span><button onClick={toggleMute} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</button><button onClick={openFullscreen} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label="Fullscreen"><Maximize className="size-4" /></button></div></div></div>
       <p className="mt-2 text-[11px] text-zinc-500">{current.group} · Live stream</p>
     </div>}
     <div className="p-3 sm:p-4">
