@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Search, Play, ListVideo, Tv, ChevronRight } from 'lucide-react'
 import { IPTVChannels } from '@/components/watch-now/iptv-channels'
 
@@ -27,6 +27,10 @@ export default function WatchNowPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [showQueue, setShowQueue] = useState(false)
+  const [rotated, setRotated] = useState(false)
+  const [zoom, setZoom] = useState(1)
+  const [compact, setCompact] = useState(false)
+  const playerBoxRef = useRef<HTMLElement>(null)
 
   async function search(term: string) {
     const clean = term.trim()
@@ -37,6 +41,7 @@ export default function WatchNowPage() {
     try {
       const response = await fetch('/api/watch-now/search?q=' + encodeURIComponent(clean), { cache: 'no-store' })
       const data = await response.json()
+      if (data.unavailable) { setItems([]); setError(''); return }
       if (!response.ok) throw new Error(data.error || 'Search failed.')
       setItems(data.items || [])
       if (!data.items?.length) setError('Walang nahanap na video. Subukan ang ibang search.')
@@ -57,10 +62,6 @@ export default function WatchNowPage() {
     if (queue[index + 1]) setCurrent(queue[index + 1])
   }
 
-  useEffect(() => {
-    search('OPM love songs official music video')
-  }, [])
-
   return <main className="mx-auto min-h-screen max-w-5xl px-3 pb-40 pt-5 text-white sm:px-5">
     <div className="mb-5 flex items-center gap-3">
       <div className="flex size-11 items-center justify-center rounded-2xl bg-red-600"><Tv className="size-6" /></div>
@@ -79,9 +80,17 @@ export default function WatchNowPage() {
       {discoveries.map(item => <button key={item.label} onClick={() => search(item.query)} className="shrink-0 rounded-full border border-white/15 bg-zinc-900 px-4 py-2 text-xs font-semibold">{item.label}</button>)}
     </div>
 
-    {current && <section className="mb-6 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900">
-      <div className="aspect-video bg-black">
-        <iframe key={current.id} className="h-full w-full" src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(current.id)}?autoplay=1&controls=1&playsinline=1&rel=0&enablejsapi=1`} title={current.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+    {current && <section ref={playerBoxRef} className={`mb-6 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 transition-all ${compact ? 'mx-auto max-w-sm' : 'w-full'}`}>
+      <div className="relative aspect-video overflow-hidden bg-black">
+        <iframe key={current.id} className="absolute inset-0 h-full w-full origin-center transition-transform duration-200" style={{ transform: `rotate(${rotated ? 90 : 0}deg) scale(${zoom})` }} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(current.id)}?autoplay=1&controls=1&playsinline=1&rel=0&enablejsapi=1`} title={current.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+      </div>
+      <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2">
+        <button onClick={() => setRotated(value => !value)} className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold">↻ Rotate</button>
+        <button onClick={() => setZoom(value => Math.max(1, +(value - 0.25).toFixed(2)))} className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold">− Zoom</button>
+        <span className="min-w-8 text-center text-[10px] text-zinc-400">{Math.round(zoom * 100)}%</span>
+        <button onClick={() => setZoom(value => Math.min(2, +(value + 0.25).toFixed(2)))} className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold">+ Zoom</button>
+        <button onClick={() => { const node = playerBoxRef.current; if (node?.requestFullscreen) void node.requestFullscreen() }} className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold">⛶ Full screen</button>
+        <button onClick={() => setCompact(value => !value)} className="ml-auto rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold">{compact ? '↗ Expand' : '▣ Mini box'}</button>
       </div>
       <div className="flex items-center gap-3 p-3">
         <div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-bold">{current.title}</p><p className="text-xs text-zinc-400">{current.channel}</p></div>
@@ -93,7 +102,7 @@ export default function WatchNowPage() {
 
     <section className="mb-6">
       <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-extrabold">Discover</h2><span className="text-xs text-zinc-500">{items.length} videos</span></div>
-      {error && <p className="mb-3 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200">{error}{error.includes('API key') && <span className="block pt-1 text-xs">Ilagay ang YOUTUBE_API_KEY sa Vercel Environment Variables (Production at Preview).</span>}</p>}
+      {error && <p className="mb-3 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200">{error}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {items.map(video => <button key={video.id} onClick={() => play(video)} className="overflow-hidden rounded-xl bg-zinc-900 text-left">
           <div className="relative aspect-video bg-black"><img src={video.thumbnail} alt="" className="h-full w-full object-cover" /><span className="absolute bottom-2 right-2 rounded bg-black/80 p-2"><Play className="size-4 fill-white" /></span></div>
