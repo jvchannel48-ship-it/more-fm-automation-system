@@ -54,7 +54,7 @@ async function getJingleDuration(path: string, fallback: number): Promise<number
     const duration = parseMp3Duration(bytes)
     if (duration > 0) {
       jingleDurationCache.set(path, duration)
-      return duration
+      return duration + 1.5
     }
   } catch (error) {
     console.error('[morefm] Could not read station jingle duration', error)
@@ -280,20 +280,29 @@ async function findRemixSong(history: HistoryEntry[], djYuanHongMode = false, no
   const playedTodayTitles = djYuanHongMode
     ? new Set(history.filter((h) => h.t >= philippineDayStart(now)).map((h) => h.key.split('::')[0]))
     : new Set<string>()
-  const queries = ['techno dance remix hits', 'disco techno remix', 'Christmas dance techno remix', 'Christmas disco remix']
+  const queries = [
+    'techno dance remix hits',
+    'disco techno remix',
+    'Tagalog Christmas techno dance remix',
+    'Tagalog Christmas disco remix',
+    'OPM Christmas dance remix',
+  ]
   for (const query of queries) {
     const data = await fetchJson<{ items?: SearchItem[] }>(`${API_BASE}?search=${encodeURIComponent(query)}`, 15000)
     const candidates = shuffle((data?.items ?? []).filter((item) => {
       const seconds = parseDuration(item.duration ?? '')
       const title = item.title ?? ''
+      const metadata = [title, item.artist, item.uploader, item.channel, item.description, item.url].filter(Boolean).join(' ')
       if (seconds < 120 || seconds > 480 || NON_LATIN.test(title)) return false
-      if (AI_RULE.test(title) || ROCK_RULE.test(title)) return false
-      if (!/remix|techno|dance|disco/i.test(title)) return false
-      return !playedIds.has(item.id) && !playedKeys.has(songKey(title, 'Remix DJ')) && !playedTodayTitles.has(songKey(title))
+      if (AI_RULE.test(metadata) || ROCK_RULE.test(metadata)) return false
+      // Require an explicit remix label: original disco recordings must never enter this rotation.
+      if (!/\\b(remix|remixed|dj mix)\\b/i.test(title)) return false
+      if (!/\\b(techno|disco|dance)\\b/i.test(title)) return false
+      return !playedIds.has(item.id) && !playedKeys.has(songKey(title, item.artist || 'Remix DJ')) && !playedTodayTitles.has(songKey(title))
     })).slice(0, 8)
     for (const item of candidates) {
       const dl = await fetchJson<{ downloadUrl?: string }>(`${API_BASE}?download=${encodeURIComponent(item.url)}&type=mp3`, 30000)
-      if (dl?.downloadUrl) return { id:item.id, key:songKey(item.title, 'Remix DJ'), title:item.title, artist:'Remix DJ', src:dl.downloadUrl, duration:parseDuration(item.duration) }
+      if (dl?.downloadUrl) return { id:item.id, key:songKey(item.title, item.artist || 'Remix DJ'), title:item.title, artist:item.artist || 'Remix DJ', src:dl.downloadUrl, duration:parseDuration(item.duration) }
     }
   }
   return null
