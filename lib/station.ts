@@ -54,12 +54,12 @@ async function getJingleDuration(path: string, fallback: number): Promise<number
     const duration = parseMp3Duration(bytes)
     if (duration > 0) {
       jingleDurationCache.set(path, duration)
-      return duration + 1.5
+      return duration + 5
     }
   } catch (error) {
     console.error('[morefm] Could not read station jingle duration', error)
   }
-  return fallback
+  return fallback + 5
 }
 
 type DzmmWindow = { startAt: number; endAt: number }
@@ -457,20 +457,26 @@ async function fill(state: StationState, now: number, remixMode = false, customA
 async function loadState(now: number, statePath = STATE_PATH) {
   const state: StationState = { ...EMPTY_STATE, ...(await readJson<Partial<StationState>>(statePath, {})) }
   let durationUpdated = false
-  // Repair queued station IDs whose previous duration was guessed.
-  for (const track of state.tracks) {
-    if ((track.uid.startsWith('ysfm-dreamtrack-jingle-') || track.uid.startsWith('ysfm-yuanhong-jingle-')) && track.duration < 20) {
-      const durationPath = track.uid.startsWith('ysfm-yuanhong-jingle-')
+  // Re-measure every queued station ID and keep later tracks behind its full playback.
+  for (let i = 0; i < state.tracks.length; i++) {
+    const track = state.tracks[i]
+    if (!track.uid.startsWith('ysfm-') || !track.uid.includes('-jingle-')) continue
+    const durationPath = track.uid.startsWith('ysfm-calabanga-jingle-')
+      ? '/107.1%20YS%20FM%20CALABANGGA%20jingle.mp3'
+      : track.uid.startsWith('ysfm-yuanhong-jingle-')
         ? '/%23DreamTrackAI%20Dj%20Yuan%20Hong%20from%20107.1%20YS%20FM%20no%20voice%20just%20playing%20your%20romantic%20and%20the%20best%20music.mp3'
         : '/%23DreamTrackAI%20107.1%20YS%20FM%20YOUR%20HOME%20OF%20ROMANTIC%20MUSIC.mp3'
-      const actualDuration = await getJingleDuration(
-        durationPath,
-        track.duration,
-      )
-      if (actualDuration > track.duration) {
-        track.duration = actualDuration
-        durationUpdated = true
+    const actualDuration = await getJingleDuration(durationPath, track.duration)
+    if (actualDuration > track.duration) {
+      const extraMs = (actualDuration - track.duration) * 1000
+      track.duration = actualDuration
+      // Shift any queued item after this jingle so the next song cannot start early.
+      for (let j = i + 1; j < state.tracks.length; j++) {
+        if (state.tracks[j].startAt >= track.startAt + track.duration * 1000 - extraMs) {
+          state.tracks[j].startAt += extraMs
+        }
       }
+      durationUpdated = true
     }
   }
   const before = state.tracks.length
