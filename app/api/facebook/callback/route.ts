@@ -6,7 +6,7 @@ export async function GET(request:NextRequest){
  const fail=(message:string)=>NextResponse.redirect(new URL('/facebook-status?error='+encodeURIComponent(message),request.url))
  const code=request.nextUrl.searchParams.get('code');const state=request.nextUrl.searchParams.get('state')||''
  const cookie=request.cookies.get('ysfm_fb_oauth_state')?.value||''
- const [raw,sig]=state.split('.');const secret=process.env.ADMIN_SECRET
+ const [raw,sig]=state.split('.');const secret=process.env.FACEBOOK_TOKEN_ENCRYPTION_KEY
  if(!code||!raw||!sig||!cookie||raw!==cookie||!secret)return fail('Facebook authorization was cancelled or expired.')
  const expected=createHmac('sha256',secret).update(raw).digest('hex')
  const a=Buffer.from(sig),b=Buffer.from(expected);if(a.length!==b.length||!timingSafeEqual(a,b))return fail('Invalid OAuth state.')
