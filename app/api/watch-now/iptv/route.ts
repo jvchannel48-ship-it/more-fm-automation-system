@@ -34,12 +34,14 @@ export async function GET(request: NextRequest) {
     const lines = source.split(/\r?\n/)
     const channels: { id: string; name: string; group: string; logo: string; url: string }[] = []
     let meta = ''
+    let hasDrmDirective = false
     for (const line of lines) {
-      if (line.startsWith('#EXTINF:')) { meta = line; continue }
+      if (line.startsWith('#EXTINF:')) { meta = line; hasDrmDirective = false; continue }
+      if (line.startsWith('#KODIPROP:')) { hasDrmDirective = true; continue }
       if (!line || line.startsWith('#') || !meta) continue
       try {
         const stream = new URL(line.trim())
-        if (stream.protocol !== 'https:') { meta = ''; continue }
+        if (hasDrmDirective || stream.protocol !== 'https:' || stream.pathname.toLowerCase().endsWith('.mpd')) { meta = ''; hasDrmDirective = false; continue }
         const name = meta.slice(meta.lastIndexOf(',') + 1).trim() || 'Live channel'
         channels.push({
           id: stream.href,
@@ -50,6 +52,7 @@ export async function GET(request: NextRequest) {
         })
       } catch {}
       meta = ''
+      hasDrmDirective = false
       if (channels.length >= 350) break
     }
     return NextResponse.json({ channels, source: category === 'philippines' ? 'Harleythetech/IPHTV' : 'iptv-org' }, {
