@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const query = (request.nextUrl.searchParams.get('q') || '').trim().slice(0, 120)
   const key = process.env.YOUTUBE_API_KEY
-  if (!key) return NextResponse.json({ error: 'YouTube API key is not configured yet.', items: [] }, { status: 503 })
+  if (!key) return NextResponse.json({ items: [], unavailable: true }, { headers: { 'Cache-Control': 'no-store' } })
   if (query.length < 2) return NextResponse.json({ items: [] })
   try {
     const url = new URL('https://www.googleapis.com/youtube/v3/search')
