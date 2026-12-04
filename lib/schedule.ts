@@ -369,15 +369,15 @@ const EASY_TAGALOG = artists('tagalog', [
   'Kapatid', 'Barbie Almalbis|barbie almalbis', 'Kitchie Nadal|kitchie nadal',
   'Cookie Chua|cookie chua', 'Apo Hiking Society|apo hiking',
   // 2000s–2020s OPM and Filipino romantic voices
-  'Aiza Seguerra', 'Nikki Gil', 'Yeng Constantino', 'Jur​​is|juris',
+  'Aiza Seguerra', 'Nikki Gil', 'Yeng Constantino', 'Juris|juris',
   'Erik Santos', 'Jed Madela', 'Daryl Ong', 'Darren Espanto',
-  'Kyla', 'Ky​​la|kyla', 'Rachelle Ann Go', 'KZ Tandingan',
+  'Kyla', 'Kyla|kyla', 'Rachelle Ann Go', 'KZ Tandingan',
   'Morissette Amon|morissette', 'Jona', 'Janine Berdin', 'Angeline Quinto',
   'Julie Anne San Jose', 'Kristel Fulgar', 'Marion Aunor', 'KZ Tandingan',
   'Moira Dela Torre|moira', 'Ben&Ben|ben and ben', 'December Avenue|december avenue',
   'The Juans|the juans', 'Silent Sanctuary|silent sanctuary', 'Hale',
   'Sponge Cola|sponge cola', 'Autotelic', 'Ebe Dancel|ebe dancel',
-  'Bullet Dumas|bullet dumas', ' syd hartha|syd hartha', 'Zack Tabudlo',
+  'Bullet Dumas|bullet dumas', 'Syd Hartha|syd hartha', 'Zack Tabudlo',
   'Adie', 'Arthur Nery', 'Maki', 'TJ Monterde', 'Denise Julia',
   'Kyla', 'Jason Dhakal', 'Paolo Sandejas', 'mrld', 'Rob Deniel',
 ])
