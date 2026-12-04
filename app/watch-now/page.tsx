@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Search, Play, ListVideo, Youtube, ChevronRight } from 'lucide-react'
+import { Search, Play, ListVideo, Tv, ChevronRight } from 'lucide-react'
 import { IPTVChannels } from '@/components/watch-now/iptv-channels'
 
 type Video = { id: string; title: string; channel: string; thumbnail: string; publishedAt: string }
@@ -63,7 +63,7 @@ export default function WatchNowPage() {
 
   return <main className="mx-auto min-h-screen max-w-5xl px-3 pb-40 pt-5 text-white sm:px-5">
     <div className="mb-5 flex items-center gap-3">
-      <div className="flex size-11 items-center justify-center rounded-2xl bg-red-600"><Youtube className="size-6" /></div>
+      <div className="flex size-11 items-center justify-center rounded-2xl bg-red-600"><Tv className="size-6" /></div>
       <div><h1 className="text-2xl font-black">Watch Now</h1><p className="text-xs text-zinc-400">Watch Free • Videos powered by YouTube</p></div>
     </div>
 
