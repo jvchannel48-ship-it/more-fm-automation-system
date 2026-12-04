@@ -1,6 +1,6 @@
 'use client'
 import useSWR from 'swr'
-import {Activity, Radio, Server, Cpu, MemoryStick, Users, Globe2, Music2} from 'lucide-react'
+import {Activity, Radio, Server, Cpu, MemoryStick, Users, Music2} from 'lucide-react'
 
 type Country = { countryCode: string; count: number }
 type StatusData = {
@@ -16,8 +16,6 @@ type StatusData = {
 type NowData = { serverTime: number; offAir: boolean; tracks: { title?: string; artist?: string; startAt: number; duration: number; liveStream?: boolean }[] }
 const fetcher = (url: string) => fetch(url, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Status unavailable'); return r.json() })
 const fmt = (n: number) => { if (!Number.isFinite(n)) return '—'; const u = ['B','KB','MB','GB','TB']; let v=n,i=0; while(v>=1024&&i<u.length-1){v/=1024;i++} return v.toFixed(i?2:0)+' '+u[i] }
-const countryName = (code: string) => { if (code === 'XX') return 'Unknown location'; try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code } catch { return code } }
-const flag = (code: string) => /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...[...code].map(c => 127397 + c.charCodeAt(0))) : '🌐'
 function Card({icon:Icon,title,value,detail}:{icon:any;title:string;value:string;detail:string}) {
  return <section className="glass-panel rounded-2xl p-4"><div className="mb-3 flex items-center gap-2 text-cyan-200"><Icon className="size-5"/><h2 className="font-semibold">{title}</h2></div><p className="text-xl font-bold">{value}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></section>
 }
@@ -46,14 +44,8 @@ export default function RadioStatusPage() {
     <Card icon={Users} title="Total Listeners" value={data.listeners.available?String(data.listeners.total):'Unavailable'} detail={data.listeners.available?'Active listeners right now':'Listener analytics unavailable'}/>
     <Card icon={MemoryStick} title="RAM Usage" value={fmt(data.memory.rssBytes)} detail={'Heap '+fmt(data.memory.heapUsedBytes)+' / '+fmt(data.memory.heapTotalBytes)}/>
     <Card icon={Cpu} title="CPU Usage" value={data.server.cpuPercent.toFixed(1)+'%'} detail="Average CPU used by this radio app runtime"/>
-    <Card icon={Globe2} title="Listener Countries" value={String(data.listeners.byCountry.length)} detail="Countries with active listeners"/>
    </div>
-   <section className="glass-panel rounded-2xl p-4">
-    <div className="mb-3 flex items-center gap-2"><Globe2 className="size-5 text-cyan-200"/><h2 className="font-semibold">Listeners by Country</h2></div>
-    <div className="mb-3 flex items-center justify-between gap-2 text-[11px] text-muted-foreground"><span>Live listener heartbeats · country detected from connection IP</span><span className="shrink-0">Auto refresh: 10s</span></div>
-    {!data.listeners.available?<p className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-200">Hindi available ang live listener database. Check Supabase server connection.</p>:data.listeners.byCountry.length===0?<p className="rounded-xl bg-white/[0.03] p-3 text-sm text-muted-foreground">Walang active listener sa ngayon. Lalabas dito ang bansa kapag may nakikinig sa live radio.</p>:<div className="space-y-3">{data.listeners.byCountry.map(c=><div key={c.countryCode} className="space-y-1.5"><div className="flex items-center gap-3"><span className="text-2xl">{flag(c.countryCode)}</span><span className="min-w-0 flex-1 truncate text-sm">{countryName(c.countryCode)}</span><span className="font-semibold tabular-nums">{c.count}</span></div><div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400" style={{width:Math.max(4,(c.count/Math.max(1,data.listeners.total))*100)+'%'}} /></div></div>)}</div>}
-    <p className="mt-3 text-[10px] text-muted-foreground">Last sample: {data.sampledAt ? new Date(data.sampledAt).toLocaleTimeString() : 'just now'} · Active sessions expire after 90 seconds without a heartbeat.</p>
-   </section>
+
   </>}
  </main>
 }
