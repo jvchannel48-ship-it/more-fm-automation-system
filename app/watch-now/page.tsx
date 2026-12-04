@@ -44,12 +44,12 @@ export default function WatchNowPage() {
       const response = await fetch('/api/watch-now/search?q=' + encodeURIComponent(clean), { cache: 'no-store' })
       const data = await response.json()
       if (data.unavailable) { setItems([]); setSearchUnavailable(true); setError(''); return }
-      if (!response.ok) throw new Error(data.error || 'Search failed.')
+      if (!response.ok) { const message = String(data.error || 'Search failed.'); if (/api key|YOUTUBE_API_KEY|not configured/i.test(message)) { setItems([]); setSearchUnavailable(true); return } throw new Error(message) }
       setSearchUnavailable(false)
       setItems(data.items || [])
       if (!data.items?.length) setError('Walang nahanap na video. Subukan ang ibang search.')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Search failed.')
+      const message = e instanceof Error ? e.message : 'Search failed.'\n      setError(/api key|YOUTUBE_API_KEY|not configured/i.test(message) ? 'Hindi available ang integrated video search sa ngayon.' : message)
     } finally {
       setBusy(false)
     }
@@ -68,7 +68,7 @@ export default function WatchNowPage() {
   return <main className="mx-auto min-h-screen max-w-5xl px-3 pb-40 pt-5 text-white sm:px-5">
     <div className="mb-5 flex items-center gap-3">
       <div className="flex size-11 items-center justify-center rounded-2xl bg-red-600"><Tv className="size-6" /></div>
-      <div><h1 className="text-2xl font-black">Watch Now</h1><p className="text-xs text-zinc-400">Watch Free • Videos powered by YouTube</p></div>
+      <div><h1 className="text-2xl font-black">Watch Now</h1><p className="text-xs text-zinc-400">Watch Free • Movies, music & live TV</p></div>
     </div>
 
     <form className="mb-4 flex gap-2" onSubmit={event => { event.preventDefault(); search(query) }}>
@@ -104,7 +104,7 @@ export default function WatchNowPage() {
     </section>}
 
     <section className="mb-6">
-      <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-extrabold">Discover</h2><span className="text-xs text-zinc-500">{items.length} videos</span></div>
+      <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-extrabold">Discover</h2>{(items.length > 0 || query.trim()) && <span className="text-xs text-zinc-500">{items.length} videos</span>}</div>
       {error && <p className="mb-3 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200">{error}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {items.map(video => <button key={video.id} onClick={() => play(video)} className="overflow-hidden rounded-xl bg-zinc-900 text-left">
