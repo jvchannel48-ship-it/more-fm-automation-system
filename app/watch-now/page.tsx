@@ -49,7 +49,8 @@ export default function WatchNowPage() {
       setItems(data.items || [])
       if (!data.items?.length) setError('Walang nahanap na video. Subukan ang ibang search.')
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Search failed.'\n      setError(/api key|YOUTUBE_API_KEY|not configured/i.test(message) ? 'Hindi available ang integrated video search sa ngayon.' : message)
+      const message = e instanceof Error ? e.message : 'Search failed.'
+      setError(/api key|YOUTUBE_API_KEY|not configured/i.test(message) ? 'Hindi available ang integrated video search sa ngayon.' : message)
     } finally {
       setBusy(false)
     }
