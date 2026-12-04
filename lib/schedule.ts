@@ -301,6 +301,33 @@ const EASY_ENGLISH = artists('english', [
   'Boyz II Men', 'Brian McKnight', 'Vanessa Williams', 'Toni Braxton',
   'Taylor Swift|taylor swift', 'Bruno Mars|bruno mars', 'Coldplay|coldplay',
   'Laufey|laufey', 'Alicia Keys|alicia keys',
+  // 1950s–1970s American and international romantic oldies
+  'Nat King Cole', 'The Platters', 'Sam Cooke', 'The Everly Brothers|everly brothers',
+  'Roy Orbison', 'Connie Francis', 'Brenda Lee', 'Paul Anka', 'Bobby Vinton',
+  'Andy Williams', 'Perry Como', 'Dean Martin', 'Doris Day', 'Johnny Mathis',
+  'The Righteous Brothers|righteous brothers', 'The Lettermen', 'The Cascades',
+  'The Association', 'The Mamas & the Papas|mamas and the papas', 'The Beach Boys|beach boys',
+  'Neil Sedaka', 'Tom Jones', 'Dusty Springfield', 'Petula Clark', 'B.J. Thomas|bj thomas',
+  'Carole King', 'James Taylor', 'Carly Simon', 'Donny Osmond', 'Olivia Newton-John|olivia newton john',
+  'America', 'The Doobie Brothers|doobie brothers', 'Fleetwood Mac|fleetwood mac',
+  // 1980s–1990s adult contemporary and love-song artists
+  'Richard Sanderson', 'Toto', 'Foreigner', 'REO Speedwagon|reo speedwagon',
+  'Chicago', 'Journey', 'Bryan Adams', 'Bon Jovi', 'Roxette', 'Richard Marx',
+  'Tiffany', 'Debbie Gibson', 'Wilson Phillips', 'Expose', 'Roxette',
+  'Savage Garden', 'The Corrs|corrs', 'Westlife', 'Boyzone', '98 Degrees|98 degrees',
+  'All-4-One|all 4 one', 'Take That', 'Robbie Williams', 'Enrique Iglesias',
+  'Shania Twain', 'Faith Hill', 'LeAnn Rimes', 'Sarah McLachlan|sarah mclachlan',
+  'Seal', 'Eric Clapton', 'Sting', 'Bryan Ferry', 'Sade',
+  // 2000s–2020s English-language romantic/pop
+  'Alicia Keys', 'Norah Jones', 'Dido', 'Avril Lavigne', 'Kelly Rowland',
+  'Leona Lewis', 'Jordin Sparks', 'Demi Lovato', 'Miley Cyrus', 'Kesha',
+  'One Direction|one direction', 'The Script', 'James Blunt', 'Daniel Bedingfield',
+  'James Morrison', 'Corinne Bailey Rae|corinne bailey rae', 'Amy Macdonald|amy macdonald',
+  'Train', 'Maroon 5|maroon 5', 'OneRepublic|one republic', 'Imagine Dragons|imagine dragons',
+  'Sam Smith', 'Charlie Puth', 'Shawn Mendes', 'Lewis Capaldi', 'James Arthur',
+  'Dean Lewis', 'JP Saxe|jp saxe', 'Stephen Sanchez', 'Teddy Swims', 'Benson Boone',
+  'Gracie Abrams', 'Sabrina Carpenter', 'Conan Gray', 'Alex Warren', 'Tate McRae',
+  'Ruth B', 'Lana Del Rey|lana del rey', 'Hozier', 'Ava Max', 'Duncan Laurence',
 ])
 
 const EASY_TAGALOG = artists('tagalog', [
@@ -325,6 +352,34 @@ const EASY_TAGALOG = artists('tagalog', [
   'Jamie Rivera', 'Aiza Seguerra|aiza', 'Moira Dela Torre|moira',
   'December Avenue|december avenue', 'The Juans|the juans',
   'Cup of Joe|cup of joe', 'Arthur Nery|arthur nery',
+  // Classic Filipino love-song singers and OPM groups, 1950s–1990s
+  'Diomedes Maturan', 'Carmen Soriano', 'Sylvia La Torre', 'Cely Bautista',
+  'Rita Rivera', 'Panchito Alba', 'Bobby Gonzales', 'Bobby Vinton',
+  'Pilita Corrales', 'Nora Aunor', 'Eddie Peregrina', 'Victor Wood',
+  'Didith Reyes', 'Claire dela Fuente|claire dela fuente', 'Eva Eugenio',
+  'Cinderella', 'Hagibis', 'The Boyfriends|boyfriends', 'The New Minstrels|new minstrels',
+  'The Rainmakers|rainmakers', 'The Apo Hiking Society|apo hiking',
+  'Florante', 'Freddie Aguilar', 'Heber Bartolome|heber bartolome',
+  'Joey Albert', 'Gina Montes', 'Gina Pareño|gina pareno', 'Rita Avila',
+  'Rene Garcia', 'Rico J. Puno|rico j puno', 'Renz Verano', 'Randy Santiago',
+  'Gino Padilla', 'Raymond Lauchengco', 'Dingdong Avanzado', 'Janno Gibbs',
+  'Ogie Alcasid', 'Ariel Rivera', 'Rica Peralejo', 'Jaya',
+  'The Company|the company', 'True Faith', 'Neocolours', 'Introvoys',
+  'Color It Red|color it red', 'Passage', 'Agaw Agimat|agaw agimat',
+  'Kapatid', 'Barbie Almalbis|barbie almalbis', 'Kitchie Nadal|kitchie nadal',
+  'Cookie Chua|cookie chua', 'Apo Hiking Society|apo hiking',
+  // 2000s–2020s OPM and Filipino romantic voices
+  'Aiza Seguerra', 'Nikki Gil', 'Yeng Constantino', 'Jur​​is|juris',
+  'Erik Santos', 'Jed Madela', 'Daryl Ong', 'Darren Espanto',
+  'Kyla', 'Ky​​la|kyla', 'Rachelle Ann Go', 'KZ Tandingan',
+  'Morissette Amon|morissette', 'Jona', 'Janine Berdin', 'Angeline Quinto',
+  'Julie Anne San Jose', 'Kristel Fulgar', 'Marion Aunor', 'KZ Tandingan',
+  'Moira Dela Torre|moira', 'Ben&Ben|ben and ben', 'December Avenue|december avenue',
+  'The Juans|the juans', 'Silent Sanctuary|silent sanctuary', 'Hale',
+  'Sponge Cola|sponge cola', 'Autotelic', 'Ebe Dancel|ebe dancel',
+  'Bullet Dumas|bullet dumas', ' syd hartha|syd hartha', 'Zack Tabudlo',
+  'Adie', 'Arthur Nery', 'Maki', 'TJ Monterde', 'Denise Julia',
+  'Kyla', 'Jason Dhakal', 'Paolo Sandejas', 'mrld', 'Rob Deniel',
 ])
 
 const CHRISTMAS_ENGLISH = artists('english', [
@@ -451,10 +506,10 @@ export function programAt(ms: number, songCount = 0): Program {
   return PROGRAMS['night-love']
 }
 
-/** Rotation: 2 English, then 2 Tagalog, repeating. */
+/** Random language selection; no fixed English/Tagalog priority. */
 export function languageForSlot(program: Program, songCount: number): Language {
   if (program.tagalogOnly || program.christmasOnly) return 'tagalog'
-  return Math.floor(songCount / 2) % 2 === 0 ? 'english' : 'tagalog'
+  return Math.random() < 0.5 ? 'english' : 'tagalog'
 }
 
 
