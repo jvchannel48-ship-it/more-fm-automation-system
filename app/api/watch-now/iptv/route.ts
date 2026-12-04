@@ -11,6 +11,12 @@ const PLAYLISTS: Record<string, string> = {
   movies: 'https://iptv-org.github.io/iptv/categories/movies.m3u',
   kids: 'https://iptv-org.github.io/iptv/categories/kids.m3u',
   public: 'https://iptv-org.github.io/iptv/categories/public.m3u',
+  sports: 'https://iptv-org.github.io/iptv/categories/sports.m3u',
+  documentary: 'https://iptv-org.github.io/iptv/categories/documentary.m3u',
+  education: 'https://iptv-org.github.io/iptv/categories/education.m3u',
+  religious: 'https://iptv-org.github.io/iptv/categories/religious.m3u',
+  general: 'https://iptv-org.github.io/iptv/categories/general.m3u',
+  series: 'https://iptv-org.github.io/iptv/categories/series.m3u',
 }
 
 function attribute(line: string, name: string) {
