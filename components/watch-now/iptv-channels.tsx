@@ -12,7 +12,10 @@ declare global {
 const officialLiveChannels = [
   { id: 'kapamilya-online-live', name: 'Kapamilya Online Live', network: 'ABS-CBN Entertainment', description: 'Official ABS-CBN entertainment livestreams and programs', url: 'https://www.youtube.com/@abscbnentertainment/live' },
   { id: 'abscbn-news-live', name: 'ABS-CBN News Live', network: 'ABS-CBN News', description: 'Breaking news and special live coverage', url: 'https://www.youtube.com/@abscbnnews/live' },
-  { id: 'gma-news-live', name: 'GMA News / GMA Network Live', network: 'GMA Network', description: 'Official GMA live programs and news streams', url: 'https://www.youtube.com/@gmanetwork/live' },
+  { id: 'gma-news-live', name: 'GMA Network Live', network: 'GMA Network', description: 'Official Kapuso Stream and programs', url: 'https://www.youtube.com/@gmanetwork/live' },
+  { id: 'gma-integrated-news-live', name: 'GMA Integrated News', network: 'GMA News', description: 'Official news livestreams and coverage', url: 'https://www.youtube.com/@gmanews/live' },
+  { id: 'tv5-kapatid-live', name: 'TV5 Kapatid Livestream', network: 'TV5 Philippines', description: 'Official Kapatid Livestream', url: 'https://www.youtube.com/TV5Philippines/live' },
+  { id: 'ptv-live', name: 'PTV Philippines Live', network: "People's Television Network", description: 'Official PTV live coverage', url: 'https://www.youtube.com/@ptvph/live' },
 ]
 
 const categories = [
@@ -134,7 +137,7 @@ export function IPTVChannels() {
         <div className="min-w-0"><h2 className="text-lg font-black tracking-tight text-white">TV CHANNELS</h2><p className="text-xs text-zinc-400">Live TV channels</p></div>
         <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1.5 text-[10px] font-bold text-emerald-300"><span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> LIVE</span>
       </div>
-      <div className="mt-4">
+      {category === 'philippines' && <div className="mt-4">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div><h3 className="text-sm font-bold text-white">Official PH Live Channels</h3><p className="text-[11px] text-zinc-500">Direktang link sa official YouTube LIVE pages</p></div>
           <span className="rounded-full bg-red-500/10 px-2 py-1 text-[9px] font-bold text-red-300">OFFICIAL</span>
@@ -146,7 +149,7 @@ export function IPTVChannels() {
             <span className="shrink-0 rounded-full bg-red-500/10 px-2 py-1 text-[9px] font-bold text-red-300">LIVE ↗</span>
           </a>)}
         </div>
-      </div>
+      </div>}
       <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
         {categories.map(item => <button key={item.id} onClick={() => setCategory(item.id)} className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${category === item.id ? 'border-emerald-400/50 bg-emerald-500 text-white shadow-md shadow-emerald-950/40' : 'border-white/10 bg-black/20 text-zinc-400 hover:border-white/25 hover:text-white'}`}>{item.label}</button>)}
       </div>
