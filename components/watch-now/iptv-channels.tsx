@@ -106,6 +106,6 @@ export function IPTVChannels() {
       </button>)}
     </div>
     {!loading && !error && visible.length === 0 && <p className="py-5 text-center text-sm text-zinc-500">Walang channel sa category na ito.</p>}
-    <p className="mt-3 text-[10px] text-zinc-500">Channel list source: iptv-org community playlist. Availability, geo-restrictions, and playback depend on each broadcaster's public stream.</p>
+    <p className="mt-3 text-[10px] text-zinc-500">Philippines playlist: Harleythetech/IPHTV on GitHub. Only HTTPS streams without explicit Kodi DRM directives are listed; some streams may still be offline or geo-restricted.</p>
   </section>
 }
