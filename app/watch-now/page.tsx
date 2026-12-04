@@ -26,6 +26,7 @@ export default function WatchNowPage() {
   const [queue, setQueue] = useState<Video[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [searchUnavailable, setSearchUnavailable] = useState(false)
   const [showQueue, setShowQueue] = useState(false)
   const [rotated, setRotated] = useState(false)
   const [zoom, setZoom] = useState(1)
@@ -38,11 +39,13 @@ export default function WatchNowPage() {
     setQuery(clean)
     setBusy(true)
     setError('')
+    setSearchUnavailable(false)
     try {
       const response = await fetch('/api/watch-now/search?q=' + encodeURIComponent(clean), { cache: 'no-store' })
       const data = await response.json()
-      if (data.unavailable) { setItems([]); setError(''); return }
+      if (data.unavailable) { setItems([]); setSearchUnavailable(true); setError(''); return }
       if (!response.ok) throw new Error(data.error || 'Search failed.')
+      setSearchUnavailable(false)
       setItems(data.items || [])
       if (!data.items?.length) setError('Walang nahanap na video. Subukan ang ibang search.')
     } catch (e) {
@@ -82,7 +85,7 @@ export default function WatchNowPage() {
 
     {current && <section ref={playerBoxRef} className={`mb-6 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 transition-all ${compact ? 'mx-auto max-w-sm' : 'w-full'}`}>
       <div className={`relative mx-auto overflow-hidden bg-black ${rotated ? "aspect-[9/16] max-h-[75dvh] max-w-sm" : "aspect-video w-full"}`}>
-        <iframe key={current.id} className="absolute origin-center transition-transform duration-200" style={{ width: rotated ? "177.78%" : "100%", height: rotated ? "56.25%" : "100%", top: "50%", left: "50%", transform: `translate(-50%, -50%) rotate(${rotated ? 90 : 0}deg) scale(${zoom})` }} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(current.id)}?autoplay=1&controls=1&playsinline=1&rel=0&enablejsapi=1`} title={current.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
+        <iframe key={current.id} className="absolute origin-center transition-transform duration-200" style={{ width: rotated ? "177.78%" : "100%", height: rotated ? "56.25%" : "100%", top: "50%", left: "50%", transform: `translate(-50%, -50%) rotate(${rotated ? 90 : 0}deg) scale(${zoom})` }} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(current.id)}?autoplay=1&controls=1&playsinline=1&rel=0&enablejsapi=1&vq=hd1080`} title={current.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
       </div>
       <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2">
         <button onClick={() => setRotated(value => !value)} className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold">↻ Rotate</button>
@@ -109,7 +112,7 @@ export default function WatchNowPage() {
           <div className="p-3"><p className="line-clamp-2 text-sm font-bold">{video.title}</p><p className="mt-1 text-xs text-zinc-400">{video.channel}</p></div>
         </button>)}
       </div>
-      {!items.length && !busy && !error && <p className="text-sm text-zinc-500">Pumili ng Discover category o mag-search sa itaas.</p>}
+      {!items.length && !busy && !error && searchUnavailable && query.trim() && <a className="inline-flex rounded-full bg-red-600 px-4 py-2 text-xs font-bold text-white" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer">Search on YouTube ↗</a>}\n      {!items.length && !busy && !error && !searchUnavailable && <p className="text-sm text-zinc-500">Pumili ng Discover category o mag-search sa itaas.</p>}
     </section>
 
     <IPTVChannels />
