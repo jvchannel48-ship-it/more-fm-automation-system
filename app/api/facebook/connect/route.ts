@@ -6,7 +6,7 @@ export async function GET(request:NextRequest){
  if(!await isAdmin())return NextResponse.json({error:'Admin login required'},{status:401})
  const appId=process.env.META_APP_ID
  if(!appId||!process.env.META_APP_SECRET)return NextResponse.json({error:'Meta App ID/Secret are not configured in Vercel.'},{status:503})
- const secret=process.env.ADMIN_SECRET
+ const secret=process.env.FACEBOOK_TOKEN_ENCRYPTION_KEY
  if(!secret)return NextResponse.json({error:'ADMIN_SECRET is required for OAuth state security.'},{status:503})
  const state=randomBytes(24).toString('hex');const signature=createHmac('sha256',secret).update(state).digest('hex')
  const redirectUri=new URL('/api/facebook/callback',request.url).toString()
