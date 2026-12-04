@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Tv, Play, Search, LoaderCircle } from 'lucide-react'
+import { Tv, Play, Pause, Volume2, VolumeX, Maximize, Search, LoaderCircle } from 'lucide-react'
 
 type Channel = { id: string; name: string; group: string; logo: string; url: string }
 const playlistCache = new Map<string, Channel[]>()
@@ -29,7 +29,7 @@ const categories = [
   { id: 'education', label: 'Education' },
   { id: 'religious', label: 'Religious' },
   { id: 'general', label: 'General' },
-  { id: 'series', label: 'Series' },
+  { id: 'series', label: 'Series' },\n  { id: 'asia', label: 'Asia' },\n  { id: 'asean', label: 'ASEAN' },
 ]
 
 export function IPTVChannels() {
@@ -40,7 +40,7 @@ export function IPTVChannels() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
-  const videoRef = useRef<HTMLVideoElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)\n  const playerRef = useRef<HTMLDivElement>(null)\n  const [playing, setPlaying] = useState(false)\n  const [muted, setMuted] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -70,7 +70,7 @@ export function IPTVChannels() {
     if (!video || !current) return
     let hls: any
     let cancelled = false
-    const src = current.url
+    const src = current.url\n    setPlaying(false)\n    video.controls = false\n    video.muted = false
     if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = src
     } else {
@@ -100,7 +100,7 @@ export function IPTVChannels() {
     return () => { cancelled = true; hls?.destroy(); video.pause(); video.removeAttribute('src'); video.load() }
   }, [current])
 
-  const visible = channels.filter(channel => (channel.name + ' ' + channel.group).toLowerCase().includes(filter.toLowerCase()))
+  function togglePlayback() {\n    const video = videoRef.current\n    if (!video) return\n    if (video.paused) void video.play().catch(() => setError('Hindi ma-play ang stream na ito.'))\n    else video.pause()\n  }\n\n  function toggleMute() {\n    const video = videoRef.current\n    if (!video) return\n    video.muted = !video.muted\n    setMuted(video.muted)\n  }\n\n  function openFullscreen() {\n    const node = playerRef.current\n    if (node?.requestFullscreen) void node.requestFullscreen()\n  }\n\n  const visible = channels.filter(channel => (channel.name + ' ' + channel.group).toLowerCase().includes(filter.toLowerCase()))
 
   return <section className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-2xl shadow-black/20">
     <div className="border-b border-white/10 bg-white/[0.03] p-4 sm:p-5">
@@ -137,7 +137,7 @@ export function IPTVChannels() {
         </button>)}
       </div>
       {!loading && !error && visible.length === 0 && <div className="rounded-2xl border border-dashed border-white/10 px-4 py-9 text-center"><Tv className="mx-auto mb-2 size-7 text-zinc-600" /><p className="text-sm font-semibold text-zinc-300">Walang nahanap na channel</p><p className="mt-1 text-xs text-zinc-500">Subukan ang ibang pangalan o category.</p></div>}
-      <p className="mt-3 border-t border-white/5 pt-3 text-[10px] leading-relaxed text-zinc-600">Philippines playlist source: Harleythetech/IPHTV on GitHub. Only HTTPS streams without explicit Kodi DRM directives are listed. Availability may vary by channel, region, or source uptime.</p>
+      <p className="mt-3 border-t border-white/5 pt-3 text-[10px] leading-relaxed text-zinc-600">Public playlist sources: iptv-org and community IPTV lists. HTTPS streams only; DRM-protected streams are excluded. Channel availability and rights vary by broadcaster, region, and source uptime.</p>
     </div>
   </section>
 }
