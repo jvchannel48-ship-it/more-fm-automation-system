@@ -79,33 +79,42 @@ export function IPTVChannels() {
 
   const visible = channels.filter(channel => (channel.name + ' ' + channel.group).toLowerCase().includes(filter.toLowerCase()))
 
-  return <section className="mt-8">
-    <div className="mb-3 flex items-center gap-3">
-      <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-600"><Tv className="size-5" /></div>
-      <div><h2 className="text-lg font-extrabold">Live TV • Public IPTV</h2><p className="text-xs text-zinc-400">Free-to-access public channel streams</p></div>
-      <span className="ml-auto rounded-full bg-emerald-500/15 px-3 py-1 text-[10px] text-emerald-300">LIVE PLAYLIST</span>
+  return <section className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-2xl shadow-black/20">
+    <div className="border-b border-white/10 bg-white/[0.03] p-4 sm:p-5">
+      <div className="flex items-center gap-3">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-700 text-white shadow-lg shadow-emerald-950/40"><Tv className="size-5" /></div>
+        <div className="min-w-0"><h2 className="text-lg font-black tracking-tight text-white">TV CHANNELS</h2><p className="text-xs text-zinc-400">Watch free public live streams</p></div>
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-emerald-300"><span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> LIVE TV</span>
+      </div>
+      <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+        {categories.map(item => <button key={item.id} onClick={() => setCategory(item.id)} className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${category === item.id ? 'border-emerald-400/50 bg-emerald-500 text-white shadow-md shadow-emerald-950/40' : 'border-white/10 bg-black/20 text-zinc-400 hover:border-white/25 hover:text-white'}`}>{item.label}</button>)}
+      </div>
     </div>
-    <div className="mb-3 flex gap-2 overflow-x-auto pb-2">
-      {categories.map(item => <button key={item.id} onClick={() => setCategory(item.id)} className={`shrink-0 rounded-full border px-3 py-2 text-xs ${category === item.id ? 'border-emerald-500 bg-emerald-600 text-white' : 'border-white/15 bg-zinc-900 text-zinc-300'}`}>{item.label}</button>)}
-    </div>
-    {current && <div className="mb-4 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900">
-      <div className="aspect-video bg-black"><video ref={videoRef} className="h-full w-full" controls playsInline autoPlay /></div>
-      <div className="p-3"><p className="text-sm font-bold">{current.name}</p><p className="text-xs text-zinc-400">{current.group} • Live stream</p></div>
+    {current && <div className="border-b border-white/10 bg-black/30 p-3 sm:p-4">
+      <div className="mb-2 flex items-center gap-2"><span className="size-2 animate-pulse rounded-full bg-red-500" /><span className="text-[10px] font-bold uppercase tracking-widest text-red-300">Now playing</span><span className="ml-auto truncate text-xs font-semibold text-zinc-300">{current.name}</span></div>
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-xl"><div className="aspect-video"><video ref={videoRef} className="h-full w-full" controls playsInline autoPlay /></div></div>
+      <p className="mt-2 text-[11px] text-zinc-500">{current.group} · Live stream</p>
     </div>}
-    <div className="mb-3 flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-900 px-3">
-      <Search className="size-4 text-zinc-400" />
-      <input value={filter} onChange={event => setFilter(event.target.value)} placeholder="Search channels..." className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none" />
-      {loading && <LoaderCircle className="size-4 animate-spin text-zinc-400" />}
+    <div className="p-3 sm:p-4">
+      <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-white">Channel playlist</h3><p className="text-[11px] text-zinc-500">{loading ? 'Loading channels…' : `${visible.length} channels available`}</p></div><span className="rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-[10px] font-semibold text-zinc-400">PUBLIC PLAYLIST</span></div>
+      <div className="mb-3 flex items-center gap-2 rounded-2xl border border-white/10 bg-black/30 px-3 transition-colors focus-within:border-emerald-400/50">
+        <Search className="size-4 shrink-0 text-zinc-500" />
+        <input value={filter} onChange={event => setFilter(event.target.value)} placeholder="Search TV channel…" className="h-11 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-zinc-600" />
+        {filter && <button onClick={() => setFilter('')} className="px-1 text-xs text-zinc-500 hover:text-white" aria-label="Clear search">✕</button>}
+        {loading && <LoaderCircle className="size-4 animate-spin text-emerald-400" />}
+      </div>
+      {error && <p className="mb-3 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200">{error}</p>}
+      <div className="max-h-[440px] space-y-1.5 overflow-y-auto pr-1">
+        {loading && channels.length === 0 && Array.from({length:6}).map((_,i) => <div key={i} className="h-[62px] animate-pulse rounded-xl bg-white/[0.04]" />)}
+        {visible.slice(0, 120).map((channel, index) => <button key={channel.id} onClick={() => setCurrent(channel)} className={`group flex w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all ${current?.id === channel.id ? 'border-emerald-400/40 bg-emerald-500/10 shadow-inner shadow-emerald-950/30' : 'border-transparent bg-white/[0.025] hover:border-white/10 hover:bg-white/[0.06]'}`}>
+          <span className="w-5 shrink-0 text-center text-[10px] tabular-nums text-zinc-600">{String(index + 1).padStart(2,'0')}</span>
+          {channel.logo ? <img src={channel.logo} alt="" className="size-10 shrink-0 rounded-lg border border-white/10 bg-black object-contain p-0.5" loading="lazy" /> : <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black"><Tv className="size-4 text-zinc-500" /></span>}
+          <span className="min-w-0 flex-1"><span className={`block truncate text-xs font-bold ${current?.id === channel.id ? 'text-emerald-300' : 'text-zinc-200'}`}>{channel.name}</span><span className="mt-0.5 block truncate text-[10px] text-zinc-500">{channel.group || 'Live channel'}</span></span>
+          {current?.id === channel.id ? <span className="shrink-0 rounded-full bg-emerald-400/15 px-2 py-1 text-[9px] font-bold text-emerald-300">PLAYING</span> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400 transition group-hover:bg-emerald-500 group-hover:text-white"><Play className="size-3.5 fill-current" /></span>}
+        </button>)}
+      </div>
+      {!loading && !error && visible.length === 0 && <div className="rounded-2xl border border-dashed border-white/10 px-4 py-9 text-center"><Tv className="mx-auto mb-2 size-7 text-zinc-600" /><p className="text-sm font-semibold text-zinc-300">Walang nahanap na channel</p><p className="mt-1 text-xs text-zinc-500">Subukan ang ibang pangalan o category.</p></div>}
+      <p className="mt-3 border-t border-white/5 pt-3 text-[10px] leading-relaxed text-zinc-600">Philippines playlist source: Harleythetech/IPHTV on GitHub. Only HTTPS streams without explicit Kodi DRM directives are listed. Availability may vary by channel, region, or source uptime.</p>
     </div>
-    {error && <p className="mb-3 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-200">{error}</p>}
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {visible.slice(0, 120).map(channel => <button key={channel.id} onClick={() => setCurrent(channel)} className={`flex min-w-0 items-center gap-2 rounded-xl border p-3 text-left ${current?.id === channel.id ? 'border-emerald-500 bg-emerald-500/10' : 'border-white/10 bg-zinc-900'}`}>
-        {channel.logo ? <img src={channel.logo} alt="" className="size-9 shrink-0 rounded bg-black object-contain" loading="lazy" /> : <span className="flex size-9 shrink-0 items-center justify-center rounded bg-black"><Tv className="size-4 text-zinc-400" /></span>}
-        <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{channel.name}</span><span className="block truncate text-[10px] text-zinc-500">{channel.group}</span></span>
-        <Play className="size-4 shrink-0 text-emerald-400" />
-      </button>)}
-    </div>
-    {!loading && !error && visible.length === 0 && <p className="py-5 text-center text-sm text-zinc-500">Walang channel sa category na ito.</p>}
-    <p className="mt-3 text-[10px] text-zinc-500">Philippines playlist: Harleythetech/IPHTV on GitHub. Only HTTPS streams without explicit Kodi DRM directives are listed; some streams may still be offline or geo-restricted.</p>
   </section>
 }
