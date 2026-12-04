@@ -7,6 +7,7 @@ const PLAYLISTS: Record<string, string[]> = {
   philippines: [
     'https://iptv-org.github.io/iptv/countries/ph.m3u',
     'https://raw.githubusercontent.com/Harleythetech/IPHTV/refs/heads/main/ph.m3u',
+    'https://raw.githubusercontent.com/IPTV-Philippines/IPTV-Philippines/main/ph.m3u',
   ],
   music: ['https://iptv-org.github.io/iptv/categories/music.m3u'],
   news: ['https://iptv-org.github.io/iptv/categories/news.m3u'],
@@ -40,7 +41,9 @@ function parsePlaylist(source: string) {
     if (!line || line.startsWith('#') || !meta) continue
     try {
       const stream = new URL(line.trim())
-      if (hasDrmDirective || stream.protocol !== 'https:' || stream.pathname.toLowerCase().endsWith('.mpd')) {
+      const host = stream.hostname.toLowerCase()
+      const isYoutubePage = host === 'youtube.com' || host.endsWith('.youtube.com') || host === 'youtu.be'
+      if (hasDrmDirective || stream.protocol !== 'https:' || stream.pathname.toLowerCase().endsWith('.mpd') || isYoutubePage) {
         meta = ''
         hasDrmDirective = false
         continue
@@ -77,9 +80,17 @@ export async function GET(request: NextRequest) {
   }))
 
   const merged = new Map<string, { id: string; name: string; group: string; logo: string; url: string }>()
-  for (const result of results) {
+  for (let index = 0; index < results.length; index++) {
+    const result = results[index]
     if (result.status !== 'fulfilled') continue
-    for (const channel of result.value) {
+    let sourceChannels = result.value
+    // The extra PH community list contains mixed international and subscription feeds.
+    // Only retain the locally identified public/community Philippine stations from it.
+    if (urls[index].includes('IPTV-Philippines/IPTV-Philippines')) {
+      const localNames = ['Mindanow Network TV', 'CLTV 36', 'PTV (720p)', 'Abante TV']
+      sourceChannels = sourceChannels.filter(channel => localNames.some(name => channel.name.toLowerCase().includes(name.toLowerCase())))
+    }
+    for (const channel of sourceChannels) {
       if (!merged.has(channel.url)) merged.set(channel.url, channel)
     }
   }
