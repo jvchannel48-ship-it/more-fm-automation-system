@@ -4,6 +4,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Tv, Play, Search, LoaderCircle } from 'lucide-react'
 
 type Channel = { id: string; name: string; group: string; logo: string; url: string }
+const playlistCache = new Map<string, Channel[]>()
+const officialWatch = [
+  { name: 'Kapamilya Online Live', detail: 'ABS-CBN Entertainment · Free official livestream', url: 'https://www.youtube.com/@ABSCBNEntertainment/live', tag: 'LIVE / SHOWS' },
+  { name: 'GMA Kapuso Stream', detail: 'GMA Network · Official live programs', url: 'https://www.youtube.com/@gmanetwork/live', tag: 'LIVE' },
+  { name: 'Jeepney TV', detail: 'Official full episodes and classic shows', url: 'https://www.youtube.com/@JeepneyTV', tag: 'OFFICIAL' },
+  { name: 'Jeepney TV on iWant', detail: 'Official channel listing; access may require a plan', url: 'https://mytfc.com/shows', tag: 'iWANT' },
+]
 declare global {
   interface Window { Hls?: any }
 }
@@ -25,6 +32,7 @@ export function IPTVChannels() {
   const [filter, setFilter] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -96,16 +104,16 @@ export function IPTVChannels() {
       <p className="mt-2 text-[11px] text-zinc-500">{current.group} · Live stream</p>
     </div>}
     <div className="p-3 sm:p-4">
-      <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-white">Channel playlist</h3><p className="text-[11px] text-zinc-500">{loading ? 'Loading channels…' : `${visible.length} channels available`}</p></div><span className="rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-[10px] font-semibold text-zinc-400">PUBLIC PLAYLIST</span></div>
+      <div className="mb-3 flex items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-white">Channel playlist</h3><p className="text-[11px] text-zinc-500">{loading ? (channels.length ? `${visible.length} channels · updating…` : 'Fetching playlist…') : `${visible.length} channels available`}</p></div><span className="rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-[10px] font-semibold text-zinc-400">PUBLIC PLAYLIST</span></div>
       <div className="mb-3 flex items-center gap-2 rounded-2xl border border-white/10 bg-black/30 px-3 transition-colors focus-within:border-emerald-400/50">
         <Search className="size-4 shrink-0 text-zinc-500" />
         <input value={filter} onChange={event => setFilter(event.target.value)} placeholder="Search TV channel…" className="h-11 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-zinc-600" />
         {filter && <button onClick={() => setFilter('')} className="px-1 text-xs text-zinc-500 hover:text-white" aria-label="Clear search">✕</button>}
         {loading && <LoaderCircle className="size-4 animate-spin text-emerald-400" />}
       </div>
-      {error && <p className="mb-3 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200">{error}</p>}
+      {error && <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200"><span>{error}</span><button onClick={() => setRetry(value => value + 1)} className="shrink-0 rounded-lg bg-amber-300/15 px-3 py-1.5 text-xs font-bold">Retry</button></div>}
       <div className="max-h-[440px] space-y-1.5 overflow-y-auto pr-1">
-        {loading && channels.length === 0 && Array.from({length:6}).map((_,i) => <div key={i} className="h-[62px] animate-pulse rounded-xl bg-white/[0.04]" />)}
+        {loading && channels.length === 0 && <div className="rounded-xl bg-white/[0.03] p-4 text-center text-xs text-zinc-500">Fetching playlist…</div>}
         {visible.slice(0, 120).map((channel, index) => <button key={channel.id} onClick={() => setCurrent(channel)} className={`group flex w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all ${current?.id === channel.id ? 'border-emerald-400/40 bg-emerald-500/10 shadow-inner shadow-emerald-950/30' : 'border-transparent bg-white/[0.025] hover:border-white/10 hover:bg-white/[0.06]'}`}>
           <span className="w-5 shrink-0 text-center text-[10px] tabular-nums text-zinc-600">{String(index + 1).padStart(2,'0')}</span>
           {channel.logo ? <img src={channel.logo} alt="" className="size-10 shrink-0 rounded-lg border border-white/10 bg-black object-contain p-0.5" loading="lazy" /> : <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black"><Tv className="size-4 text-zinc-500" /></span>}
