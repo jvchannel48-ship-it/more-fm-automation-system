@@ -23,6 +23,12 @@ const categories = [
   { id: 'movies', label: 'Movies' },
   { id: 'kids', label: 'Kids' },
   { id: 'public', label: 'Public TV' },
+  { id: 'sports', label: 'Sports' },
+  { id: 'documentary', label: 'Documentary' },
+  { id: 'education', label: 'Education' },
+  { id: 'religious', label: 'Religious' },
+  { id: 'general', label: 'General' },
+  { id: 'series', label: 'Series' },
 ]
 
 export function IPTVChannels() {
