@@ -22,7 +22,9 @@ const categories = [
   { id: 'education', label: 'Education' },
   { id: 'religious', label: 'Religious' },
   { id: 'general', label: 'General' },
-  { id: 'series', label: 'Series' },\n  { id: 'asia', label: 'Asia' },\n  { id: 'asean', label: 'ASEAN' },
+  { id: 'series', label: 'Series' },
+  { id: 'asia', label: 'Asia' },
+  { id: 'asean', label: 'ASEAN' },
 ]
 
 export function IPTVChannels() {
@@ -33,7 +35,10 @@ export function IPTVChannels() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
-  const videoRef = useRef<HTMLVideoElement>(null)\n  const playerRef = useRef<HTMLDivElement>(null)\n  const [playing, setPlaying] = useState(false)\n  const [muted, setMuted] = useState(false)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const playerRef = useRef<HTMLDivElement>(null)
+  const [playing, setPlaying] = useState(false)
+  const [muted, setMuted] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -63,7 +68,10 @@ export function IPTVChannels() {
     if (!video || !current) return
     let hls: any
     let cancelled = false
-    const src = current.url\n    setPlaying(false)\n    video.controls = false\n    video.muted = false
+    const src = current.url
+    setPlaying(false)
+    video.controls = false
+    video.muted = false
     if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = src
     } else {
@@ -93,7 +101,26 @@ export function IPTVChannels() {
     return () => { cancelled = true; hls?.destroy(); video.pause(); video.removeAttribute('src'); video.load() }
   }, [current])
 
-  function togglePlayback() {\n    const video = videoRef.current\n    if (!video) return\n    if (video.paused) void video.play().catch(() => setError('Hindi ma-play ang stream na ito.'))\n    else video.pause()\n  }\n\n  function toggleMute() {\n    const video = videoRef.current\n    if (!video) return\n    video.muted = !video.muted\n    setMuted(video.muted)\n  }\n\n  function openFullscreen() {\n    const node = playerRef.current\n    if (node?.requestFullscreen) void node.requestFullscreen()\n  }\n\n  const visible = channels.filter(channel => (channel.name + ' ' + channel.group).toLowerCase().includes(filter.toLowerCase()))
+  function togglePlayback() {
+    const video = videoRef.current
+    if (!video) return
+    if (video.paused) void video.play().catch(() => setError('Hindi ma-play ang stream na ito.'))
+    else video.pause()
+  }
+
+  function toggleMute() {
+    const video = videoRef.current
+    if (!video) return
+    video.muted = !video.muted
+    setMuted(video.muted)
+  }
+
+  function openFullscreen() {
+    const node = playerRef.current
+    if (node?.requestFullscreen) void node.requestFullscreen()
+  }
+
+  const visible = channels.filter(channel => (channel.name + ' ' + channel.group).toLowerCase().includes(filter.toLowerCase()))
 
   return <section className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-2xl shadow-black/20">
     <div className="border-b border-white/10 bg-white/[0.03] p-4 sm:p-5">
