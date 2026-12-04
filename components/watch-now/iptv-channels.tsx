@@ -9,6 +9,12 @@ declare global {
   interface Window { Hls?: any }
 }
 
+const officialLiveChannels = [
+  { id: 'kapamilya-online-live', name: 'Kapamilya Online Live', network: 'ABS-CBN Entertainment', description: 'Official ABS-CBN entertainment livestreams and programs', url: 'https://www.youtube.com/@abscbnentertainment/live' },
+  { id: 'abscbn-news-live', name: 'ABS-CBN News Live', network: 'ABS-CBN News', description: 'Breaking news and special live coverage', url: 'https://www.youtube.com/@abscbnnews/live' },
+  { id: 'gma-news-live', name: 'GMA News / GMA Network Live', network: 'GMA Network', description: 'Official GMA live programs and news streams', url: 'https://www.youtube.com/@gmanetwork/live' },
+]
+
 const categories = [
   { id: 'philippines', label: '🇵🇭 Philippines' },
   { id: 'music', label: 'Music' },
@@ -127,6 +133,19 @@ export function IPTVChannels() {
         <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-700 text-white shadow-lg shadow-emerald-950/40"><Tv className="size-5" /></div>
         <div className="min-w-0"><h2 className="text-lg font-black tracking-tight text-white">TV CHANNELS</h2><p className="text-xs text-zinc-400">Live TV channels</p></div>
         <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1.5 text-[10px] font-bold text-emerald-300"><span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> LIVE</span>
+      </div>
+      <div className="mt-4">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div><h3 className="text-sm font-bold text-white">Official PH Live Channels</h3><p className="text-[11px] text-zinc-500">Direktang link sa official YouTube LIVE pages</p></div>
+          <span className="rounded-full bg-red-500/10 px-2 py-1 text-[9px] font-bold text-red-300">OFFICIAL</span>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {officialLiveChannels.map(channel => <a key={channel.id} href={channel.url} target="_blank" rel="noopener noreferrer" className="group flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-black/25 p-3 transition hover:border-red-400/40 hover:bg-white/[0.05]">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-300"><Tv className="size-5" /></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-white">{channel.name}</span><span className="mt-0.5 block truncate text-[10px] text-zinc-400">{channel.network}</span><span className="mt-1 block text-[10px] text-zinc-500">{channel.description}</span></span>
+            <span className="shrink-0 rounded-full bg-red-500/10 px-2 py-1 text-[9px] font-bold text-red-300">LIVE ↗</span>
+          </a>)}
+        </div>
       </div>
       <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
         {categories.map(item => <button key={item.id} onClick={() => setCategory(item.id)} className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${category === item.id ? 'border-emerald-400/50 bg-emerald-500 text-white shadow-md shadow-emerald-950/40' : 'border-white/10 bg-black/20 text-zinc-400 hover:border-white/25 hover:text-white'}`}>{item.label}</button>)}
