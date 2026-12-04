@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "ysfm-facebook-auto-post": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/facebook/publish",
+      "requestMethod": "GET",
+      "timezone": "Asia/Manila"
+    }
+  }
+}
