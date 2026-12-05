@@ -98,8 +98,8 @@ export function AdminPanel() {
       </div>
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <Label htmlFor="remix-mode">Techno / Disco Remix Rotation · ON / OFF</Label>
-          <span className="text-xs text-muted-foreground">ON: techno / disco remixes lang; walang original disco tracks o AI-generated remix.</span>
+          <Label htmlFor="remix-mode">Tagalog OPM Good Vibes Remix · ON / OFF</Label>
+          <span className="text-xs text-muted-foreground">ON: random Tagalog OPM good-vibes techno / disco / dance remixes lang. Walang AI remix o original disco tracks.</span>
         </div>
         <button
           id="remix-mode"
