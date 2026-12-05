@@ -280,12 +280,14 @@ async function findRemixSong(history: HistoryEntry[], djYuanHongMode = false, no
   const playedTodayTitles = djYuanHongMode
     ? new Set(history.filter((h) => h.t >= philippineDayStart(now)).map((h) => h.key.split('::')[0]))
     : new Set<string>()
+  // Search specifically for upbeat Filipino OPM remixes; do not fall back to ordinary disco recordings.
   const queries = [
-    'techno dance remix hits',
-    'disco techno remix',
+    'Tagalog OPM good vibes techno dance remix',
+    'Pinoy OPM upbeat disco remix',
+    'Filipino Tagalog dance remix OPM hits',
+    'Tagalog OPM party techno remix',
     'Tagalog Christmas techno dance remix',
-    'Tagalog Christmas disco remix',
-    'OPM Christmas dance remix',
+    'OPM Christmas disco remix Tagalog',
   ]
   for (const query of queries) {
     const data = await fetchJson<{ items?: SearchItem[] }>(`${API_BASE}?search=${encodeURIComponent(query)}`, 15000)
@@ -295,9 +297,9 @@ async function findRemixSong(history: HistoryEntry[], djYuanHongMode = false, no
       const metadata = [title, item.artist, item.uploader, item.channel, item.description, item.url].filter(Boolean).join(' ')
       if (seconds < 120 || seconds > 480 || NON_LATIN.test(title)) return false
       if (AI_RULE.test(metadata) || ROCK_RULE.test(metadata)) return false
-      // Require an explicit remix label: original disco recordings must never enter this rotation.
-      if (!/\\b(remix|remixed|dj mix)\\b/i.test(title)) return false
-      if (!/\\b(techno|disco|dance)\\b/i.test(title)) return false
+      // Require both an explicit remix label and a dance style; original recordings are excluded.
+      if (!/\b(remix|remixed|dj mix)\b/i.test(title)) return false
+      if (!/\b(techno|disco|dance)\b/i.test(title)) return false
       return !playedIds.has(item.id) && !playedKeys.has(songKey(title, item.artist || 'Remix DJ')) && !playedTodayTitles.has(songKey(title))
     })).slice(0, 8)
     for (const item of candidates) {
@@ -307,7 +309,6 @@ async function findRemixSong(history: HistoryEntry[], djYuanHongMode = false, no
   }
   return null
 }
-
 async function findRequestedSong(request: { artist: string; title: string }, history: HistoryEntry[]) {
   const playedIds = new Set(history.map((h) => h.id))
   const playedKeys = new Set(history.map((h) => h.key))
