@@ -227,7 +227,7 @@ function philippineDayStart(timestamp: number) {
 }
 
 async function findSong(program: Program, songCount: number, history: HistoryEntry[], now: number, remixMode = false, customArtists: StationSettings['customArtists'] = [], djYuanHongMode = false, stationArtistsOnly = false) {
-  if (remixMode && !program.christmasOnly) return findRemixSong(history, djYuanHongMode, now);
+  if (remixMode) return findRemixSong(history, djYuanHongMode, now, Boolean(program.christmasOnly));
   const language = languageForSlot(program, songCount)
   const playedIds = new Set(history.map((h) => h.id))
   const playedKeys = new Set(history.map((h) => h.key))
@@ -274,21 +274,16 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
 }
 
 
-async function findRemixSong(history: HistoryEntry[], djYuanHongMode = false, now = Date.now()) {
+async function findRemixSong(history: HistoryEntry[], djYuanHongMode = false, now = Date.now(), christmasOnly = false) {
   const playedIds = new Set(history.map((h) => h.id))
   const playedKeys = new Set(history.map((h) => h.key))
   const playedTodayTitles = djYuanHongMode
     ? new Set(history.filter((h) => h.t >= philippineDayStart(now)).map((h) => h.key.split('::')[0]))
     : new Set<string>()
   // Search specifically for upbeat Filipino OPM remixes; do not fall back to ordinary disco recordings.
-  const queries = [
-    'Tagalog OPM good vibes techno dance remix',
-    'Pinoy OPM upbeat disco remix',
-    'Filipino Tagalog dance remix OPM hits',
-    'Tagalog OPM party techno remix',
-    'Tagalog Christmas techno dance remix',
-    'OPM Christmas disco remix Tagalog',
-  ]
+  const queries = christmasOnly
+    ? ['Tagalog Christmas techno dance remix', 'OPM Christmas disco remix Tagalog', 'Jose Mari Chan Christmas dance remix']
+    : ['Tagalog OPM good vibes techno dance remix', 'Pinoy OPM upbeat disco remix', 'Filipino Tagalog dance remix OPM hits', 'Tagalog OPM party techno remix']
   for (const query of queries) {
     const data = await fetchJson<{ items?: SearchItem[] }>(`${API_BASE}?search=${encodeURIComponent(query)}`, 15000)
     const candidates = shuffle((data?.items ?? []).filter((item) => {
