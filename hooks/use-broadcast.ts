@@ -135,7 +135,8 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         const sleepFade = localStorage.getItem('ysfm-bedtime-fade') === 'true' && sleepUntil > now && sleepUntil - now < 300000 ? clamp((sleepUntil - now) / 300000) : 1
         const alarmStarted = readNumber('ysfm-alarm-started-at', 0)
         const alarmRamp = localStorage.getItem('ysfm-morning-ramp') === 'true' && alarmStarted > 0 && now - alarmStarted < 60000 ? clamp((now - alarmStarted) / 60000) : 1
-        const outputGain = clamp(trackGain(track, now) * volume * studioVolume * listenerVolume * maxVolumeCap * sleepFade * alarmRamp)
+        const shakeMuted = localStorage.getItem('ysfm-shake-muted') === 'true'
+        const outputGain = shakeMuted ? 0 : clamp(trackGain(track, now) * volume * studioVolume * listenerVolume * maxVolumeCap * sleepFade * alarmRamp)
         el.volume = outputGain
         if (el.paused && !el.ended && now >= s.retryAt) {
           el.play().then(() => { s!.retries = 0 }).catch(() => {
