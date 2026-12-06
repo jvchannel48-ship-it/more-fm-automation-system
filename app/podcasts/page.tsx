@@ -18,6 +18,8 @@ export default function PodcastsPage(){
  const [selected,setSelected]=useState('papa-dudut')
  const [search,setSearch]=useState('')
  const [episodes,setEpisodes]=useState<Episode[]>([])
+ const [hasMore,setHasMore]=useState(false)
+ const [loadingMore,setLoadingMore]=useState(false)
  const [loading,setLoading]=useState(false)
  const [error,setError]=useState('')
  const [current,setCurrent]=useState<Episode|null>(null)
@@ -29,7 +31,8 @@ export default function PodcastsPage(){
  const active=shows.find(s=>s.id===selected)!
  const filtered=useMemo(()=>shows.filter(s=>(s.name+' '+s.network+' '+s.category).toLowerCase().includes(search.toLowerCase())),[search])
  useEffect(()=>{try{setFavorites(JSON.parse(localStorage.getItem('ysfm-podcast-favorites')||'[]'))}catch{}},[])
- useEffect(()=>{audio.current?.pause();setPlaying(false);setEpisodes([]);let cancelled=false;setLoading(true);setError('');fetch('/api/podcasts?show='+encodeURIComponent(active.id),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Episodes are temporarily unavailable.');return r.json()}).then(d=>{if(!cancelled)setEpisodes(d.episodes||[]) }).catch(e=>{if(!cancelled)setError(e.message||'Unable to load episodes.')}).finally(()=>{if(!cancelled)setLoading(false)});return()=>{cancelled=true}},[selected])
+ useEffect(()=>{audio.current?.pause();setPlaying(false);setEpisodes([]);let cancelled=false;setLoading(true);setError('');fetch('/api/podcasts?show='+encodeURIComponent(active.id),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Episodes are temporarily unavailable.');return r.json()}).then(d=>{if(!cancelled){setEpisodes(d.episodes||[]);setHasMore((d.episodes||[]).length===150)} }).catch(e=>{if(!cancelled)setError(e.message||'Unable to load episodes.')}).finally(()=>{if(!cancelled)setLoading(false)});return()=>{cancelled=true}},[selected])
+ const loadOlder=()=>{if(loadingMore||!hasMore)return;setLoadingMore(true);fetch('/api/podcasts?show='+encodeURIComponent(active.id)+'&offset='+episodes.length,{cache:'no-store'}).then(r=>r.json()).then(d=>{const next=d.episodes||[];setEpisodes(prev=>[...prev,...next]);setHasMore(next.length===150)}).catch(()=>setError('Unable to load older episodes right now.')).finally(()=>setLoadingMore(false))}
  const play=(ep:Episode)=>{const el=audio.current;if(!el)return;window.dispatchEvent(new Event('ysfm-podcast-playback'));setCurrent(ep);setProgress(0);el.src=ep.audioUrl;el.load();void el.play().then(()=>setPlaying(true)).catch(()=>{setPlaying(false);setError('Hindi ma-play ang episode. Subukan ulit kapag available ang audio source.')})}
  const toggle=()=>{const el=audio.current;if(!el)return;if(el.paused){void el.play().then(()=>setPlaying(true)).catch(()=>setError('Hindi available ang playback ngayon.'))}else{el.pause();setPlaying(false)}}
  const favorite=()=>{const next=favorites.includes(active.id)?favorites.filter(x=>x!==active.id):[...favorites,active.id];setFavorites(next);localStorage.setItem('ysfm-podcast-favorites',JSON.stringify(next))}
