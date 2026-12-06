@@ -6,6 +6,7 @@ import {Heart,Radio,Search,RefreshCw,MapPin,Play} from 'lucide-react'
 type Station={stationuuid:string;name:string;url:string;url_resolved?:string;homepage?:string;favicon?:string;country?:string;countrycode?:string;state?:string;tags?:string;language?:string;codec?:string;bitrate?:number;lastcheckok?:number;votes?:number}
 const API='https://de1.api.radio-browser.info/json'
 const cacheKey='ysfm-radio-favorites-v1'
+const MAIN_ID='ysfm-main-station'
 function readLikes():string[]{try{return JSON.parse(localStorage.getItem(cacheKey)||'[]')}catch{return []}}
 function frequency(s:Station){const text=[s.name,s.tags,s.state].filter(Boolean).join(' ');const match=text.match(/\b(\d{2,3}(?:\.\d{1,2})?)\s?(?:MHz|FM)\b/i);return match?match[1]+' FM':'Not listed'}
 function logo(s:Station){if(s.favicon)return s.favicon;if(s.homepage){try{return new URL('/favicon.ico',s.homepage).toString()}catch{}}return ''}
@@ -20,7 +21,7 @@ export function RadioBrowser(){
  const load=async(term='')=>{
   setLoading(true);setError('')
   try{
-   const params=new URLSearchParams({hidebroken:'true',limit:'60',order:'clicktrend',reverse:'true'})
+   const params=new URLSearchParams({hidebroken:'true',limit:'100',order:'clicktrend',reverse:'true'})
    if(term.trim())params.set('name',term.trim())
    else {params.set('countrycode','PH');params.set('order','votes');params.set('reverse','true')}
    const response=await fetch(API+'/stations/search?'+params.toString(),{headers:{'Accept':'application/json'},cache:'no-store'})
@@ -33,18 +34,24 @@ export function RadioBrowser(){
  useEffect(()=>{setLikes(readLikes());void load('')},[])
  const visible=useMemo(()=>showFavorites?stations.filter(s=>likes.includes(s.stationuuid)):stations,[stations,likes,showFavorites])
  const toggleLike=(id:string)=>{const next=likes.includes(id)?likes.filter(x=>x!==id):[...likes,id];setLikes(next);try{localStorage.setItem(cacheKey,JSON.stringify(next))}catch{}}
+ const mainMatches=!query.trim()||'ys fm 107.1'.includes(query.trim().toLowerCase())||query.trim().toLowerCase().includes('ys fm')
+ const showMain=mainMatches&&(!showFavorites||likes.includes(MAIN_ID))
  return <section className="mt-6 scroll-mt-6">
-
   <form className="mb-4 flex gap-2" onSubmit={e=>{e.preventDefault();setShowFavorites(false);void load(query)}}>
-   <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search YS FM 107.1 or radio station..." className="w-full rounded-xl border bg-background py-3 pl-10 pr-3"/></div>
+   <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search YS FM 107.1 or radio stations..." className="w-full rounded-xl border bg-background py-3 pl-10 pr-3"/></div>
    <button type="submit" className="rounded-xl bg-primary px-4 font-semibold text-primary-foreground">Search</button>
-   <button type="button" aria-label="Show favorites" onClick={()=>setShowFavorites(v=>!v)} className={'rounded-xl border p-3 '+(showFavorites?'bg-primary text-primary-foreground':'')}><Heart className="size-5"/></button><button type="button" aria-label="Refresh stations" onClick={()=>void load(query)} className="rounded-xl border p-3"><RefreshCw className={loading?'size-5 animate-spin':'size-5'}/></button>
+   <button type="button" aria-label="Show favorites" onClick={()=>setShowFavorites(v=>!v)} className={'rounded-xl border p-3 '+(showFavorites?'bg-primary text-primary-foreground':'')}><Heart className="size-5"/></button>
+   <button type="button" aria-label="Refresh stations" onClick={()=>void load(query)} className="rounded-xl border p-3"><RefreshCw className={loading?'size-5 animate-spin':'size-5'}/></button>
   </form>
   {error&&<div className="mb-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">{error} <button className="ml-2 underline" onClick={()=>void load(query)}>Try again</button></div>}
   {loading&&<p className="py-8 text-center text-sm text-muted-foreground">Finding live radio stations…</p>}
-  {!loading&&showFavorites&&visible.length===0&&<p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">Wala pang favorite station. Pindutin ang heart sa isang radio station para i-save.</p>}
+  {!loading&&showFavorites&&visible.length===0&&!showMain&&<p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">No saved stations yet. Tap a heart to add a favorite.</p>}
   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-   {(!query.trim()||'ys fm 107.1'.includes(query.trim().toLowerCase())||query.trim().toLowerCase().includes('ys fm'))&&<article className="flex min-w-0 items-center gap-3 rounded-2xl border border-primary/40 bg-card p-3 shadow-sm"><button onClick={()=>window.dispatchEvent(new Event('ysfm-play-main-station'))} className="flex min-w-0 flex-1 items-center gap-3 text-left"><img src="/ys-fm-logo.svg" alt="YS FM 107.1" className="size-14 shrink-0 rounded-xl object-contain"/><div className="min-w-0"><h3 className="truncate font-semibold">YS FM 107.1</h3><p className="mt-1 truncate text-xs text-muted-foreground">Bicol, Philippines</p><p className="mt-1 text-xs text-primary">107.1 FM · Your Home of Romantic Music</p></div><Play className="size-5 shrink-0 text-primary"/></button></article>}
+   {showMain&&<article className="flex min-w-0 items-center gap-3 rounded-2xl border border-primary/40 bg-card p-3 shadow-sm">
+    <button onClick={()=>window.dispatchEvent(new Event('ysfm-play-main-station'))} className="flex min-w-0 flex-1 items-center gap-3 text-left"><img src="/ys-fm-logo.svg" alt="YS FM 107.1" className="size-14 shrink-0 rounded-xl object-contain"/><div className="min-w-0"><h3 className="truncate font-semibold">YS FM 107.1</h3><p className="mt-1 truncate text-xs text-muted-foreground">Bicol, Philippines</p><p className="mt-1 text-xs text-primary">107.1 FM · Your Home of Romantic Music</p></div><Play className="size-5 shrink-0 text-primary"/></button>
+    <button aria-label={likes.includes(MAIN_ID)?'Remove YS FM from favorites':'Add YS FM to favorites'} onClick={()=>toggleLike(MAIN_ID)} className="flex size-10 shrink-0 items-center justify-center rounded-full border"><Heart className={likes.includes(MAIN_ID)?'size-5 fill-rose-500 text-rose-500':'size-5'}/></button>
+    <button aria-label="Refresh YS FM stream" onClick={()=>window.dispatchEvent(new Event('ysfm-refresh-main-station'))} className="flex size-10 shrink-0 items-center justify-center rounded-full border"><RefreshCw className="size-5"/></button>
+   </article>}
    {visible.map(s=><article key={s.stationuuid} className="flex min-w-0 items-center gap-3 rounded-2xl border bg-card p-3 shadow-sm">
     <button onClick={()=>window.location.assign('/radio/'+encodeURIComponent(s.stationuuid))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
      <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">{logo(s)?<img src={logo(s)} alt="" loading="lazy" className="size-full object-contain"/>:<Radio className="size-7 text-muted-foreground"/>}</div>
@@ -55,6 +62,5 @@ export function RadioBrowser(){
    </article>)}
   </div>
   {!loading&&!error&&!showFavorites&&stations.length===0&&<p className="py-8 text-center text-sm text-muted-foreground">No radio stations found. Try another search.</p>}
-
  </section>
 }
