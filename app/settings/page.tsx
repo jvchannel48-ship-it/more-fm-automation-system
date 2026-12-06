@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useState} from 'react'
 import Link from 'next/link'
-import {Cast,Clock,Globe,Save,Settings2,Info,Mic,Headphones,AlarmClock,Map,SlidersHorizontal,ShieldAlert,BatteryCharging,Car,Palette,HardDrive,Wifi,Radio,Smartphone} from 'lucide-react'
+import {Cast,Clock,Globe,Save,Settings2,Info,Mic,Headphones,AlarmClock,Map,ShieldAlert,BatteryCharging,Palette,HardDrive,Wifi} from 'lucide-react'
 
 type Prefs={
  dataSaver:boolean;wifiOnly:boolean;quality:'low'|'normal'|'high';offline:boolean;backgroundPlay:boolean;
@@ -16,7 +16,7 @@ const Toggle=({label,desc,checked,onChange,disabled=false}:{label:string;desc:st
 const Select=({label,value,options,onChange,desc}:{label:string;value:string;options:{value:string;label:string}[];onChange:(v:string)=>void;desc?:string})=><div className="border-t border-white/10 py-3"><label className="block text-sm font-semibold">{label}</label>{desc&&<p className="mt-1 text-xs text-muted-foreground">{desc}</p>}<select value={value} onChange={e=>onChange(e.target.value)} className="mt-2 w-full rounded-xl border border-white/15 bg-zinc-950 px-3 py-3 text-sm">{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></div>
 export default function SettingsPage(){
  const [prefs,setPrefs]=useState<Prefs>(defaults),[sleep,setSleep]=useState('0'),[saved,setSaved]=useState(false),[profile,setProfile]=useState({name:'',region:'PH',regionName:'Philippines'}),[tv,setTv]=useState(''),[tvStatus,setTvStatus]=useState('')
- useEffect(()=>{try{setPrefs({...defaults,...JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}')});setProfile(JSON.parse(localStorage.getItem('ysfm-profile-v1')||'{"name":"","region":"PH","regionName":"Philippines"}'));const until=Number(localStorage.getItem('ysfm-sleep-until')||0);if(until>Date.now())setSleep(String(Math.ceil((until-Date.now())/60000)))}catch{}},[])
+ useEffect(()=>{try{const loaded={...defaults,...JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}')};setPrefs(loaded);document.documentElement.dataset.theme=loaded.themeMode;setProfile(JSON.parse(localStorage.getItem('ysfm-profile-v1')||'{"name":"","region":"PH","regionName":"Philippines"}'));const until=Number(localStorage.getItem('ysfm-sleep-until')||0);if(until>Date.now())setSleep(String(Math.ceil((until-Date.now())/60000)))}catch{}},[])
  const update=(patch:Partial<Prefs>)=>{setPrefs(p=>({...p,...patch}));setSaved(false)}
  const save=()=>{localStorage.setItem('ysfm-settings-v1',JSON.stringify(prefs));localStorage.setItem('ysfm-profile-v1',JSON.stringify(profile));localStorage.setItem('ysfm-buffer-ms',String(Number(prefs.bufferSize)*1000));document.documentElement.dataset.theme=prefs.themeMode;window.dispatchEvent(new Event('ysfm-settings-updated'));setSaved(true);setTvStatus('Your preferences have been saved on this device.')}
  const setTimer=()=>{const mins=Math.max(0,Math.min(720,Number(sleep)||0));localStorage.setItem('ysfm-sleep-until',mins?String(Date.now()+mins*60000):'0');window.dispatchEvent(new Event('ysfm-sleep-updated'));setTvStatus(mins?'Sleep timer set for '+mins+' minutes.':'Sleep timer cancelled.')}
