@@ -12,13 +12,14 @@ function tag(xml:string,name:string){const safe=name.replace(':','\\:');const m=
 export async function GET(request:Request){
  const id=new URL(request.url).searchParams.get('show')||''
  const feed=FEEDS[id]
+ const offset=Math.max(0,Number(new URL(request.url).searchParams.get('offset')||0)||0)
  if(!feed)return NextResponse.json({episodes:[]},{status:200})
  try{
   const response=await fetch(feed,{headers:{'User-Agent':'YSFM1071-PodcastReader/1.0','Accept':'application/rss+xml, application/xml, text/xml'},next:{revalidate:900},signal:AbortSignal.timeout(15000)})
   if(!response.ok)throw new Error('Podcast feed returned '+response.status)
   const xml=await response.text()
   const blocks=xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi)||[]
-  const episodes=blocks.slice(0,150).map(item=>{
+  const episodes=blocks.slice(offset,offset+150).map(item=>{
    const enclosure=item.match(/<enclosure\b[^>]*url=["']([^"']+)["'][^>]*>/i)
    const media=item.match(/<(?:media:content|content)\b[^>]*(?:url|href)=["']([^"']+)["'][^>]*>/i)
    const audioUrl=decode(enclosure?.[1]||media?.[1]||'')
