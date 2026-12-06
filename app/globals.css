@@ -159,3 +159,18 @@ nav.fixed a:hover { color: rgb(165 243 252); background: rgb(34 211 238 / 9%); t
 @media (prefers-reduced-motion: reduce) {
   .radio-wave-bar { animation: none; transform: scaleY(.35); }
 }
+
+/* User-selectable appearance modes. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: oklch(0.98 0.008 250); --foreground: oklch(0.18 0.025 265);
+  --card: oklch(1 0 0); --card-foreground: oklch(0.18 0.025 265);
+  --popover: oklch(1 0 0); --popover-foreground: oklch(0.18 0.025 265);
+  --secondary: oklch(0.93 0.015 250); --secondary-foreground: oklch(0.2 0.02 265);
+  --muted: oklch(0.93 0.015 250); --muted-foreground: oklch(0.42 0.025 265);
+  --accent: oklch(0.92 0.025 220); --accent-foreground: oklch(0.2 0.02 265);
+  --border: oklch(0.84 0.02 250); --input: oklch(0.92 0.015 250);
+}
+:root[data-theme="light"] body { background: #f5f7fb; background-image: none; }
+:root[data-theme="amoled"] { color-scheme: dark; --background: #000; --card: #080808; --popover: #080808; --secondary: #111; --muted: #111; --accent: #171717; --border: #252525; --input: #111; }
+:root[data-theme="amoled"] body { background: #000; background-image: none; }
