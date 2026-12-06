@@ -1,9 +1,9 @@
 export const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000
 
-export const SIGN_OFF_HOUR = 1
+export const SIGN_OFF_HOUR = 0
 export const SIGN_ON_HOUR = 4
 
-export type ProgramId = 'sunday-oldies' | 'english-love' | 'disco' | 'night-love' | 'love-mix' | 'tagalog-afternoon' | 'christmas' | 'off-air'
+export type ProgramId = 'sunday-oldies' | 'english-love' | 'disco' | 'night-love' | 'love-mix' | 'tagalog-afternoon' | 'opm-slow-rock' | 'christmas' | 'off-air'
 
 export type Language = 'english' | 'tagalog'
 
@@ -20,6 +20,7 @@ export interface Program {
   variants: Record<Language, string[]>
   tagalogOnly?: boolean
   christmasOnly?: boolean
+  slowRockOnly?: boolean
 }
 
 function artists(language: Language, entries: string[]): Artist[] {
@@ -383,6 +384,30 @@ const EASY_TAGALOG = artists('tagalog', [
   'Kyla', 'Jason Dhakal', 'Paolo Sandejas', 'mrld', 'Rob Deniel',
 ])
 
+
+const SLOW_ROCK = artists('english', [
+  'Air Supply|air supply|Air Supply slow rock ballad',
+  'Bread|bread|Bread soft rock love songs',
+  'Chicago|chicago|Chicago soft rock ballads',
+  'Foreigner|foreigner|Foreigner slow rock ballads',
+  'Journey|journey|Journey power ballads slow rock',
+  'REO Speedwagon|reo speedwagon|REO Speedwagon slow rock ballads',
+  'Richard Marx|richard marx|Richard Marx slow rock ballads',
+  'Bryan Adams|bryan adams|Bryan Adams soft rock love songs',
+  'Toto|toto|Toto soft rock ballads',
+  'Styx|styx|Styx slow rock ballads',
+  'Survivor|survivor|Survivor slow rock ballads',
+  'Roxette|roxette|Roxette slow rock ballads',
+  'Bad English|bad english|Bad English slow rock ballads',
+  'Firehouse|firehouse|Firehouse slow rock ballads',
+  'Mr. Big|mr big|Mr Big slow rock ballads',
+  'White Lion|white lion|White Lion slow rock ballads',
+  'Scorpions|scorpions|Scorpions rock ballads',
+  'Europe|europe|Europe slow rock ballads',
+  'Cutting Crew|cutting crew|Cutting Crew soft rock ballads',
+  'The Cars|the cars|The Cars soft rock love songs',
+]);
+
 const CHRISTMAS_ENGLISH = artists('english', [
   'Mariah Carey|mariah carey',
   'Michael Buble|michael buble',
@@ -495,23 +520,20 @@ export function nextSignOn(ms: number): number {
  * is intentionally not scheduled so the station stays relaxed.
  */
 export function programAt(ms: number, songCount = 0): Program {
-  const { hour, day, month } = manilaTime(ms)
+  const { hour, month } = manilaTime(ms)
+  // Daily music schedule: 4:00 AM through 11:59 PM Manila time.
+  // Midnight to 4:00 AM is the station's off-air window.
   if (hour >= SIGN_OFF_HOUR && hour < SIGN_ON_HOUR) return PROGRAMS['off-air']
   // September-November: one Tagalog Christmas song in every eight-song cycle.
   // December: one Tagalog Christmas song in every ten-song cycle.
-  // January 1 onward: normal rotation automatically resumes.
+  // January 1 onward: normal OPM / slow-rock rotation automatically resumes.
   const christmasSlot = month >= 8 && month <= 10
     ? songCount % 8 === 0
     : month === 11
       ? songCount % 10 === 0
       : false
   if (christmasSlot) return PROGRAMS.christmas
-  if (day === 0 && hour >= 4 && hour < 9) return PROGRAMS['sunday-oldies']
-  if (hour >= 15 && hour < 20) return PROGRAMS['tagalog-afternoon']
-  if (hour >= 20) return PROGRAMS['night-love']
-  if (hour >= 4 && hour < 11) return PROGRAMS['english-love']
-  if (hour >= 11 && hour < 18) return PROGRAMS['love-mix']
-  return PROGRAMS['night-love']
+  return PROGRAMS['opm-slow-rock']
 }
 
 /** Random language selection; no fixed English/Tagalog priority. */
