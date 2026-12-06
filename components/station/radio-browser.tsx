@@ -1,0 +1,59 @@
+'use client'
+
+import {useEffect,useMemo,useState} from 'react'
+import {Heart,Radio,Search,RefreshCw,MapPin,Play} from 'lucide-react'
+
+type Station={stationuuid:string;name:string;url:string;url_resolved?:string;homepage?:string;favicon?:string;country?:string;countrycode?:string;state?:string;tags?:string;language?:string;codec?:string;bitrate?:number;lastcheckok?:number;votes?:number}
+const API='https://de1.api.radio-browser.info/json'
+const cacheKey='ysfm-radio-favorites-v1'
+function readLikes():string[]{try{return JSON.parse(localStorage.getItem(cacheKey)||'[]')}catch{return []}}
+function frequency(s:Station){const text=[s.name,s.tags,s.state].filter(Boolean).join(' ');const match=text.match(/\b(\d{2,3}(?:\.\d{1,2})?)\s?(?:MHz|FM)\b/i);return match?match[1]+' FM':'Not listed'}
+function logo(s:Station){if(s.favicon)return s.favicon;if(s.homepage){try{return new URL('/favicon.ico',s.homepage).toString()}catch{}}return ''}
+
+export function RadioBrowser(){
+ const [query,setQuery]=useState('')
+ const [stations,setStations]=useState<Station[]>([])
+ const [likes,setLikes]=useState<string[]>([])
+ const [loading,setLoading]=useState(true)
+ const [error,setError]=useState('')
+ const [showFavorites,setShowFavorites]=useState(false)
+ const load=async(term='')=>{
+  setLoading(true);setError('')
+  try{
+   const params=new URLSearchParams({hidebroken:'true',limit:'60',order:'clicktrend',reverse:'true'})
+   if(term.trim())params.set('name',term.trim())
+   else {params.set('countrycode','PH');params.set('order','votes');params.set('reverse','true')}
+   const response=await fetch(API+'/stations/search?'+params.toString(),{headers:{'Accept':'application/json'},cache:'no-store'})
+   if(!response.ok)throw new Error('Radio Browser is temporarily unavailable.')
+   const data=await response.json() as Station[]
+   setStations(data.filter(s=>s.stationuuid&&s.name&&(s.url_resolved||s.url)))
+  }catch(e){setError(e instanceof Error?e.message:'Unable to load radio stations.');setStations([])}
+  finally{setLoading(false)}
+ }
+ useEffect(()=>{setLikes(readLikes());void load('')},[])
+ const visible=useMemo(()=>showFavorites?stations.filter(s=>likes.includes(s.stationuuid)):stations,[stations,likes,showFavorites])
+ const toggleLike=(id:string)=>{const next=likes.includes(id)?likes.filter(x=>x!==id):[...likes,id];setLikes(next);try{localStorage.setItem(cacheKey,JSON.stringify(next))}catch{}}
+ return <section className="mt-6 scroll-mt-6">
+  <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Radio Browser</h2><p className="text-sm text-muted-foreground">Live FM stations from around the world</p></div><button onClick={()=>setShowFavorites(v=>!v)} className={'rounded-xl border px-3 py-2 text-sm '+(showFavorites?'bg-primary text-primary-foreground':'')}><Heart className="mr-1 inline size-4"/> Favorites</button></div>
+  <form className="mb-4 flex gap-2" onSubmit={e=>{e.preventDefault();setShowFavorites(false);void load(query)}}>
+   <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search radio station, country, or FM name..." className="w-full rounded-xl border bg-background py-3 pl-10 pr-3"/></div>
+   <button type="submit" className="rounded-xl bg-primary px-4 font-semibold text-primary-foreground">Search</button>
+   <button type="button" aria-label="Refresh stations" onClick={()=>void load(query)} className="rounded-xl border p-3"><RefreshCw className={loading?'size-5 animate-spin':'size-5'}/></button>
+  </form>
+  {error&&<div className="mb-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">{error} <button className="ml-2 underline" onClick={()=>void load(query)}>Try again</button></div>}
+  {loading&&<p className="py-8 text-center text-sm text-muted-foreground">Finding live radio stations…</p>}
+  {!loading&&showFavorites&&visible.length===0&&<p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">Wala pang favorite station. Pindutin ang heart sa isang radio station para i-save.</p>}
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+   {visible.map(s=><article key={s.stationuuid} className="flex min-w-0 items-center gap-3 rounded-2xl border bg-card p-3 shadow-sm">
+    <button onClick={()=>window.location.assign('/radio/'+encodeURIComponent(s.stationuuid))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+     <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">{logo(s)?<img src={logo(s)} alt="" loading="lazy" className="size-full object-contain"/>:<Radio className="size-7 text-muted-foreground"/>}</div>
+     <div className="min-w-0"><h3 className="truncate font-semibold">{s.name}</h3><p className="mt-1 flex items-center gap-1 truncate text-xs text-muted-foreground"><MapPin className="size-3 shrink-0"/>{[s.state,s.country].filter(Boolean).join(', ')||'Location not listed'}</p><p className="mt-1 truncate text-xs text-muted-foreground">{frequency(s)} · {s.codec||'Stream'} {s.bitrate?'· '+s.bitrate+' kbps':''}</p></div>
+     <Play className="size-5 shrink-0 text-primary"/>
+    </button>
+    <button aria-label={likes.includes(s.stationuuid)?'Remove from favorites':'Add to favorites'} onClick={()=>toggleLike(s.stationuuid)} className="flex size-10 shrink-0 items-center justify-center rounded-full border"><Heart className={likes.includes(s.stationuuid)?'size-5 fill-rose-500 text-rose-500':'size-5'}/></button>
+   </article>)}
+  </div>
+  {!loading&&!error&&!showFavorites&&stations.length===0&&<p className="py-8 text-center text-sm text-muted-foreground">No radio stations found. Try another search.</p>}
+  <p className="mt-4 text-center text-[11px] text-muted-foreground">Station directory powered by Radio-Browser. Availability and stream quality depend on each broadcaster.</p>
+ </section>
+}
