@@ -34,11 +34,11 @@ export function RadioBrowser(){
  const visible=useMemo(()=>showFavorites?stations.filter(s=>likes.includes(s.stationuuid)):stations,[stations,likes,showFavorites])
  const toggleLike=(id:string)=>{const next=likes.includes(id)?likes.filter(x=>x!==id):[...likes,id];setLikes(next);try{localStorage.setItem(cacheKey,JSON.stringify(next))}catch{}}
  return <section className="mt-6 scroll-mt-6">
-  <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Radio Browser</h2><p className="text-sm text-muted-foreground">Live FM stations from around the world</p></div><button onClick={()=>setShowFavorites(v=>!v)} className={'rounded-xl border px-3 py-2 text-sm '+(showFavorites?'bg-primary text-primary-foreground':'')}><Heart className="mr-1 inline size-4"/> Favorites</button></div>
+
   <form className="mb-4 flex gap-2" onSubmit={e=>{e.preventDefault();setShowFavorites(false);void load(query)}}>
-   <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search radio station, country, or FM name..." className="w-full rounded-xl border bg-background py-3 pl-10 pr-3"/></div>
+   <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search YS FM 107.1 or radio station..." className="w-full rounded-xl border bg-background py-3 pl-10 pr-3"/></div>
    <button type="submit" className="rounded-xl bg-primary px-4 font-semibold text-primary-foreground">Search</button>
-   <button type="button" aria-label="Refresh stations" onClick={()=>void load(query)} className="rounded-xl border p-3"><RefreshCw className={loading?'size-5 animate-spin':'size-5'}/></button>
+   <button type="button" aria-label="Show favorites" onClick={()=>setShowFavorites(v=>!v)} className={'rounded-xl border p-3 '+(showFavorites?'bg-primary text-primary-foreground':'')}><Heart className="size-5"/></button><button type="button" aria-label="Refresh stations" onClick={()=>void load(query)} className="rounded-xl border p-3"><RefreshCw className={loading?'size-5 animate-spin':'size-5'}/></button>
   </form>
   {error&&<div className="mb-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">{error} <button className="ml-2 underline" onClick={()=>void load(query)}>Try again</button></div>}
   {loading&&<p className="py-8 text-center text-sm text-muted-foreground">Finding live radio stations…</p>}
@@ -54,6 +54,6 @@ export function RadioBrowser(){
    </article>)}
   </div>
   {!loading&&!error&&!showFavorites&&stations.length===0&&<p className="py-8 text-center text-sm text-muted-foreground">No radio stations found. Try another search.</p>}
-  <p className="mt-4 text-center text-[11px] text-muted-foreground">Station directory powered by Radio-Browser. Availability and stream quality depend on each broadcaster.</p>
+
  </section>
 }
