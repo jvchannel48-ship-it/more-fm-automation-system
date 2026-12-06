@@ -25,14 +25,30 @@ export function RadioBrowser(){
    const params=new URLSearchParams({hidebroken:'true',limit:'100',order:'clicktrend',reverse:'true'})
    if(term.trim())params.set('name',term.trim())
    else {params.set('countrycode','PH');params.set('order','votes');params.set('reverse','true')}
-   const response=await fetch(API+'/stations/search?'+params.toString(),{headers:{'Accept':'application/json'},cache:'no-store'})
-   if(!response.ok)throw new Error('Radio Browser is temporarily unavailable.')
-   const data=await response.json() as Station[]
-   setStations(data.filter(s=>s.stationuuid&&s.name&&(s.url_resolved||s.url)))
+   const servers=[API,'https://nl1.api.radio-browser.info/json','https://at1.api.radio-browser.info/json']
+   let data:Station[]|null=null
+   let lastError:unknown=null
+   for(const server of servers){
+    try{
+     const controller=new AbortController()
+     const timeout=window.setTimeout(()=>controller.abort(),9000)
+     const response=await fetch(server+'/stations/search?'+params.toString(),{headers:{'Accept':'application/json'},cache:'no-store',signal:controller.signal})
+     window.clearTimeout(timeout)
+     if(!response.ok)throw new Error('Radio directory returned '+response.status)
+     const result=await response.json() as Station[]
+     if(!Array.isArray(result))throw new Error('Invalid radio directory response')
+     data=result
+     break
+    }catch(err){lastError=err}
+   }
+   if(!data)throw lastError||new Error('Radio directory is temporarily unavailable.')
+   const valid=data.filter(s=>s.stationuuid&&s.name&&(s.url_resolved||s.url))
+   setStations(valid)
+   if(!valid.length)setError('Walang station na ibinalik ang radio directory. Subukang i-refresh mamaya.')
   }catch(e){setError(e instanceof Error?e.message:'Unable to load radio stations.');setStations([])}
   finally{setLoading(false)}
  }
- useEffect(()=>{setLikes(readLikes());try{const p=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');setFilters({hideDead:p.hideDeadStations!==false,safeMode:p.safeMode===true,language:p.languagePriority||'any',lucky:p.luckyStation!==false,shake:p.shakeToRandom===true,shakeAction:p.shakeAction||'next-favorite',lowDataThumbnails:p.lowDataThumbnails===true})}catch{};const refresh=()=>{try{const p=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');setFilters({hideDead:p.hideDeadStations!==false,safeMode:p.safeMode===true,language:p.languagePriority||'any',lucky:p.luckyStation!==false,shake:p.shakeToRandom===true})}catch{}};window.addEventListener('ysfm-settings-updated',refresh);return()=>window.removeEventListener('ysfm-settings-updated',refresh)},[])
+ useEffect(()=>{setLikes(readLikes());const readSettings=()=>{try{const p=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');setFilters({hideDead:p.hideDeadStations!==false,safeMode:p.safeMode===true,language:p.languagePriority||'any',lucky:p.luckyStation!==false,shake:p.shakeToRandom===true,shakeAction:p.shakeAction||'next-favorite',lowDataThumbnails:p.lowDataThumbnails===true})}catch{}};readSettings();void load();window.addEventListener('ysfm-settings-updated',readSettings);return()=>window.removeEventListener('ysfm-settings-updated',readSettings)},[])
  const visible=useMemo(()=>{let list=showFavorites?stations.filter(s=>likes.includes(s.stationuuid)):stations;if(filters.hideDead)list=list.filter(s=>s.lastcheckok!==0);if(filters.safeMode)list=list.filter(s=>!/(adult|explicit|erotic|sex|xxx|18\+)/i.test([s.name,s.tags].join(' ')));if(filters.language!=='any')list=list.filter(s=>{const lang=(s.language||'').toLowerCase();return filters.language==='bisaya'?(lang.includes('cebuano')||lang.includes('bisaya')):lang.includes(filters.language)});return list},[stations,likes,showFavorites,filters])
  const playRandom=()=>{if(!filters.lucky||!visible.length)return;const station=visible[Math.floor(Math.random()*visible.length)];window.dispatchEvent(new CustomEvent('ysfm-play-directory-station',{detail:{name:station.name,url:station.url_resolved||station.url,favicon:station.favicon,country:station.country}}))}
  useEffect(()=>{if(!filters.shake)return;let last=0;const motion=(event:DeviceMotionEvent)=>{const a=event.accelerationIncludingGravity;if(!a)return;const force=Math.abs(a.x||0)+Math.abs(a.y||0)+Math.abs(a.z||0);if(force<=32||Date.now()-last<=1800)return;last=Date.now();if(filters.shakeAction==='mute'){const muted=localStorage.getItem('ysfm-shake-muted')==='true';localStorage.setItem('ysfm-shake-muted',String(!muted));window.dispatchEvent(new Event('ysfm-shake-mute-updated'));return}if(filters.shakeAction==='snooze'){const until=Number(localStorage.getItem('ysfm-sleep-until')||0);localStorage.setItem('ysfm-sleep-until',String(Math.max(Date.now(),until)+600000));window.dispatchEvent(new Event('ysfm-sleep-updated'));return}const favorites=visible.filter(s=>likes.includes(s.stationuuid));if(favorites.length){const lastId=localStorage.getItem('ysfm-last-favorite-station');const index=favorites.findIndex(s=>s.stationuuid===lastId);const next=favorites[(index+1)%favorites.length];localStorage.setItem('ysfm-last-favorite-station',next.stationuuid);window.dispatchEvent(new CustomEvent('ysfm-play-directory-station',{detail:{name:next.name,url:next.url_resolved||next.url,favicon:next.favicon,country:next.country}}))}else playRandom()};window.addEventListener('devicemotion',motion);return()=>window.removeEventListener('devicemotion',motion)},[filters.lucky,filters.shake,filters.shakeAction,visible,likes])
