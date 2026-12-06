@@ -32,6 +32,9 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
       slots.current = Array.from({ length: 3 }, () => {
         const el = new Audio()
         el.preload = 'auto'
+        el.setAttribute('playsinline','')
+        el.style.display = 'none'
+        document.body.appendChild(el)
         el.autoplay = false
         el.muted = false
         el.volume = 1
@@ -163,7 +166,7 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
   }, [playing])
 
   useEffect(() => () => {
-    for (const s of slots.current) { s.el.pause(); s.el.removeAttribute('src'); s.el.load() }
+    for (const s of slots.current) { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); s.el.remove() }
     slots.current = []
     staticNoise.current?.source.stop()
     void staticNoise.current?.context.close()
