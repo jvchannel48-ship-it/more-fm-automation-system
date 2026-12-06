@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { pingLiveListener, removeLiveListener } from '@/lib/storage'
+import { pingLiveListener, removeLiveListener, getLiveListenerStats } from '@/lib/storage'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 function validSessionId(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+}
+
+export async function GET() {
+  try {
+    const stats = await getLiveListenerStats()
+    return NextResponse.json(stats, { headers: { 'Cache-Control': 'no-store' } })
+  } catch (error) {
+    console.error('[morefm] listener stats failed', error)
+    return NextResponse.json({ error: 'Live listener stats unavailable', total: null, byCountry: [] }, { status: 503 })
+  }
 }
 
 export async function POST(request: NextRequest) {
