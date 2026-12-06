@@ -1,0 +1,28 @@
+'use client'
+import {useEffect,useState} from 'react'
+import {Bot,CheckCircle2,MessageCircle,Save,ShieldAlert,Send} from 'lucide-react'
+type Config={adminUid:string;prefix:string;commands:string[];events:string[]}
+const defaults:Config={adminUid:'',prefix:'!',commands:['help','ping','about','time'],events:['message','test']}
+const commands=[['help','Help'],['ping','Ping'],['about','About'],['time','Time']]
+const events=[['message','Incoming message'],['mention','Bot mention'],['test','Test chat']]
+export default function CreateAIPage(){
+ const [config,setConfig]=useState<Config>(defaults);const [loaded,setLoaded]=useState(false);const [status,setStatus]=useState('');const [message,setMessage]=useState('!help');const [reply,setReply]=useState('');const [busy,setBusy]=useState(false);
+ useEffect(()=>{try{const saved=localStorage.getItem('ysfm-create-ai-config');if(saved)setConfig({...defaults,...JSON.parse(saved)})}catch{}setLoaded(true)},[]);
+ const toggle=(field:'commands'|'events',id:string)=>setConfig(c=>({...c,[field]:c[field].includes(id)?c[field].filter(x=>x!==id):[...c[field],id]}));
+ const submit=async()=>{setBusy(true);setStatus('');try{const r=await fetch('/api/create-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'validate',...config})});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Save failed');localStorage.setItem('ysfm-create-ai-config',JSON.stringify(config));setStatus('Settings saved successfully on this device. Facebook Messenger is not connected.')}catch(e){setStatus(e instanceof Error?e.message:'Save failed.')}finally{setBusy(false)}};
+ const test=async()=>{setBusy(true);setReply('');try{const r=await fetch('/api/create-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'test',prefix:config.prefix,message})});const d=await r.json();setReply(d.reply||d.error||'No response.')}catch{setReply('Test endpoint unavailable.')}finally{setBusy(false)}};
+ if(!loaded)return <main className="mx-auto max-w-2xl px-4 py-10">Loading Create AI…</main>;
+ return <main className="mx-auto min-h-screen max-w-2xl space-y-5 px-4 pb-44 pt-6">
+ <header className="flex items-center gap-3"><div className="rounded-2xl bg-primary/15 p-3 text-primary"><Bot className="size-7"/></div><div><h1 className="text-2xl font-bold">Create AI</h1><p className="text-sm text-muted-foreground">Configure and test your command bot</p></div></header>
+ <div className="flex gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm"><ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-400"/><p><b>Local test mode only.</b> This does not connect to personal Facebook Messenger. It will not accept appstate, fbstate, passwords, or session cookies. Never paste account credentials here.</p></div>
+ <section className="space-y-4 rounded-2xl border border-white/10 bg-card p-4"><h2 className="font-semibold">Bot configuration</h2>
+ <label className="block space-y-2 text-sm"><span className="text-muted-foreground">Admin UID (label only; not authentication)</span><input value={config.adminUid} onChange={e=>setConfig(c=>({...c,adminUid:e.target.value}))} placeholder="Enter admin UID" className="w-full rounded-xl border border-white/15 bg-background px-3 py-3"/></label>
+ <label className="block space-y-2 text-sm"><span className="text-muted-foreground">Bot prefix</span><input maxLength={1} value={config.prefix} onChange={e=>setConfig(c=>({...c,prefix:e.target.value.slice(0,1)}))} className="w-24 rounded-xl border border-white/15 bg-background px-3 py-3"/></label>
+ <div className="space-y-2"><h3 className="text-sm font-medium">Select commands</h3>{commands.map(([id,label])=><label key={id} className="flex items-center gap-3 rounded-xl bg-background/60 p-3 text-sm"><input type="checkbox" checked={config.commands.includes(id)} onChange={()=>toggle('commands',id)} className="size-4 accent-primary"/>{label}</label>)}</div>
+ <div className="space-y-2"><h3 className="text-sm font-medium">Select events</h3>{events.map(([id,label])=><label key={id} className="flex items-center gap-3 rounded-xl bg-background/60 p-3 text-sm"><input type="checkbox" checked={config.events.includes(id)} onChange={()=>toggle('events',id)} className="size-4 accent-primary"/>{label}</label>)}</div>
+ <button onClick={submit} disabled={busy||!config.prefix.trim()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50"><Save className="size-4"/>{busy?'Please wait…':'Submit settings'}</button>
+ {status&&<p role="status" className="flex items-start gap-2 text-sm text-emerald-400"><CheckCircle2 className="size-4 shrink-0"/>{status}</p>}</section>
+ <section className="space-y-3 rounded-2xl border border-white/10 bg-card p-4"><div className="flex items-center gap-2"><MessageCircle className="size-5 text-primary"/><h2 className="font-semibold">Test chat</h2></div><p className="text-sm text-muted-foreground">Try {config.prefix}help or {config.prefix}ping here on the website.</p>
+ <div className="flex gap-2"><input value={message} onChange={e=>setMessage(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')test()}} placeholder={config.prefix+'help'} className="min-w-0 flex-1 rounded-xl border border-white/15 bg-background px-3 py-3"/><button onClick={test} disabled={busy||!message.trim()} aria-label="Send test message" className="rounded-xl bg-primary px-4 text-primary-foreground"><Send className="size-5"/></button></div>
+ {reply&&<div className="rounded-xl bg-background p-3 text-sm"><b>Bot reply</b><p className="mt-1 whitespace-pre-wrap">{reply}</p></div>}</section></main>
+}
