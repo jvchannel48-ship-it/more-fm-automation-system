@@ -28,7 +28,7 @@ export default function RadioStatusPage() {
  const localMinute = Number(new Intl.DateTimeFormat('en-US',{minute:'numeric',timeZone:'Asia/Manila'}).format(new Date()))
  const minuteOfDay = manilaHour() * 60 + localMinute
  const slowRockBlock = minuteOfDay >= 15 * 60 && minuteOfDay <= 20 * 60
- const activityLabel = slowRockBlock ? 'Slow Rock rotation · 3:00 PM–8:00 PM' : 'Random Tagalog & English Love Songs'
+ const activityLabel = 'YS FM live audio'
  const liveLabel = <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-red-400"><span className="size-2 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,.9)] animate-pulse" />LIVE</span>
  return <main className="mx-auto max-w-3xl space-y-4 px-4 pb-44 pt-5">
   <header><p className="text-xs uppercase tracking-[.22em] text-cyan-200">Live system monitor</p><h1 className="text-2xl font-bold">YS FM Radio Status</h1></header>
