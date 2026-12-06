@@ -130,7 +130,12 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         // Apply only player volume and fade; avoid WebAudio routing that can silence playback.
         const studioVolume = clamp(readNumber('ysfm-tx-volume', 70) / 100)
         const listenerVolume = clamp(readNumber('ysfm-listener-volume', 70) / 100)
-        const maxVolumeCap = clamp(readNumber('ysfm-max-volume-cap', 100) / 100)\n        const sleepUntil = readNumber('ysfm-sleep-until', 0)\n        const sleepFade = localStorage.getItem('ysfm-bedtime-fade') === 'true' && sleepUntil > now && sleepUntil - now < 300000 ? clamp((sleepUntil - now) / 300000) : 1\n        const alarmStarted = readNumber('ysfm-alarm-started-at', 0)\n        const alarmRamp = localStorage.getItem('ysfm-morning-ramp') === 'true' && alarmStarted > 0 && now - alarmStarted < 60000 ? clamp((now - alarmStarted) / 60000) : 1\n        const outputGain = clamp(trackGain(track, now) * volume * studioVolume * listenerVolume * maxVolumeCap * sleepFade * alarmRamp)
+        const maxVolumeCap = clamp(readNumber('ysfm-max-volume-cap', 100) / 100)
+        const sleepUntil = readNumber('ysfm-sleep-until', 0)
+        const sleepFade = localStorage.getItem('ysfm-bedtime-fade') === 'true' && sleepUntil > now && sleepUntil - now < 300000 ? clamp((sleepUntil - now) / 300000) : 1
+        const alarmStarted = readNumber('ysfm-alarm-started-at', 0)
+        const alarmRamp = localStorage.getItem('ysfm-morning-ramp') === 'true' && alarmStarted > 0 && now - alarmStarted < 60000 ? clamp((now - alarmStarted) / 60000) : 1
+        const outputGain = clamp(trackGain(track, now) * volume * studioVolume * listenerVolume * maxVolumeCap * sleepFade * alarmRamp)
         el.volume = outputGain
         if (el.paused && !el.ended && now >= s.retryAt) {
           el.play().then(() => { s!.retries = 0 }).catch(() => {
