@@ -2,7 +2,7 @@
 
 import {useEffect,useMemo,useState} from 'react'
 import Link from 'next/link'
-import {Heart,Radio,Search,RefreshCw,MapPin,Play,Globe} from 'lucide-react'
+import {Heart,Radio,Search,RefreshCw,MapPin,Play,Globe,Shuffle} from 'lucide-react'
 
 type Station={stationuuid:string;name:string;url:string;url_resolved?:string;homepage?:string;favicon?:string;country?:string;countrycode?:string;state?:string;tags?:string;language?:string;codec?:string;bitrate?:number;lastcheckok?:number;votes?:number}
 const API='https://de1.api.radio-browser.info/json'
@@ -19,7 +19,7 @@ export function RadioBrowser(){
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
  const [showFavorites,setShowFavorites]=useState(false)
- const [filters,setFilters]=useState({hideDead:true,safeMode:false,language:'any'})
+ const [filters,setFilters]=useState({hideDead:true,safeMode:false,language:'any',lucky:true,shake:false})
  const load=async(term='')=>{
   setLoading(true);setError('')
   try{
@@ -33,8 +33,10 @@ export function RadioBrowser(){
   }catch(e){setError(e instanceof Error?e.message:'Unable to load radio stations.');setStations([])}
   finally{setLoading(false)}
  }
- useEffect(()=>{setLikes(readLikes());try{const p=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');setFilters({hideDead:p.hideDeadStations!==false,safeMode:p.safeMode===true,language:p.languagePriority||'any'})}catch{};const refresh=()=>{try{const p=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');setFilters({hideDead:p.hideDeadStations!==false,safeMode:p.safeMode===true,language:p.languagePriority||'any'})}catch{}};window.addEventListener('ysfm-settings-updated',refresh);return()=>window.removeEventListener('ysfm-settings-updated',refresh)},[])
+ useEffect(()=>{setLikes(readLikes());try{const p=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');setFilters({hideDead:p.hideDeadStations!==false,safeMode:p.safeMode===true,language:p.languagePriority||'any',lucky:p.luckyStation!==false,shake:p.shakeToRandom===true})}catch{};const refresh=()=>{try{const p=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');setFilters({hideDead:p.hideDeadStations!==false,safeMode:p.safeMode===true,language:p.languagePriority||'any'})}catch{}};window.addEventListener('ysfm-settings-updated',refresh);return()=>window.removeEventListener('ysfm-settings-updated',refresh)},[])
  const visible=useMemo(()=>{let list=showFavorites?stations.filter(s=>likes.includes(s.stationuuid)):stations;if(filters.hideDead)list=list.filter(s=>s.lastcheckok!==0);if(filters.safeMode)list=list.filter(s=>!/(adult|explicit|erotic|sex|xxx|18\+)/i.test([s.name,s.tags].join(' ')));if(filters.language!=='any')list=list.filter(s=>{const lang=(s.language||'').toLowerCase();return filters.language==='bisaya'?(lang.includes('cebuano')||lang.includes('bisaya')):lang.includes(filters.language)});return list},[stations,likes,showFavorites,filters])
+ const playRandom=()=>{if(!filters.lucky||!visible.length)return;const station=visible[Math.floor(Math.random()*visible.length)];window.dispatchEvent(new CustomEvent('ysfm-play-directory-station',{detail:{name:station.name,url:station.url_resolved||station.url,favicon:station.favicon,country:station.country}}))}
+ useEffect(()=>{if(!filters.lucky||!filters.shake)return;let last=0;const motion=(event:DeviceMotionEvent)=>{const a=event.accelerationIncludingGravity;if(!a)return;const force=Math.abs(a.x||0)+Math.abs(a.y||0)+Math.abs(a.z||0);if(force>32&&Date.now()-last>1800){last=Date.now();playRandom()}};window.addEventListener('devicemotion',motion);return()=>window.removeEventListener('devicemotion',motion)},[filters.lucky,filters.shake,visible])
  const toggleLike=(id:string)=>{const next=likes.includes(id)?likes.filter(x=>x!==id):[...likes,id];setLikes(next);try{localStorage.setItem(cacheKey,JSON.stringify(next))}catch{}}
  const mainMatches=!query.trim()||'ys fm 107.1'.includes(query.trim().toLowerCase())||query.trim().toLowerCase().includes('ys fm')
  const showMain=mainMatches&&(!showFavorites||likes.includes(MAIN_ID))
@@ -45,6 +47,7 @@ export function RadioBrowser(){
    <button type="button" aria-label="Show favorites" onClick={()=>setShowFavorites(v=>!v)} className={'rounded-xl border p-3 '+(showFavorites?'bg-primary text-primary-foreground':'')}><Heart className="size-5"/></button>
    <button type="button" aria-label="Refresh stations" onClick={()=>void load(query)} className="rounded-xl border p-3"><RefreshCw className={loading?'size-5 animate-spin':'size-5'}/></button>
   </form>
+  {filters.lucky&&<button type="button" disabled={loading||visible.length===0} onClick={playRandom} className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl border border-fuchsia-300/30 bg-fuchsia-300/10 px-4 py-3 text-sm font-bold text-fuchsia-100 disabled:opacity-40"><Shuffle className="size-4"/> I'm Feeling Lucky · Random Philippine Station</button>}
   {error&&<div className="mb-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">{error} <button className="ml-2 underline" onClick={()=>void load(query)}>Try again</button></div>}
   {loading&&<p className="py-8 text-center text-sm text-muted-foreground">Finding live radio stations…</p>}
   {!loading&&showFavorites&&visible.length===0&&!showMain&&<p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">No saved stations yet. Tap a heart to add a favorite.</p>}
