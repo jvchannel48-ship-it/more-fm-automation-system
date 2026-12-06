@@ -188,3 +188,7 @@ nav.fixed a:hover { color: rgb(165 243 252); background: rgb(34 211 238 / 9%); t
   }
   :root[data-theme="system"] body { background: #f5f7fb; background-image: none; }
 }
+
+.ysfm-radio-dock-retro { border-color: rgb(217 180 115 / 45%); background-image: linear-gradient(110deg, #24160d, #51351d 45%, #24160d); color: #f5dfb6; box-shadow: 0 -8px 28px rgb(120 75 24 / 22%); }
+.ysfm-radio-dock-retro img, .ysfm-radio-dock-retro > div > div:first-child { border: 1px solid rgb(235 197 128 / 55%); border-radius: 999px; background: radial-gradient(circle at 35% 30%, #f3d69a, #95642f 65%, #432710); padding: 5px; }
+.ysfm-radio-dock-retro p { color: #f7e6c7; }
