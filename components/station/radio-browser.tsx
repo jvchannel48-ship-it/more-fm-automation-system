@@ -1,7 +1,8 @@
 'use client'
 
 import {useEffect,useMemo,useState} from 'react'
-import {Heart,Radio,Search,RefreshCw,MapPin,Play} from 'lucide-react'
+import Link from 'next/link'
+import {Heart,Radio,Search,RefreshCw,MapPin,Play,Globe} from 'lucide-react'
 
 type Station={stationuuid:string;name:string;url:string;url_resolved?:string;homepage?:string;favicon?:string;country?:string;countrycode?:string;state?:string;tags?:string;language?:string;codec?:string;bitrate?:number;lastcheckok?:number;votes?:number}
 const API='https://de1.api.radio-browser.info/json'
@@ -37,7 +38,7 @@ export function RadioBrowser(){
  const mainMatches=!query.trim()||'ys fm 107.1'.includes(query.trim().toLowerCase())||query.trim().toLowerCase().includes('ys fm')
  const showMain=mainMatches&&(!showFavorites||likes.includes(MAIN_ID))
  return <section className="mt-6 scroll-mt-6">
-  <form className="mb-4 flex gap-2" onSubmit={e=>{e.preventDefault();setShowFavorites(false);void load(query)}}>
+  <div className="mb-3 flex justify-end"><Link href="/radio-map" className="inline-flex items-center gap-2 rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-xs font-semibold text-emerald-100"><Globe className="size-4"/> Radio Globe</Link></div><form className="mb-4 flex gap-2" onSubmit={e=>{e.preventDefault();setShowFavorites(false);void load(query)}}>
    <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search YS FM 107.1 or radio stations..." className="w-full rounded-xl border bg-background py-3 pl-10 pr-3"/></div>
    <button type="submit" className="rounded-xl bg-primary px-4 font-semibold text-primary-foreground">Search</button>
    <button type="button" aria-label="Show favorites" onClick={()=>setShowFavorites(v=>!v)} className={'rounded-xl border p-3 '+(showFavorites?'bg-primary text-primary-foreground':'')}><Heart className="size-5"/></button>
