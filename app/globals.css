@@ -133,6 +133,12 @@ nav.fixed {
 nav.fixed a { border-radius: .9rem; transition: transform 180ms ease, color 180ms ease, background 180ms ease; }
 nav.fixed a:hover { color: rgb(165 243 252); background: rgb(34 211 238 / 9%); transform: translateY(-2px); }
 .glass-panel { background: linear-gradient(145deg, rgb(255 255 255 / 10%), rgb(255 255 255 / 3%)); border: 1px solid rgb(255 255 255 / 12%); box-shadow: 0 18px 45px rgb(0 0 0 / 24%), inset 0 1px 0 rgb(255 255 255 / 10%); backdrop-filter: blur(18px) saturate(1.35); }
+.ys-tv-player:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
 
 
 @keyframes ysfm-radio-wave {

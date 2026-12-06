@@ -1,183 +1,145 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Tv, Play, Pause, Volume2, VolumeX, Maximize, LoaderCircle } from 'lucide-react'
+import { Maximize, Minimize, Play, Radio, Tv } from 'lucide-react'
 
-type Channel = { id: string; name: string; group: string; logo: string; url: string; youtubeHandle?: string }
-const playlistCache = new Map<string, Channel[]>()
-declare global {
-  interface Window { Hls?: any }
+type Channel = {
+  id: string
+  name: string
+  group: string
+  logo: string
 }
 
-const officialLiveChannels: Channel[] = [
-  { id: 'kapamilya-online-live', name: 'Kapamilya Online Live', group: 'ABS-CBN Entertainment · YouTube Live', logo: '', url: '', youtubeHandle: 'abscbnentertainment' },
-  { id: 'abscbn-news-live', name: 'ABS-CBN News Live', group: 'ABS-CBN News · YouTube Live', logo: '', url: '', youtubeHandle: 'abscbnnews' },
-  { id: 'gma-news-live', name: 'GMA Network Live', group: 'GMA Network · YouTube Live', logo: '', url: '', youtubeHandle: 'gmanetwork' },
-  { id: 'gma-integrated-news-live', name: 'GMA Integrated News', group: 'GMA News · YouTube Live', logo: '', url: '', youtubeHandle: 'gmanews' },
-  { id: 'tv5-kapatid-live', name: 'TV5 Kapatid Livestream', group: 'TV5 Philippines · YouTube Live', logo: '', url: '', youtubeHandle: 'TV5Philippines' },
-  { id: 'ptv-live', name: 'PTV Philippines Live', group: "People's Television Network · YouTube Live", logo: '', url: '', youtubeHandle: 'ptvph' },
-]
+const incRadio: Channel = {
+  id: 'inc-radio-1080p',
+  name: 'INC Radio (1080p)',
+  group: 'INCRadio DZEM954 · Official live stream',
+  logo: '',
+}
 
-const categories = [
-  { id: 'philippines', label: '🇵🇭 Philippines' },
-  { id: 'music', label: 'Music' },
-  { id: 'news', label: 'News' },
-  { id: 'entertainment', label: 'Entertainment' },
-  { id: 'movies', label: 'Movies' },
-  { id: 'kids', label: 'Kids' },
-  { id: 'public', label: 'Public TV' },
-  { id: 'sports', label: 'Sports' },
-  { id: 'documentary', label: 'Documentary' },
-  { id: 'education', label: 'Education' },
-  { id: 'religious', label: 'Religious' },
-  { id: 'general', label: 'General' },
-  { id: 'series', label: 'Series' },
-  { id: 'asia', label: 'Asia' },
-  { id: 'asean', label: 'ASEAN' },
-]
+const incRadioEmbedUrl = 'https://www.youtube-nocookie.com/embed/live_stream?channel=UCbRO2CbeVVaad5PQRfh0e6A&autoplay=1&playsinline=1&vq=hd1080&rel=0'
 
 export function IPTVChannels() {
-  const [category, setCategory] = useState('philippines')
-  const [channels, setChannels] = useState<Channel[]>([])
-  const [current, setCurrent] = useState<Channel | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [retry, setRetry] = useState(0)
-  const videoRef = useRef<HTMLVideoElement>(null)
+  const [current] = useState<Channel>(incRadio)
+  const [isFullscreen, setIsFullscreen] = useState(false)
   const playerRef = useRef<HTMLDivElement>(null)
-  const [playing, setPlaying] = useState(false)
-  const [muted, setMuted] = useState(false)
-  const [youtubeEmbedUrl, setYoutubeEmbedUrl] = useState('')
 
   useEffect(() => {
-    let active = true
-    const cached = playlistCache.get(category)
-    if (cached) setChannels(cached)
-    else setChannels([])
-    setLoading(!cached)
-    setError('')
-    const controller = new AbortController()
-    fetch('/api/watch-now/iptv?category=' + category, { cache: 'no-store', signal: controller.signal })
-      .then(async response => {
-        const data = await response.json()
-        if (!response.ok) throw new Error(data.error || 'Playlist unavailable')
-        if (active) {
-          const next = data.channels || []
-          playlistCache.set(category, next)
-          setChannels(next)
-        }
-      })
-      .catch(reason => { if (active && !cached && reason?.name !== 'AbortError') setError(reason instanceof Error ? reason.message : 'Playlist unavailable') })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false; controller.abort() }
-  }, [category, retry])
-
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video || !current) return
-    if (current.youtubeHandle) { video.pause(); video.removeAttribute('src'); video.load(); return }
-    let hls: any
-    let cancelled = false
-    const src = current.url
-    setPlaying(false)
-    video.controls = false
-    video.muted = false
-    if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = src
-    } else {
-      const attach = () => {
-        if (cancelled || !videoRef.current) return
-        if (window.Hls?.isSupported()) {
-          hls = new window.Hls({ enableWorker: true, lowLatencyMode: true })
-          hls.loadSource(src)
-          hls.attachMedia(video)
-        } else {
-          video.src = src
-        }
-      }
-      if (window.Hls) attach()
-      else {
-        let script = document.querySelector<HTMLScriptElement>('script[data-ysfm-hls]')
-        if (!script) {
-          script = document.createElement('script')
-          script.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.6.15/dist/hls.min.js'
-          script.dataset.ysfmHls = 'true'
-          document.head.appendChild(script)
-        }
-        script.addEventListener('load', attach, { once: true })
-        script.addEventListener('error', () => setError('Hindi ma-load ang HLS video engine.'), { once: true })
-      }
+    const handleFullscreenChange = () => {
+      const fullscreen = document.fullscreenElement === playerRef.current
+      setIsFullscreen(fullscreen)
+      if (!fullscreen) screen.orientation?.unlock?.()
     }
-    return () => { cancelled = true; hls?.destroy(); video.pause(); video.removeAttribute('src'); video.load() }
-  }, [current])
 
-  useEffect(() => {
-    if (!current?.youtubeHandle) { setYoutubeEmbedUrl(''); return }
-    let active = true
-    setYoutubeEmbedUrl('')
-    fetch('/api/watch-now/youtube-channel?handle=' + encodeURIComponent(current.youtubeHandle))
-      .then(async response => {
-        const data = await response.json()
-        if (!response.ok) throw new Error(data.error || 'Hindi mahanap ang official YouTube channel.')
-        if (active) setYoutubeEmbedUrl('https://www.youtube-nocookie.com/embed/live_stream?channel=' + encodeURIComponent(data.channelId) + '&autoplay=1&playsinline=1')
-      })
-      .catch(() => { if (active) setError('Hindi available ang live stream ngayon. Subukan ulit mamaya.') })
-    return () => { active = false }
-  }, [current])
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
+  }, [])
 
-  function togglePlayback() {
-    const video = videoRef.current
-    if (!video) return
-    if (video.paused) void video.play().catch(() => setError('Hindi ma-play ang stream na ito.'))
-    else video.pause()
+  async function enterLandscapeFullscreen() {
+    const player = playerRef.current
+    if (!player) return
+
+    try {
+      if (document.fullscreenElement !== player) await player.requestFullscreen()
+      await screen.orientation?.lock?.('landscape')
+    } catch {
+      // Fullscreen and orientation locking are optional browser capabilities.
+    }
   }
 
-  function toggleMute() {
-    const video = videoRef.current
-    if (!video) return
-    video.muted = !video.muted
-    setMuted(video.muted)
+  async function toggleFullscreen() {
+    if (document.fullscreenElement === playerRef.current) {
+      await document.exitFullscreen().catch(() => undefined)
+      screen.orientation?.unlock?.()
+      return
+    }
+    await enterLandscapeFullscreen()
   }
 
-  function openFullscreen() {
-    const node = playerRef.current
-    if (node?.requestFullscreen) void node.requestFullscreen()
-  }
-
-  const visible = category === 'philippines' ? [...officialLiveChannels, ...channels] : channels
-
-  return <section className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-2xl shadow-black/20">
-    <div className="border-b border-white/10 bg-white/[0.03] p-4 sm:p-5">
-      <div className="flex items-center gap-3">
-        <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-700 text-white shadow-lg shadow-emerald-950/40"><Tv className="size-5" /></div>
-        <div className="min-w-0"><h2 className="text-lg font-black tracking-tight text-white">TV CHANNELS</h2><p className="text-xs text-zinc-400">Live TV channels</p></div>
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1.5 text-[10px] font-bold text-emerald-300"><span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> LIVE</span>
+  return (
+    <section className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-2xl shadow-black/20">
+      <div className="border-b border-white/10 bg-white/[0.03] p-4 sm:p-5">
+        <div className="flex items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-700 text-white shadow-lg shadow-emerald-950/40">
+            <Tv className="size-5" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-lg font-black tracking-tight text-white">YS TV</h2>
+            <p className="text-xs text-zinc-400">Live TV channels</p>
+          </div>
+          <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1.5 text-[10px] font-bold text-emerald-300">
+            <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" /> LIVE
+          </span>
+        </div>
       </div>
 
-      <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
-        {categories.map(item => <button key={item.id} onClick={() => setCategory(item.id)} className={`shrink-0 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${category === item.id ? 'border-emerald-400/50 bg-emerald-500 text-white shadow-md shadow-emerald-950/40' : 'border-white/10 bg-black/20 text-zinc-400 hover:border-white/25 hover:text-white'}`}>{item.label}</button>)}
+      <div className="border-b border-white/10 bg-black/30 p-3 sm:p-4">
+        <div className="mb-2 flex items-center gap-2">
+          <span className="size-2 animate-pulse rounded-full bg-red-500" />
+          <span className="text-[10px] font-bold uppercase tracking-widest text-red-300">Now playing</span>
+          <span className="ml-auto truncate text-xs font-semibold text-zinc-300">{current.name}</span>
+        </div>
+
+        <div ref={playerRef} className="ys-tv-player relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black shadow-xl">
+          <iframe
+            title={current.name}
+            src={incRadioEmbedUrl}
+            className="absolute inset-0 h-full w-full border-0"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/85 via-black/35 to-transparent px-3 pb-8 pt-3 sm:px-4 sm:pt-4">
+            <span className="rounded-md border border-white/25 bg-black/65 px-2 py-1 text-[10px] font-black tracking-[0.16em] text-white shadow-lg">HD 1080p</span>
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-red-300/40 bg-red-600/80 px-2 py-1 text-[10px] font-black tracking-[0.16em] text-white shadow-lg">
+              <span className="size-1.5 animate-pulse rounded-full bg-white" /> LIVE
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            className="absolute bottom-3 right-3 flex size-10 items-center justify-center rounded-xl border border-white/20 bg-black/65 text-white shadow-lg backdrop-blur transition hover:bg-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+            aria-label={isFullscreen ? 'Exit landscape fullscreen' : 'Open landscape fullscreen'}
+            title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen landscape'}
+          >
+            {isFullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+          </button>
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-[11px] text-zinc-500">{current.group} · 16:9 live video</p>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-red-500/10 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-red-300">
+            <Radio className="size-3" /> Live
+          </span>
+        </div>
       </div>
-    </div>
-    {current && <div className="border-b border-white/10 bg-black/30 p-3 sm:p-4">
-      <div className="mb-2 flex items-center gap-2"><span className="size-2 animate-pulse rounded-full bg-red-500" /><span className="text-[10px] font-bold uppercase tracking-widest text-red-300">Now playing</span><span className="ml-auto truncate text-xs font-semibold text-zinc-300">{current.name}</span></div>
-      <div ref={playerRef} className="overflow-hidden rounded-2xl border border-white/10 bg-black shadow-xl"><div className="relative aspect-video w-full">{current.youtubeHandle ? (youtubeEmbedUrl ? <iframe title={current.name} src={youtubeEmbedUrl} className="h-full w-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> : <div className="flex h-full w-full items-center justify-center text-xs text-zinc-400">Kinukuha ang official live stream…</div>) : <video ref={videoRef} className="h-full w-full object-contain" playsInline autoPlay onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onVolumeChange={event => setMuted(event.currentTarget.muted)} />}{!current.youtubeHandle && <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/90 to-transparent px-3 pb-3 pt-8"><button onClick={togglePlayback} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label={playing ? "Pause" : "Play"}>{playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}</button><span className="flex-1 text-[10px] font-semibold text-white/80">LIVE</span><button onClick={toggleMute} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label={muted ? "Unmute" : "Mute"}>{muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</button><button onClick={openFullscreen} className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur" aria-label="Fullscreen"><Maximize className="size-4" /></button></div>}</div></div>
-      <p className="mt-2 text-[11px] text-zinc-500">{current.group} · Live stream</p>
-    </div>}
-    <div className="p-3 sm:p-4">
-      <div className="mb-3"><h3 className="text-sm font-bold text-white">Available channels</h3><p className="text-[11px] text-zinc-500">{loading ? (channels.length ? `${visible.length} channels · updating…` : 'Loading channels…') : `${visible.length} channels`}</p></div>
-      {loading && <div className="mb-3 flex justify-end"><LoaderCircle className="size-4 animate-spin text-emerald-400" /></div>}
-      {error && <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-amber-400/20 bg-amber-400/10 p-3 text-sm text-amber-200"><span>{error}</span><button onClick={() => setRetry(value => value + 1)} className="shrink-0 rounded-lg bg-amber-300/15 px-3 py-1.5 text-xs font-bold">Retry</button></div>}
-      <div className="max-h-[440px] space-y-1.5 overflow-y-auto pr-1">
-        {loading && channels.length === 0 && <div className="rounded-xl bg-white/[0.03] p-4 text-center text-xs text-zinc-500">Fetching playlist…</div>}
-        {visible.slice(0, 120).map((channel, index) => <button key={channel.id} onClick={() => setCurrent(channel)} className={`group flex w-full min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all ${current?.id === channel.id ? 'border-emerald-400/40 bg-emerald-500/10 shadow-inner shadow-emerald-950/30' : 'border-transparent bg-white/[0.025] hover:border-white/10 hover:bg-white/[0.06]'}`}>
-          <span className="w-5 shrink-0 text-center text-[10px] tabular-nums text-zinc-600">{String(index + 1).padStart(2,'0')}</span>
-          {channel.logo ? <img src={channel.logo} alt="" className="size-10 shrink-0 rounded-lg border border-white/10 bg-black object-contain p-0.5" loading="lazy" /> : <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black"><Tv className="size-4 text-zinc-500" /></span>}
-          <span className="min-w-0 flex-1"><span className={`block truncate text-xs font-bold ${current?.id === channel.id ? 'text-emerald-300' : 'text-zinc-200'}`}>{channel.name}</span><span className="mt-0.5 block truncate text-[10px] text-zinc-500">{channel.group || 'Live channel'}</span></span>
-          {current?.id === channel.id ? <span className="shrink-0 rounded-full bg-emerald-400/15 px-2 py-1 text-[9px] font-bold text-emerald-300">PLAYING</span> : <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400 transition group-hover:bg-emerald-500 group-hover:text-white"><Play className="size-3.5 fill-current" /></span>}
-        </button>)}
+
+      <div className="p-3 sm:p-4">
+        <div className="mb-3">
+          <h3 className="text-sm font-bold text-white">Available channel</h3>
+          <p className="text-[11px] text-zinc-500">Official INC Radio live video</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void enterLandscapeFullscreen()}
+          className="group flex w-full min-w-0 items-center gap-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-3 py-3 text-left shadow-inner shadow-emerald-950/30 transition-all hover:border-emerald-300/70 hover:bg-emerald-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+          aria-label="Open INC Radio in landscape fullscreen"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black">
+            <Tv className="size-4 text-emerald-300" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-xs font-bold text-emerald-300">{current.name}</span>
+            <span className="mt-0.5 block truncate text-[10px] text-zinc-500">{current.group}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-400/15 px-2 py-1 text-[9px] font-bold text-emerald-300">
+            <Play className="size-3 fill-current" /> PLAY
+          </span>
+        </button>
+        <p className="mt-3 border-t border-white/5 pt-3 text-[10px] leading-relaxed text-zinc-600">Official INC Radio channel · 1080p HD target · 16:9 live player. Fullscreen opens landscape mode when the device browser supports orientation lock.</p>
       </div>
-      {!loading && !error && visible.length === 0 && <div className="rounded-2xl border border-dashed border-white/10 px-4 py-9 text-center"><Tv className="mx-auto mb-2 size-7 text-zinc-600" /><p className="text-sm font-semibold text-zinc-300">Walang available na channel sa category na ito</p><p className="mt-1 text-xs text-zinc-500">Pumili ng ibang category.</p></div>}
-      <p className="mt-3 border-t border-white/5 pt-3 text-[10px] leading-relaxed text-zinc-600">Public playlist sources: iptv-org and community IPTV lists. HTTPS streams only; DRM-protected streams are excluded. Channel availability and rights vary by broadcaster, region, and source uptime.</p>
-    </div>
-  </section>
+    </section>
+  )
 }

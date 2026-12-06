@@ -11,8 +11,8 @@ export default function WatchNowPage() {
           <Tv className="size-6" />
         </div>
         <div>
-          <h1 className="text-2xl font-black">Watch Now</h1>
-          <p className="text-xs text-zinc-400">Watch Free • Live TV</p>
+          <h1 className="text-2xl font-black">YS TV</h1>
+          <p className="text-xs text-zinc-400">INC Radio (1080p) · Live TV</p>
         </div>
       </div>
       <IPTVChannels />
