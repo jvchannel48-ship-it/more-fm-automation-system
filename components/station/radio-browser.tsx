@@ -10,6 +10,7 @@ const cacheKey='ysfm-radio-favorites-v1'
 function readLikes():string[]{try{return JSON.parse(localStorage.getItem(cacheKey)||'[]')}catch{return []}}
 function frequency(s:Station){const text=[s.name,s.tags,s.state].filter(Boolean).join(' ');const match=text.match(/\b(\d{2,3}(?:\.\d{1,2})?)\s?(?:MHz|FM)\b/i);return match?match[1]+' FM':'Not listed'}
 function logo(s:Station){if(s.favicon)return s.favicon;if(s.homepage){try{return new URL('/favicon.ico',s.homepage).toString()}catch{}}return ''}
+function StationLogo({station}:{station:Station}){const [failed,setFailed]=useState(false);const src=logo(station);return <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">{src&&!failed?<img src={src} alt={station.name+' logo'} loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)} className="size-full object-contain"/>:<Radio className="size-7 text-muted-foreground"/>}</div>}
 
 export function RadioBrowser(){
  const [query,setQuery]=useState('')
@@ -61,13 +62,14 @@ export function RadioBrowser(){
    <button type="button" aria-label="Refresh stations" onClick={()=>void load(query)} className="rounded-xl border p-3"><RefreshCw className={loading?'size-5 animate-spin':'size-5'}/></button>
   </form>
   {filters.lucky&&<button type="button" disabled={loading||visible.length===0} onClick={playRandom} className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl border border-fuchsia-300/30 bg-fuchsia-300/10 px-4 py-3 text-sm font-bold text-fuchsia-100 disabled:opacity-40"><Shuffle className="size-4"/> I'm Feeling Lucky · Random Philippine Station</button>}
+  <article className="mb-4 flex min-w-0 items-center gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-3 shadow-sm"><button type="button" onClick={()=>window.dispatchEvent(new Event('ysfm-play-main-station'))} className="flex min-w-0 flex-1 items-center gap-3 text-left"><div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-background"><img src="/ys-fm-logo.svg" alt="YS FM 107.1 logo" className="size-full object-contain"/></div><div className="min-w-0"><h3 className="truncate font-bold">YS FM <span className="text-primary">107.1</span></h3><p className="mt-1 text-xs text-muted-foreground">Your Home of Romantic Music</p><p className="mt-1 text-xs font-semibold text-primary">Official Station · Play live</p></div><Play className="size-5 shrink-0 text-primary"/></button><span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">YS FM</span></article>
   {error&&<div className="mb-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">{error} <button className="ml-2 underline" onClick={()=>void load(query)}>Try again</button></div>}
   {loading&&<p className="py-8 text-center text-sm text-muted-foreground">Finding live radio stations…</p>}
   {!loading&&showFavorites&&visible.length===0&&<p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">No saved stations yet. Tap a heart to add a favorite.</p>}
   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
    {visible.map(s=><article key={s.stationuuid} className="flex min-w-0 items-center gap-3 rounded-2xl border bg-card p-3 shadow-sm">
     <button onClick={()=>window.location.assign('/radio/'+encodeURIComponent(s.stationuuid))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-     <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">{logo(s)&&!filters.lowDataThumbnails?<img src={logo(s)} alt="" loading="lazy" className="size-full object-contain"/>:<Radio className="size-7 text-muted-foreground"/>}</div>
+     {filters.lowDataThumbnails?<div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted"><Radio className="size-7 text-muted-foreground"/></div>:<StationLogo station={s}/>}
      <div className="min-w-0"><h3 className="truncate font-semibold">{s.name}</h3><p className="mt-1 flex items-center gap-1 truncate text-xs text-muted-foreground"><MapPin className="size-3 shrink-0"/>{[s.state,s.country].filter(Boolean).join(', ')||'Location not listed'}</p><p className="mt-1 truncate text-xs text-muted-foreground">{frequency(s)} · {s.codec||'Stream'} {s.bitrate?'· '+s.bitrate+' kbps':''}</p></div>
      <Play className="size-5 shrink-0 text-primary"/>
     </button>
