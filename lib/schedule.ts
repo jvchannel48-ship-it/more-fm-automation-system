@@ -408,6 +408,19 @@ const SLOW_ROCK = artists('english', [
   'The Cars|the cars|The Cars soft rock love songs',
 ]);
 
+const SLOW_ROCK_TAGALOG = artists('tagalog', [
+  'Silent Sanctuary|silent sanctuary|Silent Sanctuary OPM slow rock ballad',
+  'Hale|hale|Hale OPM slow rock ballad',
+  'Rivermaya|rivermaya|Rivermaya OPM rock ballad',
+  'Eraserheads|eraserheads|Eraserheads OPM ballad',
+  'December Avenue|december avenue|December Avenue OPM slow rock',
+  'The Dawn|the dawn|The Dawn OPM rock ballad',
+  'Side A|side a|Side A OPM love song',
+  'South Border|south border|South Border OPM ballad',
+  'Freestyle|freestyle|Freestyle OPM love song',
+  'Neocolours|neocolours|Neocolours OPM ballad',
+])
+
 const CHRISTMAS_ENGLISH = artists('english', [
   'Mariah Carey|mariah carey',
   'Michael Buble|michael buble',
@@ -483,6 +496,15 @@ export const PROGRAMS: Record<ProgramId, Program> = {
     variants: { english: [], tagalog: OPM_VARIANTS },
     tagalogOnly: true,
   },
+  'opm-slow-rock': {
+    id: 'opm-slow-rock',
+    pools: { english: SLOW_ROCK, tagalog: SLOW_ROCK_TAGALOG },
+    variants: {
+      english: ['slow rock ballad', 'official audio', 'love song'],
+      tagalog: ['OPM slow rock', 'official audio', 'OPM love song'],
+    },
+    slowRockOnly: true,
+  },
   'off-air': {
     id: 'off-air',
     pools: { english: [], tagalog: [] },
@@ -521,19 +543,23 @@ export function nextSignOn(ms: number): number {
  */
 export function programAt(ms: number, songCount = 0): Program {
   const { hour, month } = manilaTime(ms)
-  // Daily music schedule: 4:00 AM through 11:59 PM Manila time.
-  // Midnight to 4:00 AM is the station's off-air window.
+  const minute = new Date(ms + MANILA_OFFSET_MS).getUTCMinutes()
+  const minuteOfDay = hour * 60 + minute
+  // Off-air window: midnight to 4:00 AM, Manila time.
   if (hour >= SIGN_OFF_HOUR && hour < SIGN_ON_HOUR) return PROGRAMS['off-air']
-  // September-November: one Tagalog Christmas song in every eight-song cycle.
-  // December: one Tagalog Christmas song in every ten-song cycle.
-  // January 1 onward: normal OPM / slow-rock rotation automatically resumes.
+
+  // Dedicated slow-rock block: 3:00 PM through 8:00 PM inclusive.
+  // At 8:01 PM the station returns to mixed Tagalog/English love songs.
+  if (minuteOfDay >= 15 * 60 && minuteOfDay <= 20 * 60) return PROGRAMS['opm-slow-rock']
+
+  // Seasonal Christmas songs remain in the regular love-song rotation only.
   const christmasSlot = month >= 8 && month <= 10
     ? songCount % 8 === 0
     : month === 11
       ? songCount % 10 === 0
       : false
   if (christmasSlot) return PROGRAMS.christmas
-  return PROGRAMS['opm-slow-rock']
+  return PROGRAMS['love-mix']
 }
 
 /** Random language selection; no fixed English/Tagalog priority. */
