@@ -30,7 +30,7 @@ export async function GET() {
         }
       }
     }
-    return NextResponse.json(data, { headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json({ ...data, staticSoundEnabled: settings.staticSoundEnabled ?? false, staticSoundWatts: settings.staticSoundWatts ?? 100000 }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     console.error('[morefm] now playing failed', error)
     return NextResponse.json({ error: 'Station unavailable' }, { status: 500 })

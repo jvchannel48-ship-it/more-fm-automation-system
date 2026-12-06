@@ -3,7 +3,7 @@ export const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000
 export const SIGN_OFF_HOUR = 1
 export const SIGN_ON_HOUR = 4
 
-export type ProgramId = 'sunday-oldies' | 'english-love' | 'disco' | 'night-love' | 'love-mix' | 'christmas' | 'off-air'
+export type ProgramId = 'sunday-oldies' | 'english-love' | 'disco' | 'night-love' | 'love-mix' | 'tagalog-afternoon' | 'christmas' | 'off-air'
 
 export type Language = 'english' | 'tagalog'
 
@@ -376,7 +376,8 @@ const EASY_TAGALOG = artists('tagalog', [
   'Julie Anne San Jose', 'Kristel Fulgar', 'Marion Aunor', 'KZ Tandingan',
   'Moira Dela Torre|moira', 'Ben&Ben|ben and ben', 'December Avenue|december avenue',
   'The Juans|the juans', 'Silent Sanctuary|silent sanctuary', 'Hale',
-  'Sponge Cola|sponge cola', 'Autotelic', 'Ebe Dancel|ebe dancel',
+  'Sponge Cola|sponge cola', 'Parokya ni Edgar|parokya', 'Eraserheads|eraserheads',
+  'Rivermaya|rivermaya', 'Autotelic', 'Ebe Dancel|ebe dancel',
   'Bullet Dumas|bullet dumas', 'Syd Hartha|syd hartha', 'Zack Tabudlo',
   'Adie', 'Arthur Nery', 'Maki', 'TJ Monterde', 'Mark Carpio|mark carpio', 'Denise Julia',
   'Kyla', 'Jason Dhakal', 'Paolo Sandejas', 'mrld', 'Rob Deniel',
@@ -442,7 +443,7 @@ export const PROGRAMS: Record<ProgramId, Program> = {
     pools: { english: EASY_ENGLISH, tagalog: EASY_TAGALOG },
     variants: { english: LOVE_VARIANTS, tagalog: OPM_VARIANTS },
   },
-  christmas: {
+  'christmas': {
     id: 'christmas',
     pools: { english: [], tagalog: CHRISTMAS_TAGALOG },
     variants: {
@@ -450,6 +451,12 @@ export const PROGRAMS: Record<ProgramId, Program> = {
       tagalog: ['Christmas song OPM', 'Pasko official audio', 'Christmas OPM'],
     },
     christmasOnly: true,
+  },
+  'tagalog-afternoon': {
+    id: 'tagalog-afternoon',
+    pools: { english: [], tagalog: EASY_TAGALOG },
+    variants: { english: [], tagalog: OPM_VARIANTS },
+    tagalogOnly: true,
   },
   'off-air': {
     id: 'off-air',
@@ -500,6 +507,7 @@ export function programAt(ms: number, songCount = 0): Program {
       : false
   if (christmasSlot) return PROGRAMS.christmas
   if (day === 0 && hour >= 4 && hour < 9) return PROGRAMS['sunday-oldies']
+  if (hour >= 15 && hour < 20) return PROGRAMS['tagalog-afternoon']
   if (hour >= 20) return PROGRAMS['night-love']
   if (hour >= 4 && hour < 11) return PROGRAMS['english-love']
   if (hour >= 11 && hour < 18) return PROGRAMS['love-mix']

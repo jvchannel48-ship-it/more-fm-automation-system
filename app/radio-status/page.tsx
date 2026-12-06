@@ -1,6 +1,6 @@
 'use client'
 import useSWR from 'swr'
-import {Activity, Radio, Server, Cpu, MemoryStick, Users, Music2} from 'lucide-react'
+import {Activity, Radio, Server, Cpu, MemoryStick, Users} from 'lucide-react'
 
 type Country = { countryCode: string; count: number }
 type StatusData = {
@@ -13,9 +13,10 @@ type StatusData = {
   listeners: { total: number; byCountry: Country[]; available: boolean }
   sampledAt?: string
 }
-type NowData = { serverTime: number; offAir: boolean; tracks: { title?: string; artist?: string; startAt: number; duration: number; liveStream?: boolean }[] }
+type NowData = { serverTime: number; offAir: boolean; tracks: { startAt: number; duration: number; liveStream?: boolean }[] }
 const fetcher = (url: string) => fetch(url, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Status unavailable'); return r.json() })
 const fmt = (n: number) => { if (!Number.isFinite(n)) return '—'; const u = ['B','KB','MB','GB','TB']; let v=n,i=0; while(v>=1024&&i<u.length-1){v/=1024;i++} return v.toFixed(i?2:0)+' '+u[i] }
+function manilaHour() { return Number(new Intl.DateTimeFormat('en-US',{hour:'numeric',hour12:false,timeZone:'Asia/Manila'}).format(new Date())) }
 function Card({icon:Icon,title,value,detail}:{icon:any;title:string;value:string;detail:string}) {
  return <section className="glass-panel rounded-2xl p-4"><div className="mb-3 flex items-center gap-2 text-cyan-200"><Icon className="size-5"/><h2 className="font-semibold">{title}</h2></div><p className="text-xl font-bold">{value}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></section>
 }
@@ -24,6 +25,8 @@ export default function RadioStatusPage() {
  const {data:nowData} = useSWR<NowData>('/api/now',fetcher,{refreshInterval:12000,revalidateOnFocus:true})
  const activeTrack = nowData?.tracks?.find(t => Date.now() >= t.startAt && Date.now() < t.startAt + t.duration*1000)
  const onAir = !!nowData && !nowData.offAir && !!activeTrack
+ const tagalogAfternoon = manilaHour() >= 15 && manilaHour() < 20
+ const activityLabel = tagalogAfternoon ? 'Tagalog OPM at slow rock rotation · 3:00 PM–8:00 PM' : 'YS FM live audio'
  const liveLabel = <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-red-400"><span className="size-2 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,.9)] animate-pulse" />LIVE</span>
  return <main className="mx-auto max-w-3xl space-y-4 px-4 pb-44 pt-5">
   <header><p className="text-xs uppercase tracking-[.22em] text-cyan-200">Live system monitor</p><h1 className="text-2xl font-bold">YS FM Radio Status</h1><p className="mt-1 text-sm text-muted-foreground">Real-time stream and listener monitor · refreshes every 10 seconds</p></header>
@@ -37,7 +40,7 @@ export default function RadioStatusPage() {
    <section className="glass-panel overflow-hidden rounded-2xl p-4">
     <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Activity className="size-5 text-cyan-200"/><h2 className="font-semibold">Live Stream Activity</h2></div>{onAir ? liveLabel : <span className="text-xs text-muted-foreground">IDLE</span>}</div>
     <div className="radio-wave mt-4 flex h-14 items-center justify-between gap-[3px]" aria-label="Animated livestream activity wave">{Array.from({length:42},(_,i)=><span key={i} className="radio-wave-bar" style={{animationDelay:(i*0.055)+'s',opacity:onAir?1:.22}}/>)}</div>
-    <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Music2 className="size-4"/><span className="truncate">{activeTrack ? (activeTrack.title || 'YS FM live audio') + ' · ' + (activeTrack.artist || 'YS FM') : 'Waiting for the next broadcast'}</span></div>
+    <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Radio className="size-4"/><span className="truncate">{onAir ? activityLabel : 'Waiting for the next broadcast'}</span></div>
    </section>
    <div className="grid grid-cols-2 gap-3">
     <Card icon={Server} title="Radio Server" value="ONLINE" detail="YS FM web radio runtime"/>

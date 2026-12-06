@@ -10,12 +10,14 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const body = (await request.json().catch(() => ({}))) as { broadcastEnabled?: unknown; remixMode?: unknown; fullBass?: unknown; autoPost?: unknown; whatsNew?: unknown; screenBannerEnabled?: unknown; screenBanners?: unknown; customArtists?: unknown; cloudflareVerification?: unknown; autoAddArtistNames?: unknown; djYuanHongMode?: unknown; dreamtrackJingleEnabled?: unknown; calabangaJingleEnabled?: unknown }
+  const body = (await request.json().catch(() => ({}))) as { broadcastEnabled?: unknown; remixMode?: unknown; fullBass?: unknown; staticSoundEnabled?: unknown; staticSoundWatts?: unknown; autoPost?: unknown; whatsNew?: unknown; screenBannerEnabled?: unknown; screenBanners?: unknown; customArtists?: unknown; cloudflareVerification?: unknown; autoAddArtistNames?: unknown; djYuanHongMode?: unknown; dreamtrackJingleEnabled?: unknown; calabangaJingleEnabled?: unknown }
   const current = await getSettings()
   const next = {
     broadcastEnabled: typeof body.broadcastEnabled === 'boolean' ? body.broadcastEnabled : current.broadcastEnabled,
     remixMode: typeof body.remixMode === 'boolean' ? body.remixMode : current.remixMode,
     fullBass: typeof body.fullBass === 'boolean' ? body.fullBass : current.fullBass,
+    staticSoundEnabled: typeof body.staticSoundEnabled === 'boolean' ? body.staticSoundEnabled : current.staticSoundEnabled ?? false,
+    staticSoundWatts: [1000, 5000, 10000, 50000, 100000].includes(Number(body.staticSoundWatts)) ? Number(body.staticSoundWatts) : current.staticSoundWatts ?? 100000,
     autoPost: typeof body.autoPost === 'boolean' ? body.autoPost : current.autoPost,
     whatsNew: typeof body.whatsNew === 'string' ? body.whatsNew.slice(0, 5000) : current.whatsNew ?? '',
     screenBannerEnabled: typeof body.screenBannerEnabled === 'boolean' ? body.screenBannerEnabled : current.screenBannerEnabled ?? true,

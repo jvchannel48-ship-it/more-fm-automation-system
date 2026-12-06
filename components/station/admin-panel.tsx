@@ -130,6 +130,25 @@ export function AdminPanel() {
           <span className={`pointer-events-none block size-6 rounded-full bg-background shadow transition-transform ${data?.fullBass ? 'translate-x-6' : 'translate-x-0'}`} />
         </button>
       </div>
+      <section className="space-y-3 rounded-xl border border-amber-400/30 bg-amber-400/5 p-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <Label htmlFor="static-sound">Static Sound · ON / OFF</Label>
+            <span className="text-xs text-muted-foreground">Controlled listener-side static layer. The watt labels are presets, not literal device power.</span>
+          </div>
+          <Switch id="static-sound" checked={data?.staticSoundEnabled ?? false} disabled={!data || busy} onCheckedChange={v => send('PUT', { staticSoundEnabled: v })} />
+        </div>
+        <label className="grid gap-1 text-sm">
+          <span className="font-medium">Static preset</span>
+          <select className="rounded-lg border bg-background p-2" value={data?.staticSoundWatts ?? 100000} disabled={!data || busy} onChange={e => send('PUT', { staticSoundWatts: Number(e.target.value) })}>
+            <option value={1000}>1K watts · mas maraming static, mas kaunting kanta</option>
+            <option value={5000}>5K watts · malakas na static, bahagyang kanta</option>
+            <option value={10000}>10K watts · katamtamang static</option>
+            <option value={50000}>50K watts · mas malinaw, kaunting static</option>
+            <option value={100000}>100K watts · pinakamalinaw, walang static</option>
+          </select>
+        </label>
+      </section>
       <section className="space-y-3 border-t pt-4"><h3 className="font-semibold">Bottom Navigation Controls</h3><p className="text-xs text-muted-foreground">Puwedeng itago ang button o gawing 404 ang napiling navigation page.</p>{navLabels.map(({key,label})=><div key={key} className="rounded-xl border p-3"><div className="flex items-center justify-between gap-3"><Label>{label} · Button ON/OFF</Label><Switch checked={navSettings[key].enabled} disabled={busy} onCheckedChange={v=>changeNav(key,'enabled',v)}/></div><div className="mt-2 flex items-center justify-between gap-3"><Label>{label} · 404 Not Found</Label><Switch checked={navSettings[key].notFound} disabled={busy||!navSettings[key].enabled} onCheckedChange={v=>changeNav(key,'notFound',v)}/></div></div>)}</section>
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
 

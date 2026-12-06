@@ -5,8 +5,11 @@ import type { NowResponse, Track } from '@/lib/types'
 const PRELOAD_AHEAD_MS = 25000
 const DRIFT_TOLERANCE_S = 4
 type Slot = { el: HTMLAudioElement; uid: string | null; synced: boolean; retryAt: number; retries: number }
+type StaticWatts = 1000 | 5000 | 10000 | 50000 | 100000
+type StaticNoise = { context: AudioContext; source: AudioBufferSourceNode; gain: GainNode }
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
 const curve = (n: number) => Math.sin(clamp(n) * Math.PI / 2)
+const staticGain = (watts: StaticWatts) => ({ 1000: 0.06, 5000: 0.04, 10000: 0.025, 50000: 0.008, 100000: 0 }[watts] ?? 0)
 function trackGain(track: Track, now: number) {
   const elapsed = (now - track.startAt) / 1000
   const remaining = track.duration - elapsed
@@ -17,6 +20,8 @@ function readNumber(key: string, fallback: number) {
 }
 export function useBroadcast(data: NowResponse | undefined, playing: boolean, volume: number) {
   const slots = useRef<Slot[]>([])
+  const staticNoise = useRef<StaticNoise | null>(null)
+  const staticConfig = useRef<{ enabled: boolean; watts: StaticWatts }>({ enabled: false, watts: 100000 })
   const completed = useRef(new Set<string>())
   const offset = useRef(0)
   const [state, setState] = useState({ onAir: false, buffering: false })
@@ -44,7 +49,42 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         return slot
       })
     }
+    if (!staticNoise.current) {
+      const AudioContextClass = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (AudioContextClass) {
+        const context = new AudioContextClass()
+        const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate)
+        const samples = buffer.getChannelData(0)
+        for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * 0.65
+        const source = context.createBufferSource()
+        const filter = context.createBiquadFilter()
+        const gain = context.createGain()
+        source.buffer = buffer
+        source.loop = true
+        filter.type = 'lowpass'
+        filter.frequency.value = 8500
+        filter.Q.value = 0.4
+        gain.gain.value = 0
+        source.connect(filter).connect(gain).connect(context.destination)
+        source.start()
+        staticNoise.current = { context, source, gain }
+      }
+    }
+    if (staticNoise.current?.context.state === 'suspended') void staticNoise.current.context.resume()
   }, [])
+
+  useEffect(() => {
+    const watts = data?.staticSoundWatts
+    staticConfig.current = {
+      enabled: data?.staticSoundEnabled === true,
+      watts: watts === 1000 || watts === 5000 || watts === 10000 || watts === 50000 || watts === 100000 ? watts : 100000,
+    }
+    const noise = staticNoise.current
+    if (!noise) return
+    const target = playing && staticConfig.current.enabled ? staticGain(staticConfig.current.watts) : 0
+    noise.gain.gain.cancelScheduledValues(noise.context.currentTime)
+    noise.gain.gain.linearRampToValueAtTime(target, noise.context.currentTime + 0.08)
+  }, [data?.staticSoundEnabled, data?.staticSoundWatts, playing])
 
   useEffect(() => {
     const tick = () => {
@@ -125,6 +165,9 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
   useEffect(() => () => {
     for (const s of slots.current) { s.el.pause(); s.el.removeAttribute('src'); s.el.load() }
     slots.current = []
+    staticNoise.current?.source.stop()
+    void staticNoise.current?.context.close()
+    staticNoise.current = null
   }, [])
 
   return { ...state, unlock }

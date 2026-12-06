@@ -14,6 +14,8 @@ export interface StationSettings {
   broadcastEnabled: boolean
   remixMode: boolean
   fullBass: boolean
+  staticSoundEnabled?: boolean
+  staticSoundWatts?: 1000 | 5000 | 10000 | 50000 | 100000
   autoPost?: boolean
   whatsNew?: string
   screenBannerEnabled?: boolean
@@ -31,6 +33,8 @@ export interface NowResponse {
   offAir: boolean
   nextOnAir: number | null
   tracks: Track[]
+  staticSoundEnabled?: boolean
+  staticSoundWatts?: 1000 | 5000 | 10000 | 50000 | 100000
 }
 
 export interface AdminStatus extends StationSettings {
