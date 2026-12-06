@@ -18,7 +18,7 @@ export function RadioBrowser(){
  const [likes,setLikes]=useState<string[]>([])
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
- const [showFavorites,setShowFavorites]=useState(false)
+ const [showFavorites,setShowFavorites]=useState(false)\n const [filters,setFilters]=useState({hideDead:true,safeMode:false,language:'any'})
  const load=async(term='')=>{
   setLoading(true);setError('')
   try{
@@ -32,8 +32,8 @@ export function RadioBrowser(){
   }catch(e){setError(e instanceof Error?e.message:'Unable to load radio stations.');setStations([])}
   finally{setLoading(false)}
  }
- useEffect(()=>{setLikes(readLikes());void load('')},[])
- const visible=useMemo(()=>showFavorites?stations.filter(s=>likes.includes(s.stationuuid)):stations,[stations,likes,showFavorites])
+ useEffect(()=>{setLikes(readLikes());try{const p=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');setFilters({hideDead:p.hideDeadStations!==false,safeMode:p.safeMode===true,language:p.languagePriority||'any'})}catch{};const refresh=()=>{try{const p=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');setFilters({hideDead:p.hideDeadStations!==false,safeMode:p.safeMode===true,language:p.languagePriority||'any'})}catch{}};window.addEventListener('ysfm-settings-updated',refresh);return()=>window.removeEventListener('ysfm-settings-updated',refresh)},[])
+ const visible=useMemo(()=>{let list=showFavorites?stations.filter(s=>likes.includes(s.stationuuid)):stations;if(filters.hideDead)list=list.filter(s=>s.lastcheckok!==0);if(filters.safeMode)list=list.filter(s=>!/(adult|explicit|erotic|sex|xxx|18\+)/i.test([s.name,s.tags].join(' ')));if(filters.language!=='any')list=list.filter(s=>(s.language||'').toLowerCase().includes(filters.language==='bikol'?'bikol':filters.language==='tagalog'?'tagalog':filters.language==='bisaya'?'cebuano|bisaya':filters.language==='ilocano'?'ilocano':'english'));return list},[stations,likes,showFavorites,filters])
  const toggleLike=(id:string)=>{const next=likes.includes(id)?likes.filter(x=>x!==id):[...likes,id];setLikes(next);try{localStorage.setItem(cacheKey,JSON.stringify(next))}catch{}}
  const mainMatches=!query.trim()||'ys fm 107.1'.includes(query.trim().toLowerCase())||query.trim().toLowerCase().includes('ys fm')
  const showMain=mainMatches&&(!showFavorites||likes.includes(MAIN_ID))
