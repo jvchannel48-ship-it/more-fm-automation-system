@@ -25,11 +25,13 @@ export default function RadioStatusPage() {
  const {data:nowData} = useSWR<NowData>('/api/now',fetcher,{refreshInterval:12000,revalidateOnFocus:true})
  const activeTrack = nowData?.tracks?.find(t => Date.now() >= t.startAt && Date.now() < t.startAt + t.duration*1000)
  const onAir = !!nowData && !nowData.offAir && !!activeTrack
- const tagalogAfternoon = manilaHour() >= 15 && manilaHour() < 20
- const activityLabel = tagalogAfternoon ? 'Tagalog OPM at slow rock rotation · 3:00 PM–8:00 PM' : 'YS FM live audio'
+ const localMinute = Number(new Intl.DateTimeFormat('en-US',{minute:'numeric',timeZone:'Asia/Manila'}).format(new Date()))
+ const minuteOfDay = manilaHour() * 60 + localMinute
+ const slowRockBlock = minuteOfDay >= 15 * 60 && minuteOfDay <= 20 * 60
+ const activityLabel = slowRockBlock ? 'Slow Rock rotation · 3:00 PM–8:00 PM' : 'Random Tagalog & English Love Songs'
  const liveLabel = <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-red-400"><span className="size-2 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,.9)] animate-pulse" />LIVE</span>
  return <main className="mx-auto max-w-3xl space-y-4 px-4 pb-44 pt-5">
-  <header><p className="text-xs uppercase tracking-[.22em] text-cyan-200">Live system monitor</p><h1 className="text-2xl font-bold">YS FM Radio Status</h1><p className="mt-1 text-sm text-muted-foreground">Real-time stream and listener monitor · refreshes every 10 seconds</p></header>
+  <header><p className="text-xs uppercase tracking-[.22em] text-cyan-200">Live system monitor</p><h1 className="text-2xl font-bold">YS FM Radio Status</h1></header>
   {error && <div className="rounded-xl border border-red-400/30 bg-red-950/30 p-3 text-sm">Hindi makuha ang monitoring data. Subukan ulit.</div>}
   {isLoading && !data && <div className="glass-panel rounded-2xl p-5">Loading radio status…</div>}
   {data && <>
