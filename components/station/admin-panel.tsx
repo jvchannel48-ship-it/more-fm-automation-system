@@ -39,7 +39,9 @@ export function AdminPanel() {
   const [whatsNewDraft, setWhatsNewDraft] = useState<string | null>(null)
   const [artistDraft,setArtistDraft]=useState<string|null>(null)
   const [scanResult,setScanResult]=useState<string[]>([])
+  const [streamReports,setStreamReports]=useState<Array<{id:string;station:string;page:string;reportedAt:string;userAgent:string}>>([])
   const [navSettings,setNavSettings]=useState<Record<NavKey,NavSetting>>({home:{enabled:true,notFound:false},midioke:{enabled:true,notFound:false},'daily-trivia':{enabled:true,notFound:false},profile:{enabled:true,notFound:false},info:{enabled:true,notFound:false}})
+  useEffect(()=>{if(!data)return;const loadReports=()=>fetch('/api/admin/stream-reports',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>setStreamReports(Array.isArray(v?.reports)?v.reports:[])).catch(()=>{});void loadReports();const timer=window.setInterval(loadReports,30000);return()=>window.clearInterval(timer)},[data])
   useEffect(()=>{fetch('/api/navigation',{cache:'no-store'}).then(r=>r.json()).then(setNavSettings).catch(()=>{})},[])
   const changeNav=async(key:NavKey,field:keyof NavSetting,value:boolean)=>{const next={...navSettings,[key]:{...navSettings[key],[field]:value}};setNavSettings(next);try{const r=await fetch('/api/navigation',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});if(!r.ok)throw new Error();}catch{setError('Hindi na-save ang navigation control. Mag-login ulit sa Admin kung nag-expire ang session.');fetch('/api/navigation',{cache:'no-store'}).then(r=>r.json()).then(setNavSettings).catch(()=>{})}}
 
@@ -168,7 +170,9 @@ export function AdminPanel() {
       <section className="space-y-3 border-t pt-4"><h3 className="font-semibold flex items-center gap-2"><ShieldCheck/>Advanced Security</h3><div className="flex items-center justify-between gap-2"><div><Label>Cloudflare Verification toggle</Label><p className="text-xs text-muted-foreground">Requires Turnstile site and secret keys configured in Vercel environment.</p></div><Switch checked={data?.cloudflareVerification??false} disabled={!data||busy} onCheckedChange={(v)=>send('PUT',{cloudflareVerification:v})}/></div><Button variant="outline" onClick={()=>setScanResult(['Admin API checks: admin-session gate is present on settings endpoint (source-reviewed).','Image and JSON storage are hosted via Vercel Blob.','Cloudflare Turnstile is not verified until Turnstile keys and server validation are configured.','Security scan is a basic configuration review, not a penetration test.'])}>Run security scan</Button>{scanResult.map((x,i)=><p key={i} className="text-xs">{x}</p>)}</section>
       <section className="space-y-3 border-t pt-4"><h3 className="font-semibold">Add Artist / Genre to rotation</h3><p className="text-xs text-muted-foreground">One artist name per line. Names are saved directly for rotation (default genre: Pop; language: English).</p><Textarea rows={5} placeholder="Mariah Carey
 Taylor Swift
-Adele" value={artistDraft??(data?.customArtists??[]).map((a:any)=>a.name+' | '+a.genre+' | '+a.language).join('\\n')} onChange={e=>setArtistDraft(e.target.value)} disabled={!data||busy}/><Button disabled={busy||artistDraft===null} onClick={()=>{const parsed=artistDraft.split('\\n').map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split('|').map(v=>v.trim());const name=parts[0];const genre=parts[1]||'Pop';const language=(parts[2]==='tagalog'?'tagalog':'english') as 'english'|'tagalog';return {name,genre,language}}).filter(a=>a.name);send('PUT',{customArtists:parsed});setArtistDraft(null)}}>Save Artist & Genre list</Button></section>
+Adele" value={artistDraft??(data?.customArtists??[]).map((a:any)=>a.name+' | '+a.genre+' | '+a.language).join('\
+')} onChange={e=>setArtistDraft(e.target.value)} disabled={!data||busy}/><Button disabled={busy||artistDraft===null} onClick={()=>{const parsed=artistDraft.split('\
+').map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split('|').map(v=>v.trim());const name=parts[0];const genre=parts[1]||'Pop';const language=(parts[2]==='tagalog'?'tagalog':'english') as 'english'|'tagalog';return {name,genre,language}}).filter(a=>a.name);send('PUT',{customArtists:parsed});setArtistDraft(null)}}>Save Artist & Genre list</Button></section>
       <section className="space-y-3 border-t pt-4">
         <h3 className="font-semibold">YS FM Station ID Rotation</h3>
         <p className="text-xs text-muted-foreground">Pagkatapos ng bawat 2 kanta: parehong ON = salitan; isang ON = iyon lang ang tutugtog; parehong OFF = walang station ID.</p>
@@ -181,8 +185,10 @@ Adele" value={artistDraft??(data?.customArtists??[]).map((a:any)=>a.name+' | '+a
           <Switch checked={data?.calabangaJingleEnabled ?? true} disabled={!data || busy} onCheckedChange={v => send('PUT', { calabangaJingleEnabled: v })} />
         </div>
       </section>
+      <section className="space-y-3 border-t pt-4"><div className="flex items-center justify-between gap-2"><h3 className="font-semibold">Listener Stream Reports</h3><Button size="sm" variant="outline" onClick={()=>fetch('/api/admin/stream-reports',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>setStreamReports(Array.isArray(v?.reports)?v.reports:[])).catch(()=>{})}>Refresh</Button></div><p className="text-xs text-muted-foreground">Reports submitted by listeners. Review the station and page details to investigate playback problems.</p>{streamReports.length===0?<p className="rounded-lg border p-3 text-xs text-muted-foreground">No stream reports received.</p>:streamReports.slice(0,10).map(report=><div key={report.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{report.station}</p><p className="text-muted-foreground">{report.page} · {new Date(report.reportedAt).toLocaleString()}</p><p className="mt-1 break-all text-muted-foreground">{report.userAgent}</p></div>)}</section>
       <StationMusicAdmin />
-      <CommentProtectionAdmin />\n      <MidiOkeEarningsAdmin />
+      <CommentProtectionAdmin />
+      <MidiOkeEarningsAdmin />
       <ScreenBannerAdmin />
       <DailyTriviaAdmin />
 
