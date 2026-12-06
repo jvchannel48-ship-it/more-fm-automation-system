@@ -94,7 +94,8 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
       const now = Date.now() + offset.current
       const tracks = data?.tracks ?? []
       const active = tracks.filter(t => !completed.current.has(t.uid) && now >= t.startAt && now < t.startAt + t.duration * 1000)
-      const upcoming = tracks.filter(t => !completed.current.has(t.uid) && t.startAt > now && t.startAt - now < PRELOAD_AHEAD_MS)
+      const preloadAheadMs = readNumber('ysfm-buffer-ms', PRELOAD_AHEAD_MS)
+      const upcoming = tracks.filter(t => !completed.current.has(t.uid) && t.startAt > now && t.startAt - now < preloadAheadMs)
       const wanted = [...active, ...upcoming].slice(0, slots.current.length)
       const wantedIds = new Set(wanted.map(t => t.uid))
       for (const s of slots.current) if (s.uid && !wantedIds.has(s.uid)) {
