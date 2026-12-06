@@ -187,9 +187,10 @@ function isAIResult(item: SearchItem) {
 }
 
 /** Strict gatekeeper: original recording by the scheduled artist, English/Tagalog only, no AI, no rock. */
-function isAllowed(title: string, artist: Artist) {
+function isAllowed(title: string, artist: Artist, allowSlowRock = false) {
   if (NON_LATIN.test(title)) return false
-  if (AI_RULE.test(title) || ROCK_RULE.test(title)) return false
+  const heavyRockRule = /hard rock|heavy metal|death metal|black metal|thrash|punk rock|grunge|screamo|hardcore|metalcore|emo rock/i
+  if (AI_RULE.test(title) || (allowSlowRock ? heavyRockRule.test(title) : ROCK_RULE.test(title))) return false
   if (QUALITY_RULE.test(title) || FOREIGN_RULE.test(title)) return false
   return ` ${normalize(title)} `.includes(` ${normalize(artist.match)} `)
 }
@@ -249,7 +250,7 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
     const candidates = (data?.items ?? []).filter((item) => {
       const seconds = parseDuration(item.duration ?? '')
       if (seconds < 120 || seconds > 420) return false
-      if (isAIResult(item) || !isAllowed(item.title, artist)) return false
+      if (isAIResult(item) || !isAllowed(item.title, artist, Boolean(program.slowRockOnly))) return false
       return !playedIds.has(item.id) && !playedKeys.has(songKey(item.title, artist.name)) && !playedTodayTitles.has(songKey(item.title))
     })
 
