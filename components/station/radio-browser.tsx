@@ -7,7 +7,6 @@ import {Heart,Radio,Search,RefreshCw,MapPin,Play,Globe,Shuffle} from 'lucide-rea
 type Station={stationuuid:string;name:string;url:string;url_resolved?:string;homepage?:string;favicon?:string;country?:string;countrycode?:string;state?:string;tags?:string;language?:string;codec?:string;bitrate?:number;lastcheckok?:number;votes?:number}
 const API='https://de1.api.radio-browser.info/json'
 const cacheKey='ysfm-radio-favorites-v1'
-const MAIN_ID='ysfm-main-station'
 const RJ_FM_STATION={id:'rj-fm-100-3',name:'RJ FM 100.3',url:'http://111.125.87.226:8000/rjfm',country:'Philippines'}
 function readLikes():string[]{try{return JSON.parse(localStorage.getItem(cacheKey)||'[]')}catch{return []}}
 function frequency(s:Station){const text=[s.name,s.tags,s.state].filter(Boolean).join(' ');const match=text.match(/\b(\d{2,3}(?:\.\d{1,2})?)\s?(?:MHz|FM)\b/i);return match?match[1]+' FM':'Not listed'}
@@ -40,9 +39,7 @@ export function RadioBrowser(){
  useEffect(()=>{if(!filters.shake)return;let last=0;const motion=(event:DeviceMotionEvent)=>{const a=event.accelerationIncludingGravity;if(!a)return;const force=Math.abs(a.x||0)+Math.abs(a.y||0)+Math.abs(a.z||0);if(force<=32||Date.now()-last<=1800)return;last=Date.now();if(filters.shakeAction==='mute'){const muted=localStorage.getItem('ysfm-shake-muted')==='true';localStorage.setItem('ysfm-shake-muted',String(!muted));window.dispatchEvent(new Event('ysfm-shake-mute-updated'));return}if(filters.shakeAction==='snooze'){const until=Number(localStorage.getItem('ysfm-sleep-until')||0);localStorage.setItem('ysfm-sleep-until',String(Math.max(Date.now(),until)+600000));window.dispatchEvent(new Event('ysfm-sleep-updated'));return}const favorites=visible.filter(s=>likes.includes(s.stationuuid));if(favorites.length){const lastId=localStorage.getItem('ysfm-last-favorite-station');const index=favorites.findIndex(s=>s.stationuuid===lastId);const next=favorites[(index+1)%favorites.length];localStorage.setItem('ysfm-last-favorite-station',next.stationuuid);window.dispatchEvent(new CustomEvent('ysfm-play-directory-station',{detail:{name:next.name,url:next.url_resolved||next.url,favicon:next.favicon,country:next.country}}))}else playRandom()};window.addEventListener('devicemotion',motion);return()=>window.removeEventListener('devicemotion',motion)},[filters.lucky,filters.shake,filters.shakeAction,visible,likes])
  const toggleLike=(id:string)=>{const next=likes.includes(id)?likes.filter(x=>x!==id):[...likes,id];setLikes(next);try{localStorage.setItem(cacheKey,JSON.stringify(next))}catch{}}
  const searchTerm=query.trim().toLowerCase()
- const mainMatches=!searchTerm||'ys fm 107.1'.includes(searchTerm)||searchTerm.includes('ys fm')
  const rjMatches=!searchTerm||'rj fm 100.3'.includes(searchTerm)||searchTerm.includes('rj fm')||searchTerm.includes('100.3')
- const showMain=mainMatches&&(!showFavorites||likes.includes(MAIN_ID))
  const showRJ=rjMatches&&(!showFavorites||likes.includes(RJ_FM_STATION.id))
  return <section className="mt-6 scroll-mt-6">
   <div className="mb-3 flex justify-end"><Link href="/radio-map" className="inline-flex items-center gap-2 rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-xs font-semibold text-emerald-100"><Globe className="size-4"/> Radio Globe</Link></div><form className="mb-4 flex gap-2" onSubmit={e=>{e.preventDefault();setShowFavorites(false);void load(query)}}>
@@ -59,11 +56,6 @@ export function RadioBrowser(){
    {showRJ&&<article className="flex min-w-0 items-center gap-3 rounded-2xl border border-primary/40 bg-card p-3 shadow-sm">
     <button onClick={()=>window.dispatchEvent(new CustomEvent('ysfm-play-directory-station',{detail:{name:RJ_FM_STATION.name,url:RJ_FM_STATION.url,country:RJ_FM_STATION.country}}))} className="flex min-w-0 flex-1 items-center gap-3 text-left"><div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Radio className="size-7"/></div><div className="min-w-0"><h3 className="truncate font-semibold">{RJ_FM_STATION.name}</h3><p className="mt-1 truncate text-xs text-muted-foreground">Philippines · Direct IP stream</p></div><Play className="size-5 shrink-0 text-primary"/></button>
     <button aria-label={likes.includes(RJ_FM_STATION.id)?'Remove RJ FM from favorites':'Add RJ FM to favorites'} onClick={()=>toggleLike(RJ_FM_STATION.id)} className="flex size-10 shrink-0 items-center justify-center rounded-full border"><Heart className={likes.includes(RJ_FM_STATION.id)?'size-5 fill-rose-500 text-rose-500':'size-5'}/></button>
-   </article>}
-   {showMain&&<article className="flex min-w-0 items-center gap-3 rounded-2xl border border-primary/40 bg-card p-3 shadow-sm">
-    <button onClick={()=>window.dispatchEvent(new Event('ysfm-play-main-station'))} className="flex min-w-0 flex-1 items-center gap-3 text-left"><img src="/ys-fm-logo.svg" alt="YS FM 107.1" className="size-14 shrink-0 rounded-xl object-contain"/><div className="min-w-0"><h3 className="truncate font-semibold">YS FM 107.1</h3></div><Play className="size-5 shrink-0 text-primary"/></button>
-    <button aria-label={likes.includes(MAIN_ID)?'Remove YS FM from favorites':'Add YS FM to favorites'} onClick={()=>toggleLike(MAIN_ID)} className="flex size-10 shrink-0 items-center justify-center rounded-full border"><Heart className={likes.includes(MAIN_ID)?'size-5 fill-rose-500 text-rose-500':'size-5'}/></button>
-    <button aria-label="Refresh YS FM stream" onClick={()=>window.dispatchEvent(new Event('ysfm-refresh-main-station'))} className="flex size-10 shrink-0 items-center justify-center rounded-full border"><RefreshCw className="size-5"/></button>
    </article>}
    {visible.map(s=><article key={s.stationuuid} className="flex min-w-0 items-center gap-3 rounded-2xl border bg-card p-3 shadow-sm">
     <button onClick={()=>window.location.assign('/radio/'+encodeURIComponent(s.stationuuid))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
