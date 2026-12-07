@@ -456,7 +456,16 @@ async function fill(state: StationState, now: number, remixMode = false, customA
 async function loadState(now: number, statePath = STATE_PATH) {
   const state: StationState = { ...EMPTY_STATE, ...(await readJson<Partial<StationState>>(statePath, {})) }
   let durationUpdated = false
-  // Re-measure every queued station ID and keep later tracks behind its full playback.
+  // Remove any previously queued station IDs/jingles and bring the next music track forward.
+  for (let i = 0; i < state.tracks.length; i++) {
+    const track = state.tracks[i]
+    if (track.uid.startsWith('ysfm-') && track.uid.includes('-jingle-')) {
+      const nextMusic = state.tracks.slice(i + 1).find((candidate) => !(candidate.uid.startsWith('ysfm-') && candidate.uid.includes('-jingle-')))
+      if (nextMusic) nextMusic.startAt = Math.min(nextMusic.startAt, track.startAt)
+    }
+  }
+  state.tracks = state.tracks.filter((track) => !(track.uid.startsWith('ysfm-') && track.uid.includes('-jingle-')))
+  // Retain compatibility for any non-jingle queued items.
   for (let i = 0; i < state.tracks.length; i++) {
     const track = state.tracks[i]
     if (!track.uid.startsWith('ysfm-') || !track.uid.includes('-jingle-')) continue
@@ -535,7 +544,7 @@ export async function getNowPlaying(): Promise<NowResponse> {
   if (needsFill && state.fillingUntil < now) {
     state.fillingUntil = now + FILL_LOCK_MS
     await writeJson(STATE_PATH, state)
-    await fill(state, now, settings.remixMode, hasManilaSetup ? manilaArtists : settings.customArtists, hasManilaSetup ? false : settings.autoAddArtistNames, settings.djYuanHongMode, true, hasManilaSetup, { dreamtrack: settings.dreamtrackJingleEnabled !== false, calabanga: settings.calabangaJingleEnabled !== false })
+    await fill(state, now, settings.remixMode, hasManilaSetup ? manilaArtists : settings.customArtists, hasManilaSetup ? false : settings.autoAddArtistNames, settings.djYuanHongMode, false, hasManilaSetup, { dreamtrack: false, calabanga: false })
     state.fillingUntil = 0
     await writeJson(STATE_PATH, state)
   } else if (changed) {
@@ -571,9 +580,9 @@ export async function prepareDzmmResumeQueue() {
       hasManilaSetup ? manilaArtists : settings.customArtists,
       hasManilaSetup ? false : settings.autoAddArtistNames,
       settings.djYuanHongMode,
-      true,
+      false,
       hasManilaSetup,
-      { dreamtrack: settings.dreamtrackJingleEnabled !== false, calabanga: settings.calabangaJingleEnabled !== false },
+      { dreamtrack: false, calabanga: false },
     )
   } finally {
     state.fillingUntil = 0
