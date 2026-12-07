@@ -33,7 +33,7 @@ export default function PublicStationPage(){
    </div>
    <div className="space-y-3 p-5">
     
-    {!station.stream_url&&}{station.description&&<p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{station.description}</p>}
+    {station.description&&<p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{station.description}</p>}
     <div className="space-y-2 rounded-xl border p-4"><p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Contact & Social Media</p>{station.email&&<a href={'mailto:'+station.email} className="block break-all text-sm text-primary underline">Email: {station.email}</a>}{station.phone&&<a href={'tel:'+station.phone} className="block text-sm text-primary underline">Phone: {station.phone}</a>}{station.website_url&&<a href={station.website_url} target="_blank" rel="noreferrer" className="block break-all text-sm text-primary underline">Website <ExternalLink className="inline size-3"/></a>}<p className="text-sm text-muted-foreground">Broadcast language: {station.language||'Not specified'}</p>{Object.entries(station.social_links||{}).map(([platform,url])=><a key={platform} href={url} target="_blank" rel="noreferrer" className="block break-all text-sm text-primary underline">{platform} <ExternalLink className="inline size-3"/></a>)}{station.facebook_url&&!station.social_links?.Facebook&&<a href={station.facebook_url} target="_blank" rel="noreferrer" className="block text-sm text-primary underline">Facebook <ExternalLink className="inline size-3"/></a>}</div>
    </div>
   </section>}
