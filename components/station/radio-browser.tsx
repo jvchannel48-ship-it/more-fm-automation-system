@@ -53,7 +53,7 @@ export function RadioBrowser(){
    if(!combined.length)setError('Walang station na ibinalik ang radio directory. Subukang i-refresh mamaya.')
   }catch(e){
    let publicStations:Station[]=[]
-   try{const response=await fetch('https://rmpsxaxchzhxzzkauskl.supabase.co/rest/v1/radio_stations?select=id,name,stream_url,logo_url,country,location,genre,frequency,is_published&is_published=eq.true&order=created_at.desc&limit=100',{headers:{apikey:'sb_publishable_mMzXASkcJH02SmqkZE28iw_PObZDv37'},cache:'no-store'});if(response.ok){const rows=await response.json();publicStations=rows.filter((x:any)=>x.stream_url).map((x:any)=>({stationuuid:x.id,name:x.name,url:x.stream_url,url_resolved:x.stream_url,homepage:'',favicon:x.logo_url||'',country:[x.location,x.country].filter(Boolean).join(', '),tags:x.genre,codec:'Live',custom:true,publicStation:true}))}}catch{}
+   try{const response=await fetch('https://rmpsxaxchzhxzzkauskl.supabase.co/rest/v1/radio_stations?select=id,name,stream_url,logo_url,country,location,genre,frequency,is_published&is_published=eq.true&order=created_at.desc&limit=100',{headers:{apikey:'sb_publishable_mMzXASkcJH02SmqkZE28iw_PObZDv37'},cache:'no-store'});if(response.ok){const rows=await response.json();publicStations=rows.map((x:any)=>({stationuuid:x.id,name:x.name,url:x.stream_url||'',url_resolved:x.stream_url||'',homepage:'',favicon:x.logo_url||'',country:[x.location,x.country].filter(Boolean).join(', '),tags:x.genre,codec:'Live',custom:true,publicStation:true}))}}catch{}
    setStations(publicStations)
    setError(publicStations.length?'Showing creator stations. Global radio directory is temporarily unavailable.':(e instanceof Error?e.message:'Unable to load radio stations.'))
   }
