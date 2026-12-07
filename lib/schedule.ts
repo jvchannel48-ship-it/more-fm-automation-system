@@ -537,20 +537,13 @@ export function nextSignOn(ms: number): number {
 }
 
 /**
- * YS FM Easy Listening: gentle OPM and adult-contemporary songs throughout
- * the day. Sunday morning keeps its classic OPM oldies feature; disco rotation
- * is intentionally not scheduled so the station stays relaxed.
+ * YS FM Pop & Contemporary: a mixed English/Tagalog contemporary-pop rotation
+ * using the station's established artist pools. No separate slow-rock block.
  */
 export function programAt(ms: number, songCount = 0): Program {
   const { hour, month } = manilaTime(ms)
-  const minute = new Date(ms + MANILA_OFFSET_MS).getUTCMinutes()
-  const minuteOfDay = hour * 60 + minute
-  // Off-air window: midnight to 4:00 AM, Manila time.
+    // Off-air window: midnight to 4:00 AM, Manila time.
   if (hour >= SIGN_OFF_HOUR && hour < SIGN_ON_HOUR) return PROGRAMS['off-air']
-
-  // Dedicated slow-rock block: 3:00 PM through 8:00 PM inclusive.
-  // At 8:01 PM the station returns to mixed Tagalog/English love songs.
-  if (minuteOfDay >= 15 * 60 && minuteOfDay <= 20 * 60) return PROGRAMS['opm-slow-rock']
 
   // Seasonal Christmas songs remain in the regular love-song rotation only.
   const christmasSlot = month >= 8 && month <= 10
