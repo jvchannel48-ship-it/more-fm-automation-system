@@ -3,7 +3,7 @@
 import {useEffect,useState} from 'react'
 import {useParams,useRouter} from 'next/navigation'
 import Link from 'next/link'
-import {ArrowLeft,Radio,MapPin,Play,Loader2,Share2,Copy,ExternalLink} from 'lucide-react'
+import {ArrowLeft,Radio,MapPin,Play,Loader2,Share2,ExternalLink} from 'lucide-react'
 import {radioRest} from '@/lib/radio-platform'
 
 type Station={id:string;name:string;frequency:string|null;genre:string;country:string;location:string|null;stream_url:string|null;logo_url:string|null;cover_url:string|null;description:string|null;facebook_url:string|null;email:string|null;website_url:string|null;phone:string|null;language:string|null;social_links:Record<string,string>|null;is_published:boolean}
