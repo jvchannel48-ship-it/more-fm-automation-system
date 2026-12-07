@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server'
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-const SUPABASE_URL = 'https://rmpsxaxchzhxzzkauskl.supabase.co'
-const SUPABASE_KEY = 'sb_publishable_mMzXASkcJH02SmqkZE28iw_PObZDv37'
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://rmpsxaxchzhxzzkauskl.supabase.co'
+const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_mMzXASkcJH02SmqkZE28iw_PObZDv37'
 const API_BASE = 'https://betadash-api-swordslush-production.up.railway.app/mp3juice/api'
 
 type SearchItem = { id?: string; title?: string; artist?: string; url?: string; duration?: string; uploader?: string }
