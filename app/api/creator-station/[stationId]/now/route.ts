@@ -40,7 +40,7 @@ export async function GET(_request: Request, context: { params: Promise<{ statio
       const data = await searchResponse.json()
       const items: SearchItem[] = Array.isArray(data?.items) ? data.items : []
       const candidates = items.filter(item => item.url && item.title && seconds(item.duration) >= 120 && seconds(item.duration) <= 480)
-      for (const item of candidates.slice(0, 8)) {
+      for (const item of candidates.sort(() => Math.random() - 0.5).slice(0, 8)) {
         const downloadResponse = await fetch(`${API_BASE}?download=${encodeURIComponent(item.url!)}&type=mp3`, { cache: 'no-store', signal: AbortSignal.timeout(30000) })
         if (!downloadResponse.ok) continue
         const download = await downloadResponse.json()
