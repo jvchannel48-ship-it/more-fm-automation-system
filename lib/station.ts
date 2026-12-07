@@ -148,6 +148,9 @@ const AI_RULE =
 
 const ROCK_RULE = /rock|metal|punk|grunge|emo\b|screamo|hardcore|headbang/i
 
+// Strictly reject live concert and stage-performance recordings using all provider metadata.
+const LIVE_CONCERT_RULE = /\blive\s+(?:concert|performance|recording|version|show|on[ -]?stage|at\s+|from\s+)|\bconcert\b|\bin concert\b|\baudience\s+(?:cheering|applause|singing)\b|\bstage\s+performance\b/i
+
 const QUALITY_RULE =
   /karaoke|instrumental|minus one|full album|nonstop|non-stop|medley|reaction|tutorial|remix|sped ?up|slowed|nightcore|8d|reverb|bass ?boost|mashup|playlist|compilation|1 hour|loop|ringtone|lesson|chords|piano|guitar|violin|saxophone|acoustic|sing-?along|with lyrics in/i
 
@@ -184,6 +187,10 @@ function songKey(title: string, artist = '') {
 /** Reject AI-marked results using every text field exposed by the search provider. */
 function isAIResult(item: SearchItem) {
   return AI_RULE.test([item.title, item.artist, item.uploader, item.channel, item.description, item.url].filter(Boolean).join(' '))
+}
+
+function isLiveConcertResult(item: SearchItem) {
+  return LIVE_CONCERT_RULE.test([item.title, item.artist, item.uploader, item.channel, item.description, item.url].filter(Boolean).join(' '))
 }
 
 /** Strict gatekeeper: original recording by the scheduled artist, English/Tagalog only, no AI, no rock. */
@@ -252,7 +259,7 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
     const candidates = (data?.items ?? []).filter((item) => {
       const seconds = parseDuration(item.duration ?? '')
       if (seconds < 120 || seconds > 420) return false
-      if (isAIResult(item) || !isAllowed(item.title, artist, Boolean(program.slowRockOnly))) return false
+      if (isAIResult(item) || isLiveConcertResult(item) || !isAllowed(item.title, artist, Boolean(program.slowRockOnly))) return false
       return !playedIds.has(item.id) && !playedKeys.has(songKey(item.title, artist.name)) && !playedTodayTitles.has(songKey(item.title))
     })
 
@@ -294,7 +301,7 @@ async function findRemixSong(history: HistoryEntry[], djYuanHongMode = false, no
       const title = item.title ?? ''
       const metadata = [title, item.artist, item.uploader, item.channel, item.description, item.url].filter(Boolean).join(' ')
       if (seconds < 120 || seconds > 480 || NON_LATIN.test(title)) return false
-      if (AI_RULE.test(metadata) || ROCK_RULE.test(metadata)) return false
+      if (AI_RULE.test(metadata) || LIVE_CONCERT_RULE.test(metadata) || ROCK_RULE.test(metadata)) return false
       // Require both an explicit remix label and a dance style; original recordings are excluded.
       if (!/\b(remix|remixed|dj mix)\b/i.test(title)) return false
       if (!/\b(techno|disco|dance)\b/i.test(title)) return false
@@ -321,7 +328,7 @@ async function findRequestedSong(request: { artist: string; title: string }, his
     const normalizedTitle = normalize(item.title ?? '')
     if (seconds < 120 || seconds > 420) return false
     if (!normalizedTitle.includes(wantedTitle)) return false
-    if (isAIResult(item) || !isAllowed(item.title, { name: request.artist, match: normalize(request.artist), language: 'english' })) return false
+    if (isAIResult(item) || isLiveConcertResult(item) || !isAllowed(item.title, { name: request.artist, match: normalize(request.artist), language: 'english' })) return false
     return !playedIds.has(item.id) && !playedKeys.has(songKey(item.title, request.artist))
   })
   for (const item of candidates.slice(0, 5)) {
