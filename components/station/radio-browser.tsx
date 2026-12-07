@@ -72,7 +72,7 @@ export function RadioBrowser(){
   {!loading&&showFavorites&&visible.length===0&&<p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">No saved stations yet. Tap a heart to add a favorite.</p>}
   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
    {visible.map(s=><article key={s.stationuuid} className="flex min-w-0 items-center gap-3 rounded-2xl border bg-card p-3 shadow-sm">
-    <button onClick={()=>s.custom?playStation(s):window.location.assign('/radio/'+encodeURIComponent(s.stationuuid))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+    <button onClick={()=>s.publicStation?window.location.assign('/station/'+encodeURIComponent(s.stationuuid)):s.custom?playStation(s):window.location.assign('/radio/'+encodeURIComponent(s.stationuuid))} className="flex min-w-0 flex-1 items-center gap-3 text-left">
      {filters.lowDataThumbnails?<div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-muted"><Radio className="size-7 text-muted-foreground"/></div>:<StationLogo station={s}/>}
      <div className="min-w-0"><h3 className="truncate font-semibold">{s.name}</h3><p className="mt-1 flex items-center gap-1 truncate text-xs text-muted-foreground"><MapPin className="size-3 shrink-0"/>{[s.state,s.country].filter(Boolean).join(', ')||'Location not listed'}</p><p className="mt-1 truncate text-xs text-muted-foreground">{frequency(s)} · {s.codec||'Stream'} {s.bitrate?'· '+s.bitrate+' kbps':''}</p></div>
      {openingStationId===s.stationuuid?<Loader2 className="size-5 shrink-0 animate-spin text-primary"/>:<Play className="size-5 shrink-0 text-primary"/>}
