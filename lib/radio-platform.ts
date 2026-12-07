@@ -38,7 +38,7 @@ async function refreshRadioSession(current: RadioSession): Promise<RadioSession|
 
 export async function radioRest(path:string,options:RequestInit={},token?:string){
   const initialSession = getRadioSession()
-  let accessToken = token || initialSession?.access_token
+  let accessToken = initialSession?.access_token || token
   const send = (jwt?: string) => {
     const headers:Record<string,string>={apikey:RADIO_SUPABASE_KEY,'Content-Type':'application/json',Prefer:'return=representation',...(options.headers as Record<string,string>||{})}
     if(jwt) headers.Authorization='Bearer '+jwt
