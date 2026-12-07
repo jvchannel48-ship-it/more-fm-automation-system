@@ -192,7 +192,9 @@ function isAllowed(title: string, artist: Artist, allowSlowRock = false) {
   const heavyRockRule = /hard rock|heavy metal|death metal|black metal|thrash|punk rock|grunge|screamo|hardcore|metalcore|emo rock/i
   if (AI_RULE.test(title) || (allowSlowRock ? heavyRockRule.test(title) : ROCK_RULE.test(title))) return false
   if (QUALITY_RULE.test(title) || FOREIGN_RULE.test(title)) return false
-  return ` ${normalize(title)} `.includes(` ${normalize(artist.match)} `)
+  // BetaDash search is already scoped by the selected artist/query. Do not require
+  // the artist name to appear in the video title; providers often omit it there.
+  return true
 }
 
 function shuffle<T>(list: T[]): T[] {
