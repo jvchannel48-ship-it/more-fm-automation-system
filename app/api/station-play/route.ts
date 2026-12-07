@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   if (!/^[0-9a-f-]{36}$/i.test(stationId) || !/^[0-9a-f-]{36}$/i.test(listenerHash)) {
     return NextResponse.json({ error: 'Invalid station or listener ID.' }, { status: 400 })
   }
-  const headers = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' }
+  const headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }
   try {
     const check = await fetch(SUPABASE_URL + '/rest/v1/rpc/is_radio_listener_blocked', {
       method: 'POST', headers, body: JSON.stringify({ p_station_id: stationId, p_listener_hash: listenerHash }), cache: 'no-store',
