@@ -16,9 +16,6 @@ const FEEDS:Record<string,string>={
  'raqis-secret-files':'https://anchor.fm/s/10557a1b0/podcast/rss'
 }
 const OFFICIAL:Record<string,string>={
- 'mmk':'https://corporate.abs-cbn.com/newsroom/news-releases/2025/4/12/mmk-returns-with-a-new-chapter-starting-april-24-2?lang=fil',
- 'wish-ko-lang':'https://www.gmanetwork.com/entertainment/showbiznews/wish-ko-lang-brings-back-core-branding-grants-ailing-fathers-heartbreaking-wish/127597/',
- 'magpakailanman':'https://www.gmanetwork.com/entertainment/videos/magpakailanman-ang-sinubok-na-panananampalataya-mpk/313238/'
 }
 function decode(value:string){return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').trim()}
 function tag(xml:string,name:string){const safe=name.replace(':','\\:');const m=xml.match(new RegExp('<'+safe+'(?:\\s[^>]*)?>([\\s\\S]*?)<\\/'+safe+'>','i'));return m?decode(m[1]):''}
