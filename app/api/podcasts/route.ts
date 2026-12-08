@@ -8,6 +8,10 @@ const FEEDS:Record<string,string>={
  'dear-mor':'https://anchor.fm/s/235ba838/podcast/rss',
  'dzrh-gabi-ng-lagim':'https://anchor.fm/s/fc1e6a34/podcast/rss',
  'tv-patrol':'https://omny.fm/shows/tv-patrol/playlists/podcast.rss',
+ 'creepymc-pancit':'https://anchor.fm/s/ff0f657c/podcast/rss',
+ 'kwentong-takipsilim':'https://feeds.acast.com/public/shows/63338ade10e711001476321b',
+ 'dieem-stories':'https://anchor.fm/s/98802d8c/podcast/rss',
+ 'podserye':'https://anchor.fm/s/10d1451f0/podcast/rss',
  'dear-love':'https://anchor.fm/s/105577e24/podcast/rss',
  'raqis-secret-files':'https://anchor.fm/s/10557a1b0/podcast/rss'
 }
