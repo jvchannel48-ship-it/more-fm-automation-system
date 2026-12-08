@@ -165,6 +165,20 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
   }, [data, playing, volume])
 
   useEffect(() => {
+    const reconnect = () => {
+      const tracks = data?.tracks ?? []
+      for (const slot of slots.current) {
+        if (!slot.uid) continue
+        const track = tracks.find(item => item.uid === slot.uid)
+        if (!track) continue
+        try { slot.el.load(); if (playing && Date.now() + offset.current >= track.startAt) void slot.el.play().catch(() => {}) } catch {}
+      }
+    }
+    window.addEventListener('ysfm-network-reconnect', reconnect)
+    return () => window.removeEventListener('ysfm-network-reconnect', reconnect)
+  }, [data, playing])
+
+  useEffect(() => {
     if (!('mediaSession' in navigator) || !playing) return
     navigator.mediaSession.metadata = new MediaMetadata({
       title: 'YS FM 107.1',
