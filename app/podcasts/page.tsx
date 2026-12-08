@@ -8,7 +8,9 @@ type Episode={title:string;audioUrl:string;published?:string;duration?:string;de
 type Show={id:string;name:string;network:string;category:string;kind:'audio'}
 const shows:Show[]=[
  {id:'papa-dudut',name:'Barangay Love Stories · Papa Dudut',network:'Barangay LS 97.1 · GMA Network',category:'Love Stories',kind:'audio'},
- {id:'papa-dudut-stories',name:'Papa Dudut Stories',network:'Papa Dudut',category:'Filipino Stories',kind:'audio'},
+ {id:'mga-katas-ng-nakalipas',name:'Mga Katas ng Nakalipas',network:'Love Radio Manila',category:'Radio Drama & Nostalgia',kind:'audio'},
+ {id:'dear-love',name:'Dear LOVE',network:'Love Radio Manila',category:'Romance & Radio Drama',kind:'audio'},
+ {id:'raqis-secret-files',name:'Raqi’s Secret Files',network:'Love Radio Manila',category:'Real-Life Stories & Drama',kind:'audio'},
  {id:'dear-mor',name:'Dear MOR',network:'MOR Entertainment',category:'Love & Real-Life Stories',kind:'audio'},
  {id:'dzrh-gabi-ng-lagim',name:'Gabi ng Lagim',network:'DZRH',category:'Radio Drama & Horror Stories',kind:'audio'},
  {id:'tv-patrol',name:'TV Patrol',network:'ABS-CBN',category:'News & Current Affairs',kind:'audio'}
