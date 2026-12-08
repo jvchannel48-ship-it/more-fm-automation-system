@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NowResponse, Track } from '@/lib/types'
 
-const PRELOAD_AHEAD_MS = 25000
+const PRELOAD_AHEAD_MS = 90000
 const DRIFT_TOLERANCE_S = 4
 type Slot = { el: HTMLAudioElement; uid: string | null; synced: boolean; retryAt: number; retries: number }
 type StaticWatts = 1000 | 5000 | 10000 | 50000 | 100000
