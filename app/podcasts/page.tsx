@@ -47,8 +47,14 @@ export default function PodcastsPage(){
   if(downloadState[ep.audioUrl]?.status==='downloading'||downloadState[ep.audioUrl]?.status==='done')return
   setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'downloading'}}))
   try{
-   const response=await fetch('/api/podcasts/download?url='+encodeURIComponent(ep.audioUrl))
-   if(!response.ok||!response.body)throw new Error('This episode is not available for download.')
+   let response:Response|undefined
+   const fasterMode=(()=>{try{return JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}').fasterPodcastDownloads===true}catch{return false}})()
+   const attempts=fasterMode?2:1
+   for(let attempt=0;attempt<attempts;attempt++){
+    try{response=await fetch('/api/podcasts/download?url='+encodeURIComponent(ep.audioUrl),{cache:'no-store',signal:AbortSignal.timeout(180000)});if(response.ok&&response.body)break;if(attempt===attempts-1)throw new Error('This episode is not available for download.')}
+    catch(error){if(attempt===attempts-1)throw error}
+   }
+   if(!response?.ok||!response.body)throw new Error('This episode is not available for download.')
    const total=Number(response.headers.get('content-length')||0),reader=response.body.getReader();let received=0;const chunks:BlobPart[]=[]
    while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);received+=value.byteLength;setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:total?Math.min(99,Math.floor(received/total*100)):0,status:'downloading'}}))}
    const blob=new Blob(chunks,{type:response.headers.get('content-type')||'audio/mpeg'});if(!blob.size)throw new Error('Empty audio file')
