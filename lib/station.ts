@@ -395,7 +395,7 @@ async function fill(state: StationState, now: number, remixMode = false, customA
         title: 'YS FM TIME CHECK',
         artist: 'Christopher (US) · Edge TTS',
         startAt: timeCheckStart,
-        duration: 8,
+        duration: 7,
         fadeIn: 0,
         fadeOut: 0,
       })
