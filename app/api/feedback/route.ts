@@ -1,6 +1,6 @@
 import {NextResponse} from 'next/server'
 
-const FEEDBACK_TO='startcopediwznaga@gmail.com'
+const FEEDBACK_TO=process.env.FEEDBACK_TO_EMAIL
 
 export async function POST(request:Request){
   try{
@@ -16,7 +16,7 @@ export async function POST(request:Request){
     }
     const apiKey=process.env.RESEND_API_KEY
     const from=process.env.FEEDBACK_FROM_EMAIL
-    if(!apiKey||!from){
+    if(!apiKey||!from||!FEEDBACK_TO){
       return NextResponse.json({error:'Feedback email is not configured yet. Admin must add the email service settings in Vercel.'},{status:503})
     }
     const response=await fetch('https://api.resend.com/emails',{
