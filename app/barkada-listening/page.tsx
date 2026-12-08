@@ -42,6 +42,11 @@ export default function BarkadaListeningPage(){
          const el=track.attach()
          el.autoplay=true;el.playsInline=true;el.dataset.participant=participant.identity
          document.getElementById('barkada-video-'+participant.identity)?.replaceChildren(el)
+       }else if(track.kind==='audio'){
+         const el=track.attach() as HTMLAudioElement
+         el.autoplay=true;el.dataset.participantAudio=participant.identity;el.style.display='none'
+         try{const prefs=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');if(prefs.nightVolumeLimiter===true)el.volume=0.45}catch{}
+         document.body.appendChild(el)
        }
      })
      room.on(window.LivekitClient.RoomEvent.TrackUnsubscribed,(track:any)=>{track.detach().forEach((el:any)=>el.remove());update()})
