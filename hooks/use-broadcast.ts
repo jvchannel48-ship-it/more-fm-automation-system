@@ -132,11 +132,13 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
         const listenerVolume = clamp(readNumber('ysfm-listener-volume', 70) / 100)
         const maxVolumeCap = clamp(readNumber('ysfm-max-volume-cap', 100) / 100)
         const sleepUntil = readNumber('ysfm-sleep-until', 0)
-        const sleepFade = localStorage.getItem('ysfm-bedtime-fade') === 'true' && sleepUntil > now && sleepUntil - now < 300000 ? clamp((sleepUntil - now) / 300000) : 1
+        const sleepFade = localStorage.getItem('ysfm-bedtime-fade') === 'true' && sleepUntil > now && sleepUntil - now < 10000 ? clamp((sleepUntil - now) / 10000) : 1
         const alarmStarted = readNumber('ysfm-alarm-started-at', 0)
         const alarmRamp = localStorage.getItem('ysfm-morning-ramp') === 'true' && alarmStarted > 0 && now - alarmStarted < 60000 ? clamp((now - alarmStarted) / 60000) : 1
         const shakeMuted = localStorage.getItem('ysfm-shake-muted') === 'true'
-        const outputGain = shakeMuted ? 0 : clamp(trackGain(track, now) * volume * studioVolume * listenerVolume * maxVolumeCap * sleepFade * alarmRamp)
+        const settings = (() => { try { return JSON.parse(localStorage.getItem('ysfm-settings-v1') || '{}') } catch { return {} } })()
+        const nightCap = settings.nightVolumeLimiter === true ? 0.45 : 1
+        const outputGain = shakeMuted ? 0 : clamp(trackGain(track, now) * volume * studioVolume * listenerVolume * maxVolumeCap * nightCap * sleepFade * alarmRamp)
         el.volume = outputGain
         if (el.paused && !el.ended && now >= s.retryAt) {
           el.play().then(() => { s!.retries = 0 }).catch(() => {
