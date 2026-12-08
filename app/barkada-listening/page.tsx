@@ -1,6 +1,6 @@
 'use client'
 import Script from 'next/script'
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react'
+import {useCallback,useEffect,useRef,useState} from 'react'
 import {useSearchParams} from 'next/navigation'
 import {Video,VideoOff,Mic,MicOff,Users,Share2,Radio,LogOut,Plus,Headphones} from 'lucide-react'
 
@@ -35,6 +35,8 @@ export default function BarkadaListeningPage(){
      const update=()=>refreshMembers(room)
      room.on(window.LivekitClient.RoomEvent.ParticipantConnected,update)
      room.on(window.LivekitClient.RoomEvent.ParticipantDisconnected,update)
+     room.on(window.LivekitClient.RoomEvent.TrackPublished,update)
+     room.on(window.LivekitClient.RoomEvent.TrackUnpublished,update)
      room.on(window.LivekitClient.RoomEvent.TrackSubscribed,(track:any,publication:any,participant:any)=>{
        if(track.kind==='video'){
          const el=track.attach()
@@ -42,10 +44,10 @@ export default function BarkadaListeningPage(){
          document.getElementById('barkada-video-'+participant.identity)?.replaceChildren(el)
        }
      })
-     room.on(window.LivekitClient.RoomEvent.TrackUnsubscribed,(track:any)=>track.detach().forEach((el:any)=>el.remove()))
+     room.on(window.LivekitClient.RoomEvent.TrackUnsubscribed,(track:any)=>{track.detach().forEach((el:any)=>el.remove());update()})
      await room.connect(data.serverUrl,data.token)
      await room.localParticipant.setMicrophoneEnabled(true)
-     const canVideo=room.remoteParticipants.size<6
+     const canVideo=room.remoteParticipants.size<5
      await room.localParticipant.setCameraEnabled(canVideo)
      setVideoOn(canVideo);setAudioOn(true);setRoomName(selected);setJoined(true);refreshMembers(room)
      setMyName(data.displayName||'You')
@@ -55,8 +57,25 @@ export default function BarkadaListeningPage(){
  const leave=async()=>{await roomRef.current?.disconnect();roomRef.current=null;setJoined(false);setMembers([])}
  useEffect(()=>{return()=>{roomRef.current?.disconnect()}},[])
  useEffect(()=>{if(params.get('room'))setRoomName(params.get('room')!)},[params])
+ useEffect(()=>{
+   if(!joined||!roomRef.current||!window.LivekitClient)return
+   const room=roomRef.current
+   const attach=(participant:any)=>{
+     participant.videoTrackPublications?.forEach((publication:any)=>{
+       const track=publication.track
+       if(!track)return
+       const target=document.getElementById('barkada-video-'+participant.identity)
+       if(!target)return
+       const video=track.attach()
+       video.autoplay=true;video.playsInline=true;video.className='h-full w-full object-cover'
+       target.replaceChildren(video)
+     })
+   }
+   attach(room.localParticipant)
+   room.remoteParticipants?.forEach((participant:any)=>attach(participant))
+ },[joined,members])
  const share=async()=>{const url=new URL(window.location.href);url.searchParams.set('room',roomName);try{if(navigator.share)await navigator.share({title:'YS FM Barkada Listening Party',text:'Join my Barkada Listening room!',url:url.toString()});else{await navigator.clipboard.writeText(url.toString());setCopied(true);setTimeout(()=>setCopied(false),1800)}}catch{}}
- const toggleVideo=async()=>{const room=roomRef.current;if(!room)return;const enabled=!videoOn;const videoCount=members.filter(m=>m.video).length;if(enabled&&videoCount>=6){setError('All 6 video spaces are in use. You can still join as an audio listener.');return}await room.localParticipant.setCameraEnabled(enabled);setVideoOn(enabled);refreshMembers(room)}
+ const toggleVideo=async()=>{const room=roomRef.current;if(!room)return;const enabled=!videoOn;const videoCount=members.filter(m=>m.video).length;if(enabled&&videoCount>=6){setError('All 6 video spaces are in use. You can still join as an audio listener.');return}await room.localParticipant.setCameraEnabled(enabled);setVideoOn(enabled);refreshMembers(room);if(!enabled){document.getElementById('barkada-video-'+room.localParticipant.identity)?.replaceChildren()}}
  const toggleAudio=async()=>{const room=roomRef.current;if(!room)return;await room.localParticipant.setMicrophoneEnabled(!audioOn);setAudioOn(!audioOn)}
  const videoMembers=members.filter(m=>m.video).slice(0,6)
  const audioMembers=members.filter(m=>!m.video)
@@ -73,7 +92,7 @@ export default function BarkadaListeningPage(){
  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-4"><div><p className="text-xs text-white/50">ROOM</p><h2 className="text-xl font-black">{roomName}</h2><p className="mt-1 flex items-center gap-1 text-sm text-cyan-200"><Users size={15}/>{members.length} people joined</p></div><button onClick={share} className="flex items-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-sm font-bold"><Share2 size={16}/>{copied?'Copied':'Share Room'}</button></div>
  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{Array.from({length:6},(_,i)=>{const m=videoMembers[i];return <div key={m?.id||i} className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-white/10 bg-zinc-900"><div id={m?'barkada-video-'+m.id:undefined} className="absolute inset-0 flex items-center justify-center">{m?<span className="text-3xl font-black text-cyan-200">{m.name.slice(0,1).toUpperCase()}</span>:<div className="text-center text-white/25"><Video size={26} className="mx-auto mb-2"/><span className="text-xs">Video space {i+1}</span></div>}</div>{m&&<span className="absolute bottom-2 left-2 rounded-lg bg-black/70 px-2 py-1 text-xs">{m.name}</span>}</div>})}</div>
  <div className="rounded-2xl border border-white/10 bg-white/5 p-4"><div className="flex items-center justify-between"><h3 className="font-bold">Audio listeners</h3><span className="text-sm text-cyan-200">{audioMembers.length} +</span></div><div className="mt-3 flex flex-wrap gap-2">{audioMembers.map(m=><span key={m.id} className="rounded-full bg-white/10 px-3 py-2 text-xs">{m.name}</span>)}{audioMembers.length===0&&<span className="text-xs text-white/40">More listeners can join with audio only.</span>}</div></div>
- <div className="grid grid-cols-2 gap-2"><button onClick={toggleAudio} className="flex items-center justify-center gap-2 rounded-xl border border-white/20 py-3 font-bold">{audioOn?<Mic size={18}/>:<MicOff size={18}/>} {audioOn?'Mute':'Unmute'}</button><button onClick={toggleVideo} className="flex items-center justify-center gap-2 rounded-xl border border-white/20 py-3 font-bold">{videoOn?<Video size={18}/>:<VideoOff size={18}/>} {videoOn?'Camera Off':'Camera On'}</button></div>
+ <div className="grid grid-cols-2 gap-2"><button onClick={toggleAudio} className="flex items-center justify-center gap-2 rounded-xl border border-white/20 py-3 font-bold">{audioOn?<Mic size={18}/>:<MicOff size={18}/>} {audioOn?'Mute':'Unmute'}</button><button onClick={toggleVideo} className="flex items-center justify-center gap-2 rounded-xl border border-white/20 py-3 font-bold">{videoOn?<Video size={18}/>:<VideoOff size={18}/>} {videoOn?'Turn Video Off':'Turn Video On'}</button></div>
  <button onClick={()=>{window.dispatchEvent(new Event('ysfm-play-main-station'))}} className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 py-3 font-black text-slate-950"><Radio size={18}/> Connect to YS FM 107.1</button>
  <button onClick={leave} className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-400/40 py-3 font-bold text-red-200"><LogOut size={18}/> Leave Room</button>
  {error&&<p className="rounded-xl bg-red-950/60 p-3 text-sm text-red-200">{error}</p>}
