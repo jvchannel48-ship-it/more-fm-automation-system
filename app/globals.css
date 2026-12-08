@@ -195,3 +195,5 @@ nav.fixed a:hover { color: rgb(165 243 252); background: rgb(34 211 238 / 9%); t
 
 /* Audio-only Lite Mode: suppress decorative motion while audio keeps playing. */
 .ysfm-lite-mode *, .ysfm-lite-mode *::before, .ysfm-lite-mode *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+:root.ysfm-lite-mode .radio-wave-bar { animation: none !important; transform: scaleY(.35); }
