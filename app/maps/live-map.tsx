@@ -63,4 +63,14 @@ export default function LiveMap({points}:{points:RoutePoint[]}){
 function updateRoute(instance:any,points:RoutePoint[],lib:any){
  const source=instance.getSource('ysfm-route')
  if(source)source.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:points.map(p=>[p.lon,p.lat])}})
+ ;(instance.__ysfmMarkers||[]).forEach((marker:any)=>marker.remove())
+ instance.__ysfmMarkers=[]
+ if(points.length){
+  const first=points[0],last=points[points.length-1]
+  const start=document.createElement('div');start.className='rounded-full border-2 border-white bg-emerald-500 shadow-lg';start.style.width='16px';start.style.height='16px';start.title='Trip start'
+  const end=document.createElement('div');end.className='rounded-full border-2 border-white bg-orange-500 shadow-lg';end.style.width='18px';end.style.height='18px';end.title='Latest GPS position'
+  instance.__ysfmMarkers.push(new lib.Marker({element:start}).setLngLat([first.lon,first.lat]).addTo(instance))
+  if(points.length>1)instance.__ysfmMarkers.push(new lib.Marker({element:end}).setLngLat([last.lon,last.lat]).addTo(instance))
+  if(points.length===1)instance.easeTo({center:[last.lon,last.lat],zoom:15,duration:700})
+ }
 }
