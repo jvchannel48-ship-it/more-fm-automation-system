@@ -9,9 +9,6 @@ type Show={id:string;name:string;network:string;category:string;kind:'audio';off
 const shows:Show[]=[
  {id:'ka-istorya',name:'Ka Istorya Horror',network:'Produced by Papa Dudut',category:'Tagalog Horror Stories',kind:'audio'},
  {id:'kwentong-bayan',name:'Kwentong Bayan: Pinoy Horror Podcast',network:'JD San Juan · TAGM',category:'Pinoy Folklore & Horror',kind:'audio'},
- {id:'mmk',name:'Maalaala Mo Kaya (MMK)',network:'ABS-CBN · iWantTFC',category:'Real-Life Drama Stories',kind:'audio',officialUrl:'https://corporate.abs-cbn.com/newsroom/news-releases/2025/4/12/mmk-returns-with-a-new-chapter-starting-april-24-2?lang=fil'},
- {id:'wish-ko-lang',name:'Wish Ko Lang!',network:'GMA Network · GMA Public Affairs',category:'Real-Life Stories & Public Service',kind:'audio',officialUrl:'https://www.gmanetwork.com/entertainment/showbiznews/wish-ko-lang-brings-back-core-branding-grants-ailing-fathers-heartbreaking-wish/127597/'},
- {id:'magpakailanman',name:'Magpakailanman (MPK)',network:'GMA Network',category:'True-to-Life Drama Anthology',kind:'audio',officialUrl:'https://www.gmanetwork.com/entertainment/videos/magpakailanman-ang-sinubok-na-panananampalataya-mpk/313238/'},
  {id:'papa-dudut',name:'Barangay Love Stories · Papa Dudut',network:'Barangay LS 97.1 · GMA Network',category:'Love Stories',kind:'audio'},
  {id:'mga-katas-ng-nakalipas',name:'Mga Katas ng Nakalipas',network:'Love Radio Manila',category:'Radio Drama & Nostalgia',kind:'audio'},
  {id:'dear-love',name:'Dear LOVE',network:'Love Radio Manila',category:'Romance & Radio Drama',kind:'audio'},
