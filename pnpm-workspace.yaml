@@ -1,7 +1,7 @@
 pmOnFail: ignore
 
-onlyBuiltDependencies:
-  - msedge-tts
+allowBuilds:
+  msedge-tts: true
 
 minimumReleaseAgeExclude:
   - '@next/*'
