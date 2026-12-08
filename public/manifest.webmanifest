@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "YS FM 107.1 — Your Home of Romantic Music",
+  "short_name": "YS FM 107.1",
+  "description": "Listen to YS FM 107.1 and enjoy MidiOke, podcasts and station features.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "portrait",
+  "background_color": "#050509",
+  "theme_color": "#050509",
+  "icons": [
+    { "src": "/ys-fm-logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
