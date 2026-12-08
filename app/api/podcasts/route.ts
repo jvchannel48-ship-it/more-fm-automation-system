@@ -9,11 +9,18 @@ const FEEDS:Record<string,string>={
  'dear-love':'https://anchor.fm/s/105577e24/podcast/rss',
  'raqis-secret-files':'https://anchor.fm/s/10557a1b0/podcast/rss'
 }
+const OFFICIAL:Record<string,string>={
+ 'mmk':'https://corporate.abs-cbn.com/newsroom/news-releases/2025/4/12/mmk-returns-with-a-new-chapter-starting-april-24-2?lang=fil',
+ 'wish-ko-lang':'https://www.gmanetwork.com/entertainment/showbiznews/wish-ko-lang-brings-back-core-branding-grants-ailing-fathers-heartbreaking-wish/127597/',
+ 'magpakailanman':'https://www.gmanetwork.com/entertainment/videos/magpakailanman-ang-sinubok-na-panananampalataya-mpk/313238/'
+}
 function decode(value:string){return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').trim()}
 function tag(xml:string,name:string){const safe=name.replace(':','\\:');const m=xml.match(new RegExp('<'+safe+'(?:\\s[^>]*)?>([\\s\\S]*?)<\\/'+safe+'>','i'));return m?decode(m[1]):''}
 export async function GET(request:Request){
  const id=new URL(request.url).searchParams.get('show')||''
- const feed=FEEDS[id]
+ const feed=FEEDS[id]||''
+ const officialUrl=OFFICIAL[id]
+ if(!feed&&officialUrl){try{const response=await fetch(officialUrl,{headers:{'User-Agent':'YSFM1071-PodcastReader/1.0'},next:{revalidate:3600},signal:AbortSignal.timeout(12000)});const html=response.ok?await response.text():'';const imageMatch=html.match(/<meta[^>]+property=[\"']og:image[\"'][^>]+content=[\"']([^\"']+)/i)||html.match(/<meta[^>]+content=[\"']([^\"']+)[\"'][^>]+property=[\"']og:image[\"']/i);return NextResponse.json({episodes:[],image:decode(imageMatch?.[1]||''),officialUrl},{headers:{'Cache-Control':'public, s-maxage=3600, stale-while-revalidate=86400'}})}catch{return NextResponse.json({episodes:[],image:'',officialUrl})}}
  const offset=Math.max(0,Number(new URL(request.url).searchParams.get('offset')||0)||0)
  if(!feed)return NextResponse.json({episodes:[]},{status:200})
  try{
