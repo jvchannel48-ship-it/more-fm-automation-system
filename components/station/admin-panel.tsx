@@ -38,6 +38,7 @@ export function AdminPanel() {
   const [error, setError] = useState('')
   const [whatsNewDraft, setWhatsNewDraft] = useState<string | null>(null)
   const [artistDraft,setArtistDraft]=useState<string|null>(null)
+  const [midiokeDraft,setMidiokeDraft]=useState<{midiokeVersion:string;midiokeApkUrl:string;midiokeWebsiteUrl:string;midiokeRemoteUrl:string}|null>(null)
   const [scanResult,setScanResult]=useState<string[]>([])
   const [streamReports,setStreamReports]=useState<Array<{id:string;station:string;page:string;reportedAt:string;userAgent:string}>>([])
   const [navSettings,setNavSettings]=useState<Record<NavKey,NavSetting>>({home:{enabled:true,notFound:false},midioke:{enabled:true,notFound:false},'daily-trivia':{enabled:true,notFound:false},profile:{enabled:true,notFound:false},info:{enabled:true,notFound:false}})
@@ -165,6 +166,17 @@ export function AdminPanel() {
         <Stat label="Queued" value={data?.queued ?? '–'} />
       </div>
 
+      <section className="space-y-3 border-t border-border pt-4">
+        <h3 className="font-semibold">MidiOke App Settings</h3>
+        <p className="text-xs text-muted-foreground">I-edit dito ang version at mga link na ipinapakita sa MidiOke page. HTTPS links lang ang tinatanggap.</p>
+        {(['midiokeVersion','midiokeApkUrl','midiokeWebsiteUrl','midiokeRemoteUrl'] as const).map((field) => {
+          const defaults = {midiokeVersion:'3.3.9',midiokeApkUrl:'https://midioke-official.vercel.app/download/latest',midiokeWebsiteUrl:'https://midioke-official.vercel.app',midiokeRemoteUrl:'https://midioke-app.vercel.app/remote'}
+          const value = (midiokeDraft ?? {midiokeVersion:data?.midiokeVersion ?? defaults.midiokeVersion,midiokeApkUrl:data?.midiokeApkUrl ?? defaults.midiokeApkUrl,midiokeWebsiteUrl:data?.midiokeWebsiteUrl ?? defaults.midiokeWebsiteUrl,midiokeRemoteUrl:data?.midiokeRemoteUrl ?? defaults.midiokeRemoteUrl})[field]
+          const labels = {midiokeVersion:'MidiOke Version',midiokeApkUrl:'APK Download URL',midiokeWebsiteUrl:'MidiOke Website URL',midiokeRemoteUrl:'MidiOke Remote URL'}
+          return <label key={field} className="grid gap-1 text-sm"><span className="font-medium">{labels[field]}</span><input className="w-full rounded-lg border bg-background px-3 py-2 text-sm" type={field==='midiokeVersion'?'text':'url'} maxLength={500} value={value} disabled={!data||busy} onChange={e=>setMidiokeDraft(current=>({...{midiokeVersion:data?.midiokeVersion??defaults.midiokeVersion,midiokeApkUrl:data?.midiokeApkUrl??defaults.midiokeApkUrl,midiokeWebsiteUrl:data?.midiokeWebsiteUrl??defaults.midiokeWebsiteUrl,midiokeRemoteUrl:data?.midiokeRemoteUrl??defaults.midiokeRemoteUrl},...current,[field]:e.target.value}))} /></label>
+        })}
+        <Button disabled={!data||busy||!midiokeDraft||Object.entries(midiokeDraft).every(([key,value])=>value===data?.[key as keyof AdminStatus])} onClick={async()=>{if(midiokeDraft){await send('PUT',midiokeDraft);setMidiokeDraft(null)}}}>Save MidiOke Settings</Button>
+      </section>
       <div className="flex flex-col gap-2 border-t border-border pt-4"><Label htmlFor="whats-new-editor">What's New (public announcement)</Label><Textarea id="whats-new-editor" rows={5} maxLength={5000} placeholder="Write an announcement here..." value={whatsNewDraft ?? data?.whatsNew ?? ''} disabled={!data || busy} onChange={(e) => setWhatsNewDraft(e.target.value)} /><Button disabled={busy || whatsNewDraft === null || whatsNewDraft === data?.whatsNew} onClick={() => send('PUT', { whatsNew: whatsNewDraft })}>Save What's New</Button><span className="text-xs text-muted-foreground">Saved announcements appear on the public homepage.</span></div>
 
       <section className="space-y-3 border-t pt-4"><h3 className="font-semibold flex items-center gap-2"><ShieldCheck/>Advanced Security</h3><div className="flex items-center justify-between gap-2"><div><Label>Cloudflare Verification toggle</Label><p className="text-xs text-muted-foreground">Requires Turnstile site and secret keys configured in Vercel environment.</p></div><Switch checked={data?.cloudflareVerification??false} disabled={!data||busy} onCheckedChange={(v)=>send('PUT',{cloudflareVerification:v})}/></div><Button variant="outline" onClick={()=>setScanResult(['Admin API checks: admin-session gate is present on settings endpoint (source-reviewed).','Image and JSON storage are hosted via Vercel Blob.','Cloudflare Turnstile is not verified until Turnstile keys and server validation are configured.','Security scan is a basic configuration review, not a penetration test.'])}>Run security scan</Button>{scanResult.map((x,i)=><p key={i} className="text-xs">{x}</p>)}</section>

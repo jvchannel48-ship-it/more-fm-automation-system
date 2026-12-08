@@ -26,6 +26,10 @@ export interface StationSettings {
   djYuanHongMode?: boolean
   dreamtrackJingleEnabled?: boolean
   calabangaJingleEnabled?: boolean
+  midiokeVersion?: string
+  midiokeApkUrl?: string
+  midiokeWebsiteUrl?: string
+  midiokeRemoteUrl?: string
 }
 
 export interface NowResponse {

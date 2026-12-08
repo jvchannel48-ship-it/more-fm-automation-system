@@ -90,6 +90,15 @@ export const DEFAULT_SETTINGS: StationSettings = {
   djYuanHongMode: false,
   dreamtrackJingleEnabled: true,
   calabangaJingleEnabled: true,
+  midiokeVersion: '3.3.9',
+  midiokeApkUrl: 'https://midioke-official.vercel.app/download/latest',
+  midiokeWebsiteUrl: 'https://midioke-official.vercel.app',
+  midiokeRemoteUrl: 'https://midioke-app.vercel.app/remote',
+}
+
+function validPublicHttpsUrl(value: unknown, fallback: string): string {
+  if (typeof value !== 'string' || value.length > 500) return fallback
+  try { const parsed = new URL(value); return parsed.protocol === 'https:' ? parsed.toString() : fallback } catch { return fallback }
 }
 
 export async function getSettings(): Promise<StationSettings> {
@@ -110,6 +119,10 @@ export async function getSettings(): Promise<StationSettings> {
     djYuanHongMode: typeof saved.djYuanHongMode === 'boolean' ? saved.djYuanHongMode : false,
     dreamtrackJingleEnabled: typeof saved.dreamtrackJingleEnabled === 'boolean' ? saved.dreamtrackJingleEnabled : true,
     calabangaJingleEnabled: typeof saved.calabangaJingleEnabled === 'boolean' ? saved.calabangaJingleEnabled : true,
+    midiokeVersion: typeof saved.midiokeVersion === 'string' && saved.midiokeVersion.trim() ? saved.midiokeVersion.trim().slice(0, 30) : '3.3.9',
+    midiokeApkUrl: validPublicHttpsUrl(saved.midiokeApkUrl, 'https://midioke-official.vercel.app/download/latest'),
+    midiokeWebsiteUrl: validPublicHttpsUrl(saved.midiokeWebsiteUrl, 'https://midioke-official.vercel.app'),
+    midiokeRemoteUrl: validPublicHttpsUrl(saved.midiokeRemoteUrl, 'https://midioke-app.vercel.app/remote'),
   }
 }
 

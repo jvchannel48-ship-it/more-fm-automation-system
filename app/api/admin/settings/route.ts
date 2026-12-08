@@ -3,6 +3,8 @@ import { isAdmin } from '@/lib/auth'
 import { getAdminStatus, refreshQueue } from '@/lib/station'
 import { getSettings, SETTINGS_PATH, writeJson } from '@/lib/storage'
 
+function cleanHttpsUrl(value: unknown, fallback: string) { if (typeof value !== 'string' || value.length > 500) return fallback; try { const parsed = new URL(value); return parsed.protocol === 'https:' ? parsed.toString() : fallback } catch { return fallback } }
+
 export async function GET() {
   if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   return NextResponse.json(await getAdminStatus())
@@ -10,7 +12,7 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   if (!(await isAdmin())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  const body = (await request.json().catch(() => ({}))) as { broadcastEnabled?: unknown; remixMode?: unknown; fullBass?: unknown; staticSoundEnabled?: unknown; staticSoundWatts?: unknown; autoPost?: unknown; whatsNew?: unknown; screenBannerEnabled?: unknown; screenBanners?: unknown; customArtists?: unknown; cloudflareVerification?: unknown; autoAddArtistNames?: unknown; djYuanHongMode?: unknown; dreamtrackJingleEnabled?: unknown; calabangaJingleEnabled?: unknown }
+  const body = (await request.json().catch(() => ({}))) as { broadcastEnabled?: unknown; remixMode?: unknown; fullBass?: unknown; staticSoundEnabled?: unknown; staticSoundWatts?: unknown; autoPost?: unknown; whatsNew?: unknown; screenBannerEnabled?: unknown; screenBanners?: unknown; customArtists?: unknown; cloudflareVerification?: unknown; autoAddArtistNames?: unknown; djYuanHongMode?: unknown; dreamtrackJingleEnabled?: unknown; calabangaJingleEnabled?: unknown; midiokeVersion?: unknown; midiokeApkUrl?: unknown; midiokeWebsiteUrl?: unknown; midiokeRemoteUrl?: unknown }
   const current = await getSettings()
   const next = {
     broadcastEnabled: typeof body.broadcastEnabled === 'boolean' ? body.broadcastEnabled : current.broadcastEnabled,
@@ -28,6 +30,10 @@ export async function PUT(request: NextRequest) {
     djYuanHongMode: typeof body.djYuanHongMode === 'boolean' ? body.djYuanHongMode : current.djYuanHongMode ?? false,
     dreamtrackJingleEnabled: typeof body.dreamtrackJingleEnabled === 'boolean' ? body.dreamtrackJingleEnabled : current.dreamtrackJingleEnabled ?? true,
     calabangaJingleEnabled: typeof body.calabangaJingleEnabled === 'boolean' ? body.calabangaJingleEnabled : current.calabangaJingleEnabled ?? true,
+    midiokeVersion: typeof body.midiokeVersion === 'string' && body.midiokeVersion.trim() ? body.midiokeVersion.trim().slice(0, 30) : current.midiokeVersion ?? '3.3.9',
+    midiokeApkUrl: body.midiokeApkUrl !== undefined ? cleanHttpsUrl(body.midiokeApkUrl, current.midiokeApkUrl ?? 'https://midioke-official.vercel.app/download/latest') : current.midiokeApkUrl ?? 'https://midioke-official.vercel.app/download/latest',
+    midiokeWebsiteUrl: body.midiokeWebsiteUrl !== undefined ? cleanHttpsUrl(body.midiokeWebsiteUrl, current.midiokeWebsiteUrl ?? 'https://midioke-official.vercel.app') : current.midiokeWebsiteUrl ?? 'https://midioke-official.vercel.app',
+    midiokeRemoteUrl: body.midiokeRemoteUrl !== undefined ? cleanHttpsUrl(body.midiokeRemoteUrl, current.midiokeRemoteUrl ?? 'https://midioke-app.vercel.app/remote') : current.midiokeRemoteUrl ?? 'https://midioke-app.vercel.app/remote',
   }
   await writeJson(SETTINGS_PATH, next)
   if (typeof body.dreamtrackJingleEnabled === 'boolean' || typeof body.calabangaJingleEnabled === 'boolean' || typeof body.remixMode === 'boolean') await refreshQueue()
