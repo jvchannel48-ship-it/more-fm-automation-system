@@ -82,7 +82,8 @@ export default function SettingsPage(){
  <Toggle label="Offline FM Tuner" desc="Hardware FM chips cannot be opened by a browser. Use your phone's built-in FM Radio app if your device has a supported tuner and wired headset." checked={prefs.offlineFm} onChange={v=>update({offlineFm:v})}/>
  <Toggle label="DND Emergency Alert Bypass" desc="A website cannot bypass Android Do Not Disturb. Native app + system notification policy access would be required." checked={prefs.dndEmergencyBypass} onChange={v=>update({dndEmergencyBypass:v})}/>
  </section>
-\n <section className="glass-panel rounded-2xl p-4"><div className="mb-3 flex items-center gap-2"><BatteryCharging/><h2 className="font-bold">Android System & Battery Controls</h2></div>
+
+ <section className="glass-panel rounded-2xl p-4"><div className="mb-3 flex items-center gap-2"><BatteryCharging/><h2 className="font-bold">Android System & Battery Controls</h2></div>
  <div className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-xs leading-5 text-muted-foreground">Battery optimization, Android Auto, home-screen widgets and hardware controls require an installed native Android app. This web version cannot open protected Android settings screens or register a real Android Auto / launcher widget.</div>
  <Toggle label="Android Auto / Driving Mode" desc="Preference placeholder for a future native dashboard integration; no Android Auto connection is active." checked={prefs.androidAuto} onChange={v=>update({androidAuto:v})}/>
  <Toggle label="Home Screen Widget" desc="Save widget preferences below. A real Android home-screen widget requires a native APK." checked={prefs.widgetEnabled} onChange={v=>update({widgetEnabled:v})}/>
