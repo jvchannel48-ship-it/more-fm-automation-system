@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server'
 export const dynamic='force-dynamic'
 export async function POST(request:Request){
  const body=await request.json().catch(()=>({}))
- const message=typeof body.message==='string'?body.message.trim().slice(0,1000):''
+ const fastMode=body.fastMode===true
+ const message=typeof body.message==='string'?body.message.trim().slice(0,fastMode?500:1000):''
  if(!message)return NextResponse.json({error:'Mag-type muna ng message.'},{status:400})
  const endpoint='https://betadash-api-swordslush-production.up.railway.app/opera?ask='+encodeURIComponent(message)
  try{
-  const response=await fetch(endpoint,{headers:{Accept:'application/json, text/plain'},cache:'no-store',signal:AbortSignal.timeout(18000)})
+  const response=await fetch(endpoint,{headers:{Accept:'application/json, text/plain'},cache:'no-store',signal:AbortSignal.timeout(fastMode?12000:18000)})
   const raw=await response.text()
   if(!response.ok)return NextResponse.json({error:'Hindi available ang AI service ngayon. Subukan ulit mamaya.'},{status:502})
   let reply=raw
