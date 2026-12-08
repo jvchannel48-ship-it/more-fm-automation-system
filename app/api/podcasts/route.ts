@@ -1,6 +1,8 @@
 import {NextResponse} from 'next/server'
 
 const FEEDS:Record<string,string>={
+ 'ka-istorya':'https://anchor.fm/s/f85b57b8/podcast/rss',
+ 'kwentong-bayan':'https://anchor.fm/s/fb4f6874/podcast/rss',
  'papa-dudut':'https://anchor.fm/s/690e1334/podcast/rss',
  'mga-katas-ng-nakalipas':'https://anchor.fm/s/105578c98/podcast/rss',
  'dear-mor':'https://anchor.fm/s/235ba838/podcast/rss',
