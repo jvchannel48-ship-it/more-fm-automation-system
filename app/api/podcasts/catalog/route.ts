@@ -15,7 +15,7 @@ const FEEDS:Record<string,string>={
  'dieem-stories':'https://anchor.fm/s/98802d8c/podcast/rss',
  'podserye':'https://anchor.fm/s/10d1451f0/podcast/rss'
 }
-const OFFICIAL:Record<string,string>={'mmk':'https://corporate.abs-cbn.com/newsroom/news-releases/2025/4/12/mmk-returns-with-a-new-chapter-starting-april-24-2?lang=fil','wish-ko-lang':'https://www.gmanetwork.com/entertainment/showbiznews/wish-ko-lang-brings-back-core-branding-grants-ailing-fathers-heartbreaking-wish/127597/','magpakailanman':'https://www.gmanetwork.com/entertainment/videos/magpakailanman-ang-sinubok-na-panananampalataya-mpk/313238/'}
+const OFFICIAL:Record<string,string>={}
 function decode(value:string){return value.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim()}
 async function artworkFor(url:string,html=false){
  try{
