@@ -44,8 +44,8 @@ export default function BarkadaListeningPage(){
          document.getElementById('barkada-video-'+participant.identity)?.replaceChildren(el)
        }else if(track.kind==='audio'){
          const el=track.attach() as HTMLAudioElement
-         el.autoplay=true;el.dataset.participantAudio=participant.identity;el.style.display='none'
-         try{const prefs=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');if(prefs.nightVolumeLimiter===true)el.volume=0.45}catch{}
+         el.autoplay=true;el.dataset.participantAudio=participant.identity;el.dataset.ysfmOriginalVolume=String(el.volume);el.style.display='none'
+         try{const prefs=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');if(prefs.nightVolumeLimiter===true)el.volume=Math.min(Number(el.dataset.ysfmOriginalVolume)||1,0.45)}catch{}
          document.body.appendChild(el)
        }
      })
@@ -62,7 +62,7 @@ export default function BarkadaListeningPage(){
  const leave=async()=>{await roomRef.current?.disconnect();roomRef.current=null;setJoined(false);setMembers([])}
  useEffect(()=>{return()=>{roomRef.current?.disconnect()}},[])
  useEffect(()=>{if(params.get('room'))setRoomName(params.get('room')!)},[params])
- useEffect(()=>{const apply=()=>{let limited=false;try{limited=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}').nightVolumeLimiter===true}catch{};document.querySelectorAll<HTMLAudioElement>('audio[data-participant-audio]').forEach(audio=>{audio.volume=limited?Math.min(audio.volume,0.45):1})};apply();window.addEventListener('ysfm-settings-updated',apply);return()=>window.removeEventListener('ysfm-settings-updated',apply)},[])
+ useEffect(()=>{const apply=()=>{let limited=false;try{limited=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}').nightVolumeLimiter===true}catch{};document.querySelectorAll<HTMLAudioElement>('audio[data-participant-audio]').forEach(audio=>{const original=Number(audio.dataset.ysfmOriginalVolume||1);audio.volume=limited?Math.min(original,0.45):original})};apply();window.addEventListener('ysfm-settings-updated',apply);return()=>window.removeEventListener('ysfm-settings-updated',apply)},[])
  useEffect(()=>{
    if(!joined||!roomRef.current||!window.LivekitClient)return
    const room=roomRef.current
