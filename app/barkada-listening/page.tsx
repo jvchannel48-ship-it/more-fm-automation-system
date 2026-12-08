@@ -62,6 +62,7 @@ export default function BarkadaListeningPage(){
  const leave=async()=>{await roomRef.current?.disconnect();roomRef.current=null;setJoined(false);setMembers([])}
  useEffect(()=>{return()=>{roomRef.current?.disconnect()}},[])
  useEffect(()=>{if(params.get('room'))setRoomName(params.get('room')!)},[params])
+ useEffect(()=>{const apply=()=>{let limited=false;try{limited=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}').nightVolumeLimiter===true}catch{};document.querySelectorAll<HTMLAudioElement>('audio[data-participant-audio]').forEach(audio=>{audio.volume=limited?Math.min(audio.volume,0.45):1})};apply();window.addEventListener('ysfm-settings-updated',apply);return()=>window.removeEventListener('ysfm-settings-updated',apply)},[])
  useEffect(()=>{
    if(!joined||!roomRef.current||!window.LivekitClient)return
    const room=roomRef.current
