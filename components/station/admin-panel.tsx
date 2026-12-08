@@ -13,6 +13,7 @@ import { StationMusicAdmin } from './station-music-admin'
 import { ScreenBannerAdmin } from './screen-banner-admin'
 import { MidiOkeEarningsAdmin } from './midioke-earnings-admin'
 import { CommentProtectionAdmin } from './comment-protection-admin'
+import { VerificationRequestsAdmin } from './verification-requests-admin'
 
 type NavKey='home'|'midioke'|'daily-trivia'|'profile'|'info'
 type NavSetting={enabled:boolean;notFound:boolean}
@@ -200,6 +201,7 @@ Adele" value={artistDraft??(data?.customArtists??[]).map((a:any)=>a.name+' | '+a
       <section className="space-y-3 border-t pt-4"><div className="flex items-center justify-between gap-2"><h3 className="font-semibold">Listener Stream Reports</h3><Button size="sm" variant="outline" onClick={()=>fetch('/api/admin/stream-reports',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>setStreamReports(Array.isArray(v?.reports)?v.reports:[])).catch(()=>{})}>Refresh</Button></div><p className="text-xs text-muted-foreground">Reports submitted by listeners. Review the station and page details to investigate playback problems.</p>{streamReports.length===0?<p className="rounded-lg border p-3 text-xs text-muted-foreground">No stream reports received.</p>:streamReports.slice(0,10).map(report=><div key={report.id} className="rounded-lg border p-3 text-xs"><p className="font-semibold">{report.station}</p><p className="text-muted-foreground">{report.page} · {new Date(report.reportedAt).toLocaleString()}</p><p className="mt-1 break-all text-muted-foreground">{report.userAgent}</p></div>)}</section>
       <StationMusicAdmin />
       <CommentProtectionAdmin />
+      <VerificationRequestsAdmin />
       <MidiOkeEarningsAdmin />
       <ScreenBannerAdmin />
       <DailyTriviaAdmin />
