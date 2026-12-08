@@ -567,5 +567,5 @@ export function ysFmTimeCheckPrompt(ms: number = Date.now()): string {
   const time = new Date(ms).toLocaleTimeString('en-PH', {
     hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Manila',
   })
-  return `107.1 YS FM TIME CHECK! IT IS NOW ${time}. YOU'RE LISTENING TO YOUR FAVORITE SONGS, HOME OF ROMANTIC MUSIC, ONLINE RADIO STREAMING.`
+  return `107.1 YS FM TIME CHECK! IT IS NOW ${time}.`
 }

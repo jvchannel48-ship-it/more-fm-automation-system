@@ -126,11 +126,12 @@ interface StationState {
   history: HistoryEntry[]
   fillingUntil: number
   songsSinceJingle?: number
+  songsSinceTimeCheck?: number
   nextJingle?: 'calabanga' | 'dreamtrack' | 'yuanhong'
   pendingRequests?: { artist: string; title: string; createdAt: number }[]
 }
 
-const EMPTY_STATE: StationState = { tracks: [], songCount: 0, history: [], fillingUntil: 0, songsSinceJingle: 0, pendingRequests: [] }
+const EMPTY_STATE: StationState = { tracks: [], songCount: 0, history: [], fillingUntil: 0, songsSinceJingle: 0, songsSinceTimeCheck: 0, pendingRequests: [] }
 
 interface SearchItem {
   id: string
@@ -383,6 +384,25 @@ async function fill(state: StationState, now: number, remixMode = false, customA
     const program = programAt(startAt, state.songCount)
     const fadeIn = state.tracks.at(-1)?.fadeOut ?? 0
 
+    // Insert one shared Christopher-US time check after every two completed music tracks.
+    if ((state.songsSinceTimeCheck ?? 0) >= 2) {
+      const previous = state.tracks.at(-1)
+      if (previous) previous.fadeOut = 0
+      const timeCheckStart = previous ? trackEnd(previous) : startAt
+      state.tracks.push({
+        uid: `ysfm-time-check-${timeCheckStart}`,
+        src: `/api/time-check?at=${timeCheckStart}`,
+        title: 'YS FM TIME CHECK',
+        artist: 'Christopher (US) · Edge TTS',
+        startAt: timeCheckStart,
+        duration: 8,
+        fadeIn: 0,
+        fadeOut: 0,
+      })
+      state.songsSinceTimeCheck = 0
+      continue
+    }
+
     // Rotate all enabled YS FM station IDs after every two songs.
     if (includeJingle && (state.songsSinceJingle ?? 0) >= 2) {
       const previous = state.tracks.at(-1)
@@ -457,6 +477,7 @@ async function fill(state: StationState, now: number, remixMode = false, customA
     }
     state.songCount++
     state.songsSinceJingle = (state.songsSinceJingle ?? 0) + 1
+    state.songsSinceTimeCheck = (state.songsSinceTimeCheck ?? 0) + 1
   }
 }
 
