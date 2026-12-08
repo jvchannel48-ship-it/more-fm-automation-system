@@ -11,7 +11,7 @@ export async function GET(){
  const list=await readJson<Account[]>(PATH,[]);const a=list.find(x=>x.id===user.id);if(!a)return NextResponse.json({error:'Account not found.'},{status:404})
  const today=dayKey();const seconds=a.listenDate===today?Math.min(7200,a.listenSeconds||0):0
  const top=list.filter(x=>(x.location||'').toLowerCase()==='calamba').sort((x,y)=>(y.points||0)-(x.points||0)).slice(0,10).map((x,i)=>({rank:i+1,name:x.name,points:x.points||0}))
- return NextResponse.json({user:{name:a.name,location:a.location||'Calamba',points:a.points||0,streak:a.streak||0,checkedIn:a.lastCheckinDate===today,listenSeconds:seconds,missionComplete:(a.missionAwardedDate===today),leaderboard:top}}, {headers:{'Cache-Control':'no-store'}})
+ return NextResponse.json({user:{name:a.name,location:a.location||'',points:a.points||0,streak:a.streak||0,checkedIn:a.lastCheckinDate===today,listenSeconds:seconds,missionComplete:(a.missionAwardedDate===today),leaderboard:top}}, {headers:{'Cache-Control':'no-store'}})
 }
 export async function POST(req:Request){
  const user=await currentUser();if(!user)return NextResponse.json({error:'Please log in.'},{status:401})
