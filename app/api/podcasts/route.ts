@@ -12,6 +12,12 @@ const FEEDS:Record<string,string>={
  'kwentong-takipsilim':'https://feeds.acast.com/public/shows/63338ade10e711001476321b',
  'dieem-stories':'https://anchor.fm/s/98802d8c/podcast/rss',
  'podserye':'https://anchor.fm/s/10d1451f0/podcast/rss',
+ 'kwentong-callroom':'https://anchor.fm/s/8f73b010/podcast/rss',
+ '24-oras-podcast':'https://feeds.acast.com/public/shows/685d292847311de1b6e0e89a',
+ 'paano-ba-to':'https://anchor.fm/s/4a92ab54/podcast/rss',
+ 'tambalan-podcast':'https://feeds.acast.com/public/shows/65e1ebf9dd3dcf001660f201',
+ 'machong-chismisan':'https://feeds.acast.com/public/shows/66120cf862e1bc00163373f9',
+ 'pi-podcast':'https://anchor.fm/s/33bab0e8/podcast/rss',
  'dear-love':'https://anchor.fm/s/105577e24/podcast/rss',
  'raqis-secret-files':'https://anchor.fm/s/10557a1b0/podcast/rss'
 }
