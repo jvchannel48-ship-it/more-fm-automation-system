@@ -52,10 +52,11 @@ function BarkadaListeningContent(){
      })
      room.on(window.LivekitClient.RoomEvent.TrackUnsubscribed,(track:any)=>{track.detach().forEach((el:any)=>el.remove());update()})
      await room.connect(data.serverUrl,data.token)
-     await room.localParticipant.setMicrophoneEnabled(true)
+     const carModeActive=localStorage.getItem('ysfm-car-mode-v1')==='true'
+     await room.localParticipant.setMicrophoneEnabled(!carModeActive)
      const canVideo=room.remoteParticipants.size<5
      await room.localParticipant.setCameraEnabled(canVideo)
-     setVideoOn(canVideo);setAudioOn(true);setRoomName(selected);setJoined(true);refreshMembers(room)
+     setVideoOn(canVideo);setAudioOn(!carModeActive);setRoomName(selected);setJoined(true);refreshMembers(room)
      setMyName(data.displayName||'You')
    }catch(e){setError(e instanceof Error?e.message:'Unable to connect to the room.');roomRef.current?.disconnect();roomRef.current=null}
    finally{setConnecting(false)}
