@@ -16,7 +16,7 @@ const CATEGORY_QUERY = {
 
 function matchesCategory(movie, category) {
   if (category === 'All Movies') return true
-  const text = \`\${movie.category} \${movie.title}\`.toLowerCase()
+  const text = `${movie.category} ${movie.title}`.toLowerCase()
   const terms = {
     Horror: ['horror', 'scary', 'terror'],
     'Sci-Fi': ['sci-fi', 'scifi', 'science fiction', 'sci fi'],
@@ -40,7 +40,7 @@ export default function ShortDramaSection() {
     setLoading(true)
     setError('')
     try {
-      const response = await fetch(\`/api/movies?q=\${encodeURIComponent(searchTerm || 'full movie')}\`, { cache: 'no-store' })
+      const response = await fetch(`/api/movies?q=${encodeURIComponent(searchTerm || 'full movie')}`, { cache: 'no-store' })
       const data = await response.json()
       if (!response.ok) throw new Error(data?.error || 'Movie search failed.')
       setMovies(Array.isArray(data) ? data : [])
@@ -111,7 +111,7 @@ export default function ShortDramaSection() {
 
       <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Movie categories">
         {CATEGORIES.map(category => (
-          <button key={category} onClick={() => { setActiveCategory(category); searchMovies(query.trim() || CATEGORY_QUERY[category]) }} className={\`shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition \${activeCategory === category ? 'border-fuchsia-400 bg-fuchsia-500 text-white' : 'border-white/10 bg-zinc-900 text-zinc-300'}\`}>
+          <button key={category} onClick={() => { setActiveCategory(category); searchMovies(query.trim() || CATEGORY_QUERY[category]) }} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition ${activeCategory === category ? 'border-fuchsia-400 bg-fuchsia-500 text-white' : 'border-white/10 bg-zinc-900 text-zinc-300'}`}>
             {category}
           </button>
         ))}
@@ -123,8 +123,8 @@ export default function ShortDramaSection() {
             <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-widest text-fuchsia-300">Now Playing</p><h2 className="truncate text-sm font-bold">{selectedVideo.title}</h2></div>
             <button onClick={() => { setSelectedVideo(null); setRotated(false) }} aria-label="Close player" className="rounded-lg p-2 text-zinc-400 hover:bg-white/10"><X className="size-5" /></button>
           </div>
-          <div id="short-drama-player" className={\`relative mx-auto w-full overflow-hidden rounded-xl bg-black transition-all duration-300 \${rotated ? 'fixed inset-0 z-[100] flex h-screen max-h-screen items-center justify-center rounded-none' : 'aspect-video'}\`}>
-            <iframe key={selectedVideo.id} title={selectedVideo.title} src={\`https://www.youtube.com/embed/\${selectedVideo.id}?autoplay=1&rel=0&modestbranding=1\`} className={rotated ? 'h-screen w-screen rotate-90 object-contain' : 'absolute inset-0 size-full'} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+          <div id="short-drama-player" className={`relative mx-auto w-full overflow-hidden rounded-xl bg-black transition-all duration-300 ${rotated ? 'fixed inset-0 z-[100] flex h-screen max-h-screen items-center justify-center rounded-none' : 'aspect-video'}`}>
+            <iframe key={selectedVideo.id} title={selectedVideo.title} src={`https://www.youtube.com/embed/${selectedVideo.id}?autoplay=1&rel=0&modestbranding=1`} className={rotated ? 'h-screen w-screen rotate-90 object-contain' : 'absolute inset-0 size-full'} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
             <button onClick={toggleRotate} aria-label="Rotate video" title="Rotate Box" className="absolute right-2 top-1/2 z-[101] flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white shadow-lg backdrop-blur"><RotateCw className="size-5" /></button>
           </div>
           <div className="flex items-center justify-between gap-2">
@@ -144,7 +144,7 @@ export default function ShortDramaSection() {
         {!loading && !error && visibleMovies.length === 0 && <div className="rounded-xl border border-white/10 bg-zinc-900 p-6 text-center text-sm text-zinc-400">No playable YouTube links found. Try another search.</div>}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {visibleMovies.map(movie => (
-            <button key={movie.id} onClick={() => playMovie(movie)} className={\`group overflow-hidden rounded-2xl border text-left transition \${selectedVideo?.id === movie.id ? 'border-fuchsia-400' : 'border-white/10 bg-zinc-900 hover:border-white/30'}\`}>
+            <button key={movie.id} onClick={() => playMovie(movie)} className={`group overflow-hidden rounded-2xl border text-left transition ${selectedVideo?.id === movie.id ? 'border-fuchsia-400' : 'border-white/10 bg-zinc-900 hover:border-white/30'}`}>
               <div className="relative aspect-video bg-zinc-800">
                 <img src={movie.thumbnail} alt="" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-105" />
                 <span className="absolute left-2 top-2 max-w-[85%] truncate rounded-md bg-black/75 px-2 py-1 text-[10px] font-bold text-fuchsia-200">{movie.category}</span>
@@ -161,7 +161,7 @@ export default function ShortDramaSection() {
           <h2 className="text-lg font-black">Playlist Queue</h2>
           <div className="space-y-2">
             {movies.slice(0, 8).map((movie, index) => (
-              <button key={movie.id} onClick={() => playMovie(movie)} className={\`flex w-full items-center gap-3 rounded-xl border p-2 text-left \${selectedVideo?.id === movie.id ? 'border-fuchsia-400 bg-fuchsia-500/10' : 'border-white/10 bg-zinc-900/70'}\`}>
+              <button key={movie.id} onClick={() => playMovie(movie)} className={`flex w-full items-center gap-3 rounded-xl border p-2 text-left ${selectedVideo?.id === movie.id ? 'border-fuchsia-400 bg-fuchsia-500/10' : 'border-white/10 bg-zinc-900/70'}`}>
                 <img src={movie.thumbnail} alt="" loading="lazy" className="h-14 w-24 rounded-lg object-cover" />
                 <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold">{movie.title}</span><span className="text-[10px] text-zinc-500">{movie.category}</span></span>
                 {selectedVideo?.id === movie.id ? <span className="text-[10px] font-bold text-fuchsia-300">PLAYING</span> : <Play className="size-4 shrink-0 text-zinc-400" />}
