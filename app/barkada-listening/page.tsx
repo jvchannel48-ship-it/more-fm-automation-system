@@ -1,12 +1,13 @@
 'use client'
 import Script from 'next/script'
+import {Suspense} from 'react'
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {useSearchParams} from 'next/navigation'
 import {Video,VideoOff,Mic,MicOff,Users,Share2,Radio,LogOut,Plus,Headphones} from 'lucide-react'
 
 declare global { interface Window { LivekitClient?: any } }
 type Member={id:string;name:string;video?:boolean}
-export default function BarkadaListeningPage(){
+function BarkadaListeningContent(){
  const params=useSearchParams()
  const roomRef=useRef<any>(null)
  const [roomName,setRoomName]=useState(params.get('room')||'')
@@ -104,4 +105,9 @@ export default function BarkadaListeningPage(){
  {error&&<p className="rounded-xl bg-red-950/60 p-3 text-sm text-red-200">{error}</p>}
  </section>}
  </main>
+}
+
+
+export default function BarkadaListeningPage(){
+ return <Suspense fallback={<main className="mx-auto min-h-screen max-w-3xl px-4 pt-6 pb-44 text-white">Loading Barkada Listening Party…</main>}><BarkadaListeningContent/></Suspense>
 }
