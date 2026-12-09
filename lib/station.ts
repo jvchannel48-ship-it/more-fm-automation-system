@@ -261,6 +261,8 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
       const seconds = parseDuration(item.duration ?? '')
       if (seconds < 120 || seconds > 420) return false
       if (isAIResult(item) || isLiveConcertResult(item) || !isAllowed(item.title, artist, Boolean(program.slowRockOnly))) return false
+      // During December, accept only clearly Filipino/Tagalog Christmas song titles.
+      if (program.christmasOnly && !/pasko|pamasko|himig ng pasko|sana ngayong pasko|pasko na sinta ko|araw-araw pasko/i.test(item.title)) return false
       return !playedIds.has(item.id) && !playedKeys.has(songKey(item.title, artist.name)) && !playedTodayTitles.has(songKey(item.title))
     })
 
