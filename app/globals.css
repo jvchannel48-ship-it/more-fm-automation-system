@@ -197,3 +197,7 @@ nav.fixed a:hover { color: rgb(165 243 252); background: rgb(34 211 238 / 9%); t
 .ysfm-lite-mode *, .ysfm-lite-mode *::before, .ysfm-lite-mode *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 
 :root.ysfm-lite-mode .radio-wave-bar { animation: none !important; transform: scaleY(.35); }
+
+/* Optional OLED pure-black surfaces for listener battery savings. */
+html.ysfm-oled-black, html.ysfm-oled-black body { background-color: #000 !important; color-scheme: dark; }
+html.ysfm-oled-black .glass-panel, html.ysfm-oled-black [data-card], html.ysfm-oled-black .bg-card { background-color: #000 !important; }
