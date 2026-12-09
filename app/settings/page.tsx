@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react'
 import Link from 'next/link'
 import {Bot,Cast,Clock,Globe,Save,Settings2,Info,Mic,Headphones,AlarmClock,Map,ShieldAlert,BatteryCharging,Palette,HardDrive,Wifi,Radio} from 'lucide-react'
+import {DeviceStorageAndApk} from '@/components/settings-device-storage'
 
 type Prefs={
  dataSaver:boolean;wifiOnly:boolean;quality:'low'|'normal'|'high';offline:boolean;backgroundPlay:boolean;nightVolumeLimiter:boolean;reconnectOnNetworkSwitch:boolean;liveNotifications:boolean;
@@ -41,6 +42,7 @@ export default function SettingsPage(){
  <header className="flex items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-[.22em] text-cyan-200">YS FM 107.1</p><h1 className="text-3xl font-black">Settings</h1></div></header>
  
  <div className="sticky top-2 z-30 rounded-2xl border border-cyan-300/25 bg-zinc-950/95 p-3 shadow-xl backdrop-blur"><label htmlFor="settings-search" className="mb-2 block text-sm font-bold">Search Settings</label><div className="relative"><input id="settings-search" type="search" value={settingsSearch} onChange={e=>setSettingsSearch(e.target.value)} placeholder="Search playback, audio, privacy, appearance..." className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 pr-12 text-sm outline-none focus:border-cyan-300"/><button type="button" aria-label="Clear settings search" onClick={()=>setSettingsSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 text-xs text-cyan-200">Clear</button></div></div>
+ <DeviceStorageAndApk/>
  <section className="glass-panel rounded-2xl border border-emerald-300/25 p-4"><div className="mb-3 flex items-center gap-2"><HardDrive className="text-emerald-200"/><h2 className="font-bold">Podcast Downloads</h2></div><Toggle label="Faster Download Mode" desc="Use optimized no-cache streaming and automatically retry a failed connection once. Actual speed still depends on your mobile signal and the podcast host." checked={prefs.fasterPodcastDownloads} onChange={v=>update({fasterPodcastDownloads:v})}/></section>
  <section className="glass-panel rounded-2xl border border-violet-300/25 p-4"><div className="mb-3 flex items-center gap-2"><Headphones className="text-violet-200"/><h2 className="font-bold">Podcast Playback & Smart Resume</h2></div>
  <Select label="Rewind / Forward Skip" value={prefs.podcastSkipSeconds} options={[{value:'15',label:'15 seconds'},{value:'30',label:'30 seconds'}]} onChange={v=>update({podcastSkipSeconds:v as Prefs['podcastSkipSeconds']})}/>
