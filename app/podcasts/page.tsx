@@ -50,17 +50,19 @@ export default function PodcastsPage(){
  const currentRef=useRef<Episode|null>(null)
  const episodesRef=useRef<Episode[]>([])
  useEffect(()=>{const el=document.getElementById('ysfm-podcast-audio') as HTMLAudioElement|null;if(!el)return;audio.current=el;const onTime=()=>{setProgress(el.currentTime);const ep=currentRef.current;try{const prefs=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');if(prefs.podcastAutoResume!==false&&ep){const map=JSON.parse(localStorage.getItem('ysfm-podcast-resume-v1')||'{}');map[ep.audioUrl]=el.currentTime;localStorage.setItem('ysfm-podcast-resume-v1',JSON.stringify(map))}}catch{}};const onMeta=()=>{setDuration(el.duration||0);const ep=currentRef.current;try{const prefs=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');const map=JSON.parse(localStorage.getItem('ysfm-podcast-resume-v1')||'{}');const point=prefs.podcastAutoResume===false?0:Number(map[ep?.audioUrl||'']||0);if(point>5&&Number.isFinite(el.duration)&&point<el.duration-5)el.currentTime=point}catch{}};const onPlay=()=>setPlaying(true);const onPause=()=>setPlaying(false);const onEnded=()=>setPlaying(false);const onError=()=>{setPlaying(false);setAudioError("The publisher's audio file could not be accessed. Try another episode.")};el.addEventListener('timeupdate',onTime);el.addEventListener('loadedmetadata',onMeta);el.addEventListener('play',onPlay);el.addEventListener('pause',onPause);el.addEventListener('ended',onEnded);el.addEventListener('error',onError);return()=>{el.removeEventListener('timeupdate',onTime);el.removeEventListener('loadedmetadata',onMeta);el.removeEventListener('play',onPlay);el.removeEventListener('pause',onPause);el.removeEventListener('ended',onEnded);el.removeEventListener('error',onError)}},[])
- useEffect(()=>{let lock:WakeLockSentinel|null=null;let cancelled=false;const release=()=>{if(lock){void lock.release().catch(()=>{});lock=null}};const acquire=async()=>{let enabled=false;try{enabled=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}').stayAwake===true}catch{};if(!enabled||!playing||document.visibilityState!=='visible'||!('wakeLock' in navigator)){release();return}try{lock=await (navigator as Navigator & {wakeLock:{request:(type:'screen')=>Promise<WakeLockSentinel>}}).wakeLock.request('screen');if(cancelled)release()}catch{release()}};const onVisibility=()=>{if(document.visibilityState==='visible')void acquire();else release()};void acquire();document.addEventListener('visibilitychange',onVisibility);const onSettings=()=>void acquire();window.addEventListener('ysfm-settings-updated',onSettings);return()=>{cancelled=true;release();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('ysfm-settings-updated',onSettings)}},[playing])
  const active=shows.find(s=>s.id===selected)!
  const filtered=useMemo(()=>shows.filter(s=>(s.name+' '+s.network+' '+s.category).toLowerCase().includes(search.toLowerCase())),[search])
  useEffect(()=>{try{setFavorites(JSON.parse(localStorage.getItem('ysfm-podcast-favorites')||'[]'))}catch{};if(typeof indexedDB!=='undefined'){const req=indexedDB.open('ysfm-podcast-downloads',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('episodes'))req.result.createObjectStore('episodes',{keyPath:'id'})};req.onsuccess=()=>{const db=req.result;const get=db.transaction('episodes','readonly').objectStore('episodes').getAll();get.onsuccess=()=>{const saved=get.result||[];setDownloadState(prev=>({...prev,...Object.fromEntries(saved.map((x:{id:string})=>[x.id,{percent:100,status:'done' as const}]))}));db.close()};get.onerror=()=>db.close()}}},[])
  useEffect(()=>{let cancelled=false;fetch('/api/podcasts/catalog',{cache:'force-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d?.artwork){setArtwork(prev=>({...d.artwork,...prev}))}}).catch(()=>{});return()=>{cancelled=true}},[])
  useEffect(()=>{setEpisodes([]);episodesRef.current=[];let cancelled=false;setLoading(true);setError('');fetch('/api/podcasts?show='+encodeURIComponent(active.id),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Episodes are temporarily unavailable.');return r.json()}).then(d=>{if(!cancelled){setEpisodes(d.episodes||[]);episodesRef.current=d.episodes||[];try{localStorage.setItem('ysfm-podcast-queue-v1',JSON.stringify((d.episodes||[]).map((x:Episode)=>({audioUrl:x.audioUrl,title:x.title,published:x.published,duration:x.duration}))))}catch{};setHasMore((d.episodes||[]).length===150);if(d.image)setArtwork(prev=>({...prev,[active.id]:d.image}))} }).catch(e=>{if(!cancelled)setError(e.message||'Unable to load episodes.')}).finally(()=>{if(!cancelled)setLoading(false)});return()=>{cancelled=true}},[selected])
  const loadOlder=()=>{if(loadingMore||!hasMore)return;setLoadingMore(true);fetch('/api/podcasts?show='+encodeURIComponent(active.id)+'&offset='+episodes.length,{cache:'no-store'}).then(r=>r.json()).then(d=>{const next=d.episodes||[];setEpisodes(prev=>{const merged=[...prev,...next];episodesRef.current=merged;try{localStorage.setItem('ysfm-podcast-queue-v1',JSON.stringify(merged.map(x=>({audioUrl:x.audioUrl,title:x.title,published:x.published,duration:x.duration}))))}catch{};return merged});setHasMore(next.length===150)}).catch(()=>setError('Unable to load older episodes right now.')).finally(()=>setLoadingMore(false))}
+ const syncDownloadProgress=(key:string,item:{id:string;title:string;show:string;showId:string;artworkUrl:string;percent:number;received:number;total:number;status:'downloading'}|null)=>{try{const map=JSON.parse(localStorage.getItem('ysfm-podcast-download-progress-v1')||'{}');if(item)map[key]=item;else delete map[key];localStorage.setItem('ysfm-podcast-download-progress-v1',JSON.stringify(map));window.dispatchEvent(new Event('ysfm-podcast-download-progress'))}catch{}}
  const downloadEpisode=async(ep:Episode)=>{
   if(downloadState[ep.audioUrl]?.status==='downloading'||downloadState[ep.audioUrl]?.status==='done')return
   setAudioError('')
   setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'downloading'}}))
+  let lastProgressAt=0
+  syncDownloadProgress(ep.audioUrl,{id:ep.audioUrl,title:ep.title,show:active.name,showId:active.id,artworkUrl:artwork[active.id]||'',percent:0,received:0,total:0,status:'downloading'})
   const fasterMode=(()=>{try{return JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}').fasterPodcastDownloads===true}catch{return false}})()
   const attempts=fasterMode?3:2
   try{
@@ -79,7 +81,9 @@ export default function PodcastsPage(){
       if(done)break
       chunks.push(value)
       received+=value.byteLength
-      setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:total?Math.min(99,Math.floor(received/total*100)):0,status:'downloading',received,total}}))
+      const percent=total?Math.min(99,Math.floor(received/total*100)):0
+      setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent,status:'downloading',received,total}}))
+      if(Date.now()-lastProgressAt>350||received===total){syncDownloadProgress(ep.audioUrl,{id:ep.audioUrl,title:ep.title,show:active.name,showId:active.id,artworkUrl:artwork[active.id]||'',percent,received,total,status:'downloading'});lastProgressAt=Date.now()}
      }
      const blob=new Blob(chunks,{type:response.headers.get('content-type')||'audio/mpeg'})
      if(!blob.size)throw new Error('The downloaded audio file is empty.')
@@ -100,12 +104,13 @@ export default function PodcastsPage(){
       }
      })
      saved=true
+     syncDownloadProgress(ep.audioUrl,null)
      setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:100,status:'done'}}))
-     router.push('/downloads')
     }catch(error){lastError=error;if(attempt+1<attempts)setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'downloading'}}))}
    }
    if(!saved)throw lastError instanceof Error?lastError:new Error('Download failed. Please try again.')
   }catch(e){
+   syncDownloadProgress(ep.audioUrl,null)
    setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'error',message:e instanceof Error?e.message:'Download failed. Check your connection and try again.'}}))
    setAudioError(e instanceof Error?e.message:'Download failed. Check your device storage or connection.')
   }
