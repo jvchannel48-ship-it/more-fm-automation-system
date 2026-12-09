@@ -11,11 +11,12 @@ type DailymotionVideo = {
   title: string
   thumbnail_360_url?: string
   duration?: number
+  allow_embed?: boolean
 }
 
 type DailymotionResponse = { list?: DailymotionVideo[] }
 
-const API = 'https://api.dailymotion.com/videos?fields=id,title,thumbnail_360_url,duration&limit=12&sort=recent&search='
+const API = 'https://api.dailymotion.com/videos?limit=12&sort=recent&flags=exportable&fields=id,title,thumbnail_360_url,duration,allow_embed&search='
 
 const categories = [
   { name: 'Short Drama', query: 'short drama', icon: Clapperboard, color: 'from-fuchsia-700 to-rose-950', mark: 'SD' },
@@ -56,7 +57,7 @@ export default function DramaPage() {
   const playerShellRef = useRef<HTMLDivElement>(null)
 
   const playerUrl = useMemo(() => selectedVideo
-    ? `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(selectedVideo.id)}&autoplay=1`
+    ? `https://www.dailymotion.com/embed/video/${encodeURIComponent(selectedVideo.id)}?autoplay=1`
     : '', [selectedVideo])
 
   // Debounced live search. Results update inside the lobby without opening another site.
@@ -80,7 +81,7 @@ export default function DramaPage() {
         })
         if (!response.ok) throw new Error(`Dailymotion search failed (${response.status}).`)
         const data = await response.json() as DailymotionResponse
-        setVideos(Array.isArray(data.list) ? data.list.filter(item => item?.id && item?.title) : [])
+        setVideos(Array.isArray(data.list) ? data.list.filter(v => v?.id && v?.title && v.allow_embed !== false) : [])
       } catch (err) {
         if (!controller.signal.aborted) {
           setVideos([])
@@ -229,19 +230,7 @@ export default function DramaPage() {
         )}
       </section>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between"><h2 className="text-lg font-bold">Explore Categories</h2><span className="text-xs text-zinc-500">Tap to search</span></div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {categories.map(category => {
-            const Icon = category.icon
-            return <button key={category.name} onClick={() => { setActiveCategory(category.name); setQuery(category.query) }} className={`relative flex min-h-28 flex-col justify-between overflow-hidden rounded-2xl border p-3 text-left transition active:scale-[.98] ${activeCategory === category.name ? 'border-fuchsia-300/70 ring-1 ring-fuchsia-300/30' : 'border-white/10'} bg-gradient-to-br ${category.color}`}>
-              <span className="flex size-10 items-center justify-center rounded-xl bg-black/25"><Icon className="size-6" /></span>
-              <span className="text-sm font-extrabold">{category.name}</span>
-              <span className="absolute right-2 top-2 text-[9px] font-black tracking-widest text-white/35">{category.mark}</span>
-            </button>
-          })}
-        </div>
-      </section>
+      
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold">Featured Collections</h2>
@@ -269,7 +258,7 @@ export default function DramaPage() {
             <div id="drama-player" ref={playerShellRef} className={`relative w-full overflow-hidden rounded-2xl bg-black ${theaterMode ? 'mx-auto max-h-[90vh] max-w-6xl' : ''}`}>
               <div className="aspect-video w-full">
                 {playing ? (
-                  <iframe key={selectedVideo.id} title={selectedVideo.title} src={playerUrl} className="size-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+                  <iframe key={selectedVideo.id} title={selectedVideo.title} src={playerUrl} className="size-full border-0" referrerPolicy="no-referrer-when-downgrade" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
                 ) : (
                   <button onClick={() => setPlaying(true)} className="relative flex size-full items-center justify-center bg-gradient-to-br from-zinc-900 to-black text-white">
                     {selectedVideo.thumbnail_360_url && <img src={selectedVideo.thumbnail_360_url} alt="" className="absolute inset-0 size-full object-cover opacity-45" />}
@@ -281,6 +270,7 @@ export default function DramaPage() {
               </div>
               <button onClick={toggleTheater} aria-label={theaterMode ? 'Exit theater mode' : 'Rotate player to theater mode'} title="Rotate / Theater mode" className="absolute right-2 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-xl border border-white/30 bg-black/75 text-white shadow-lg backdrop-blur"><RotateCw className="size-5" /></button>
             </div>
+            <a href={`https://www.dailymotion.com/video/${encodeURIComponent(selectedVideo.id)}`} target="_blank" rel="noreferrer" className="inline-block text-xs font-semibold text-fuchsia-300 underline underline-offset-4">Open video directly if blocked</a>
             {theaterMode && <p className="mt-3 text-center text-xs text-zinc-400">Tap the rotate button again to exit theater mode.</p>}
           </div>
         </section>
@@ -307,7 +297,6 @@ export default function DramaPage() {
         </section>
       )}
 
-      <p className="text-[11px] leading-relaxed text-zinc-500">Search and playback are provided by Dailymotion. The HD label identifies the movie-card style only; actual video quality depends on the source upload. Some videos may be private, restricted, or unavailable for embedding.</p>
     </main>
   )
 }
