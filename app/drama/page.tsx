@@ -165,6 +165,12 @@ export default function DramaPage() {
   }
 
   useEffect(() => {
+    if (selectedVideo && !theaterMode) {
+      document.getElementById('drama-player')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [selectedVideo, theaterMode])
+
+  useEffect(() => {
     const onFullscreenChange = () => {
       if (!document.fullscreenElement) setTheaterMode(false)
     }
@@ -258,12 +264,9 @@ export default function DramaPage() {
                 <p className="text-xs font-bold uppercase tracking-widest text-fuchsia-300">Now Playing</p>
                 <h2 className="truncate font-bold">{selectedVideo.title}</h2>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <button onClick={toggleTheater} aria-label={theaterMode ? 'Exit theater mode' : 'Rotate player to theater mode'} title="Rotate / Theater mode" className="flex size-10 items-center justify-center rounded-xl border border-fuchsia-300/30 bg-zinc-900 text-fuchsia-200"><RotateCw className="size-5" /></button>
-                <button onClick={() => { setSelectedVideo(null); setPlaying(false); setTheaterMode(false) }} aria-label="Close player" className="flex size-10 items-center justify-center rounded-xl border border-white/10 bg-zinc-900 text-zinc-300"><X className="size-5" /></button>
-              </div>
+              <button onClick={() => { setSelectedVideo(null); setPlaying(false); setTheaterMode(false) }} aria-label="Close player" className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-zinc-900 text-zinc-300"><X className="size-5" /></button>
             </div>
-            <div ref={playerShellRef} className={`relative w-full overflow-hidden rounded-2xl bg-black ${theaterMode ? 'mx-auto max-h-[90vh] max-w-6xl' : ''}`}>
+            <div id="drama-player" ref={playerShellRef} className={`relative w-full overflow-hidden rounded-2xl bg-black ${theaterMode ? 'mx-auto max-h-[90vh] max-w-6xl' : ''}`}>
               <div className="aspect-video w-full">
                 {playing ? (
                   <iframe key={selectedVideo.id} title={selectedVideo.title} src={playerUrl} className="size-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
@@ -276,6 +279,7 @@ export default function DramaPage() {
                   </button>
                 )}
               </div>
+              <button onClick={toggleTheater} aria-label={theaterMode ? 'Exit theater mode' : 'Rotate player to theater mode'} title="Rotate / Theater mode" className="absolute right-2 top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-xl border border-white/30 bg-black/75 text-white shadow-lg backdrop-blur"><RotateCw className="size-5" /></button>
             </div>
             {theaterMode && <p className="mt-3 text-center text-xs text-zinc-400">Tap the rotate button again to exit theater mode.</p>}
           </div>
