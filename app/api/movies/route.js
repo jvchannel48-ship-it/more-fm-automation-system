@@ -24,7 +24,7 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url)
   const query = (searchParams.get('q') || '').trim() || 'full movie'
   const redditUrl = new URL(
-    \`https://www.reddit.com/r/\${SUBREDDITS}/search.json\`
+    `https://www.reddit.com/r/${SUBREDDITS}/search.json`
   )
   redditUrl.searchParams.set('q', query)
   redditUrl.searchParams.set('restrict_sr', '1')
@@ -42,7 +42,7 @@ export async function GET(request) {
 
     if (!response.ok) {
       return Response.json(
-        { error: \`Reddit search unavailable (HTTP \${response.status}). Please try again shortly.\` },
+        { error: `Reddit search unavailable (HTTP ${response.status}). Please try again shortly.` },
         { status: response.status === 429 ? 503 : 502 }
       )
     }
@@ -63,7 +63,7 @@ export async function GET(request) {
       movies.push({
         id: videoId,
         title: String(post.title || 'Untitled movie').replace(/\s+/g, ' ').trim(),
-        thumbnail: \`https://img.youtube.com/vi/\${videoId}/hqdefault.jpg\`,
+        thumbnail: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
         category: post.link_flair_text || post.subreddit || 'Movie',
       })
     }
