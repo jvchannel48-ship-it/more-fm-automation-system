@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import {useEffect,useState} from 'react'
 import {Music2,Podcast,Settings,Download} from 'lucide-react'
-type Key='home'|'midioke'|'podcasts'|'downloads'|'drama'|'settings'
+type Key='home'|'midioke'|'podcasts'|'downloads'|'settings'
 type Setting={enabled:boolean;notFound:boolean}
 type Config=Record<Key,Setting>
 const defaults:Config={home:{enabled:true,notFound:false},midioke:{enabled:true,notFound:false},podcasts:{enabled:true,notFound:false},downloads:{enabled:true,notFound:false},settings:{enabled:true,notFound:false}}
