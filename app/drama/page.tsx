@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Clapperboard, Search, Play, RotateCw, Film, Heart, Flame, Smile,
+  Clapperboard, Search, Play, RotateCw, Film,
   X, Loader2, ListVideo, Clock3
 } from 'lucide-react'
 
