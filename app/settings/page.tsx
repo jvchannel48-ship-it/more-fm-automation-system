@@ -124,7 +124,7 @@ export default function SettingsPage(){
  <Toggle label="Anonymous Usage & Zero-Account Mode" desc="Save core preferences on this device without an email address or phone number. Admin features may still require an admin login." checked={prefs.anonymousMode} onChange={v=>update({anonymousMode:v})}/>
  </section>
  <section className="glass-panel rounded-2xl p-4"><div className="mb-3 flex items-center gap-2"><Palette/><h2 className="font-bold">Seasonal Holidays 2026</h2></div>
- <Select label="Seasonal Player Theme" value={prefs.seasonalTheme} options={[{value:'none',label:'Standard YS FM'},{value:'christmas-2026',label:'Christmas 2026'},{value:'new-year-2026',label:'New Year 2026'},{value:'valentines-2026',label:'Valentine Love 2026'}]} onChange={v=>update({seasonalTheme:v})} desc="Appearance preference only; this does not change the radio schedule or music rotation."/>
+ <Select label="Seasonal Player Theme" value={prefs.seasonalTheme} options={[{value:'none',label:'Standard YS FM'},{value:'halloween-2026',label:'Halloween 2026'},{value:'all-saints-2026',label:'All Saints / Undas 2026'},{value:'christmas-2026',label:'Christmas 2026'},{value:'new-year-2026',label:'New Year 2026–2027'},{value:'valentines-2026',label:'Valentine Love 2026'}]} onChange={v=>update({seasonalTheme:v})} desc="Appearance preference only; this does not change the radio schedule or music rotation."/>
  </section>
 
  <section className="glass-panel rounded-2xl p-4"><div className="mb-3 flex items-center gap-2"><Palette/><h2 className="font-bold">Android Auto, Mini Player & Radio Skin</h2></div>
