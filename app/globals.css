@@ -201,3 +201,8 @@ nav.fixed a:hover { color: rgb(165 243 252); background: rgb(34 211 238 / 9%); t
 /* Optional OLED pure-black surfaces for listener battery savings. */
 html.ysfm-oled-black, html.ysfm-oled-black body { background-color: #000 !important; color-scheme: dark; }
 html.ysfm-oled-black .glass-panel, html.ysfm-oled-black [data-card], html.ysfm-oled-black .bg-card { background-color: #000 !important; }
+
+/* Car Mode: keep embedded movie audio running while removing distracting video surfaces. */
+html.ysfm-car-mode video, html.ysfm-car-mode iframe { visibility: hidden !important; }
+html.ysfm-car-mode.ysfm-car-night { background: #000 !important; color-scheme: dark; }
+html.ysfm-car-mode.ysfm-car-night body { filter: brightness(.72); }
