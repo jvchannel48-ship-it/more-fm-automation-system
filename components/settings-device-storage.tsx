@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useState} from 'react'
 import Link from 'next/link'
-import {HardDrive,RefreshCw,Download,Smartphone,AlertCircle} from 'lucide-react'
+import {HardDrive,RefreshCw,Download} from 'lucide-react'
 
 type StorageInfo={used:number;quota:number;free:number;downloadCount:number;downloadBytes:number}
 const format=(n:number)=>n>=1024**3?(n/1024**3).toFixed(2)+' GB':n>=1024**2?(n/1024**2).toFixed(1)+' MB':(n/1024).toFixed(0)+' KB'
@@ -41,11 +41,6 @@ export function DeviceStorageAndApk(){
    <p className="mt-2 text-xs text-muted-foreground">{status}</p>
   </div>
   <Link href="/downloads" className="flex items-center justify-center gap-2 rounded-xl border border-emerald-300/30 px-4 py-3 text-sm font-bold text-emerald-100"><Download className="size-4"/> Manage downloaded podcasts</Link>
-  <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3">
-   <div className="flex items-center gap-2"><Smartphone className="size-5 text-cyan-200"/><h3 className="font-bold">YS FM APK</h3><span className="ml-auto rounded-full bg-cyan-300/15 px-2 py-1 text-xs font-black text-cyan-100">v1.3</span></div>
-   <p className="mt-2 text-sm font-semibold">YS FM · Single app package</p>
-   <p className="mt-1 text-xs leading-5 text-muted-foreground">The APK file has not been uploaded to this project yet. The download button will be enabled when the actual signed APK is added. This website can already be installed as an app using your browser’s Add to Home Screen option.</p>
-   <div className="mt-3 flex items-start gap-2 text-xs text-amber-200"><AlertCircle className="mt-0.5 size-4 shrink-0"/>No placeholder or broken APK link will be shown.</div>
-  </div>
+
  </section>
 }
