@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Clapperboard, Search, Play, RotateCw, Film, Heart, Flame, Smile,
-  Tv, Sparkles, X, Loader2, ChevronLeft, ListVideo, Clock3
+  X, Loader2, ListVideo, Clock3
 } from 'lucide-react'
 
 type DailymotionVideo = {
@@ -17,16 +17,6 @@ type DailymotionVideo = {
 type DailymotionResponse = { list?: DailymotionVideo[] }
 
 const API = 'https://api.dailymotion.com/videos?limit=12&sort=recent&flags=exportable&fields=id,title,thumbnail_360_url,duration,allow_embed&search='
-
-const categories = [
-  { name: 'Short Drama', query: 'short drama', icon: Clapperboard, color: 'from-fuchsia-700 to-rose-950', mark: 'SD' },
-  { name: 'HD Movies', query: 'HD full movie', icon: Film, color: 'from-sky-700 to-blue-950', mark: 'HD' },
-  { name: 'Love & Romance', query: 'romance short film', icon: Heart, color: 'from-pink-700 to-red-950', mark: 'LOVE' },
-  { name: 'Action & Adventure', query: 'action movie', icon: Flame, color: 'from-orange-700 to-amber-950', mark: 'ACTION' },
-  { name: 'Comedy & Lifestyle', query: 'comedy short film', icon: Smile, color: 'from-yellow-700 to-orange-950', mark: 'FUN' },
-  { name: 'K-Drama & C-Drama', query: 'K drama mini series', icon: Tv, color: 'from-violet-700 to-indigo-950', mark: 'K/C' },
-  { name: 'Filipino Stories', query: 'Tagalog Filipino drama', icon: Sparkles, color: 'from-emerald-700 to-teal-950', mark: 'PH' },
-]
 
 const featured = [
   { title: 'Romance Mini Series', subtitle: 'Love • Drama • Episodes', query: 'romance mini series' },
@@ -53,7 +43,6 @@ export default function DramaPage() {
   const [episodeError, setEpisodeError] = useState('')
   const [playing, setPlaying] = useState(false)
   const [theaterMode, setTheaterMode] = useState(false)
-  const [activeCategory, setActiveCategory] = useState('Short Drama')
   const playerShellRef = useRef<HTMLDivElement>(null)
 
   const playerUrl = useMemo(() => selectedVideo
@@ -120,7 +109,7 @@ export default function DramaPage() {
         return response.json() as Promise<DailymotionResponse>
       })
       .then(data => {
-        const related = Array.isArray(data.list) ? data.list.filter(item => item?.id && item.id !== selectedVideo.id) : []
+        const related = Array.isArray(data.list) ? data.list.filter(item => item?.id && item.id !== selectedVideo.id && item.allow_embed !== false) : []
         setEpisodes(related)
       })
       .catch(err => {
@@ -236,7 +225,7 @@ export default function DramaPage() {
         <h2 className="text-lg font-bold">Featured Collections</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {featured.map((item, index) => (
-            <button key={item.title} onClick={() => { setActiveCategory(item.title); setQuery(item.query) }} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-zinc-900/80 p-3 text-left">
+            <button key={item.title} onClick={() => setQuery(item.query)} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-zinc-900/80 p-3 text-left">
               <span className={`flex size-16 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${['from-rose-600 to-violet-950','from-amber-500 to-red-950','from-slate-500 to-indigo-950','from-emerald-600 to-blue-950'][index]}`}><Film className="size-7" /></span>
               <span className="min-w-0 flex-1"><b className="block text-sm">{item.title}</b><small className="text-zinc-400">{item.subtitle}</small></span>
               <Search className="size-5 text-fuchsia-300" />
