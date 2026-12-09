@@ -486,7 +486,7 @@ export const PROGRAMS: Record<ProgramId, Program> = {
     pools: { english: [], tagalog: CHRISTMAS_TAGALOG },
     variants: {
       english: [],
-      tagalog: ['Christmas song OPM', 'Pasko official audio', 'Christmas OPM'],
+      tagalog: ['Tagalog Christmas song Pasko', 'OPM Pasko official audio', 'Mga awiting Pamasko Tagalog'],
     },
     christmasOnly: true,
   },
@@ -545,13 +545,9 @@ export function programAt(ms: number, songCount = 0): Program {
     // Off-air window: midnight to 4:00 AM, Manila time.
   if (hour >= SIGN_OFF_HOUR && hour < SIGN_ON_HOUR) return PROGRAMS['off-air']
 
-  // Seasonal Christmas songs remain in the regular love-song rotation only.
-  const christmasSlot = month >= 8 && month <= 10
-    ? songCount % 8 === 0
-    : month === 11
-      ? songCount % 10 === 0
-      : false
-  if (christmasSlot) return PROGRAMS.christmas
+  // December 1–31 (Manila time): all-day Tagalog Christmas music.
+  // January 1 onward automatically returns to the regular English/Tagalog rotation.
+  if (month === 11) return PROGRAMS.christmas
   return PROGRAMS['love-mix']
 }
 
