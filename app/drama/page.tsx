@@ -1,7 +1,7 @@
 'use client'
 
 import {useMemo,useState} from 'react'
-import {Clapperboard,Search,Play,ExternalLink,RotateCw,Maximize2,Minimize2,Film,Heart,Flame,Smile, Tv, Sparkles, X} from 'lucide-react'
+import {Clapperboard,Search,Play,ExternalLink,Maximize2,Minimize2,Film,Heart,Flame,Smile, Tv, Sparkles, X} from 'lucide-react'
 
 const categories=[
  {name:'Short Drama',query:'short drama full episodes',icon:Clapperboard,color:'from-fuchsia-700 to-rose-950',mark:'SD'},
@@ -18,7 +18,7 @@ const picks=[
  {title:'Mystery & Revenge',sub:'Thriller • Suspense',q:'mystery revenge short drama full episodes'},
  {title:'Pinoy Short Films',sub:'Filipino • Drama',q:'Filipino short film full movie'}
 ]
-function videoId(input:string){const v=input.trim();if(/^[\w-]{11}$/.test(v))return v;try{const u=new URL(v);if(u.hostname.includes('youtu.be'))return u.pathname.split('/').filter(Boolean)[0]||'';if(u.searchParams.get('v'))return u.searchParams.get('v')||'';const parts=u.pathname.split('/').filter(Boolean);const i=parts.findIndex(x=>['embed','shorts','live'].includes(x));return i>=0?parts[i+1]||'':''}catch{return ''}}
+function embedUrl(input:string){const v=input.trim();if(/^[\\w-]{11}$/.test(v))return 'https://www.youtube-nocookie.com/embed/'+v+'?playsinline=1&rel=0';try{const u=new URL(v);const list=u.searchParams.get('list');if(list)return 'https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(list);let id='';if(u.hostname.includes('youtu.be'))id=u.pathname.split('/').filter(Boolean)[0]||'';else if(u.searchParams.get('v'))id=u.searchParams.get('v')||'';else{const parts=u.pathname.split('/').filter(Boolean);const i=parts.findIndex(x=>['embed','shorts','live'].includes(x));id=i>=0?parts[i+1]||'':''}return /^[\\w-]{11}$/.test(id)?'https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0':''}catch{return ''}}
 export default function DramaPage(){
  const [search,setSearch]=useState('')
  const [videoInput,setVideoInput]=useState('')
