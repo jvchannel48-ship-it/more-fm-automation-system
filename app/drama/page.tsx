@@ -1,44 +1,309 @@
 'use client'
 
-import {useMemo,useState} from 'react'
-import {Clapperboard,Search,Play,ExternalLink,Maximize2,Minimize2,Film,Heart,Flame,Smile, Tv, Sparkles, X} from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Clapperboard, Search, Play, RotateCw, Film, Heart, Flame, Smile,
+  Tv, Sparkles, X, Loader2, ChevronLeft, ListVideo, Clock3
+} from 'lucide-react'
 
-const categories=[
- {name:'Short Drama',query:'short drama full episodes',icon:Clapperboard,color:'from-fuchsia-700 to-rose-950',mark:'SD'},
- {name:'HD Movies',query:'full HD movies official channel',icon:Film,color:'from-sky-700 to-blue-950',mark:'HD'},
- {name:'Love & Romance',query:'romance short film full movie',icon:Heart,color:'from-pink-700 to-red-950',mark:'LOVE'},
- {name:'Action & Adventure',query:'action short film full movie',icon:Flame,color:'from-orange-700 to-amber-950',mark:'ACTION'},
- {name:'Comedy & Lifestyle',query:'comedy short film full episodes',icon:Smile,color:'from-yellow-700 to-orange-950',mark:'FUN'},
- {name:'K-Drama & C-Drama',query:'Korean Chinese mini drama official full episodes',icon:Tv,color:'from-violet-700 to-indigo-950',mark:'K/C'},
- {name:'Filipino Stories',query:'Filipino short film full episodes',icon:Sparkles,color:'from-emerald-700 to-teal-950',mark:'PH'}
+type DailymotionVideo = {
+  id: string
+  title: string
+  thumbnail_360_url?: string
+  duration?: number
+}
+
+type DailymotionResponse = { list?: DailymotionVideo[] }
+
+const API = 'https://api.dailymotion.com/videos?fields=id,title,thumbnail_360_url,duration&limit=12&sort=recent&search='
+
+const categories = [
+  { name: 'Short Drama', query: 'short drama', icon: Clapperboard, color: 'from-fuchsia-700 to-rose-950', mark: 'SD' },
+  { name: 'HD Movies', query: 'HD full movie', icon: Film, color: 'from-sky-700 to-blue-950', mark: 'HD' },
+  { name: 'Love & Romance', query: 'romance short film', icon: Heart, color: 'from-pink-700 to-red-950', mark: 'LOVE' },
+  { name: 'Action & Adventure', query: 'action movie', icon: Flame, color: 'from-orange-700 to-amber-950', mark: 'ACTION' },
+  { name: 'Comedy & Lifestyle', query: 'comedy short film', icon: Smile, color: 'from-yellow-700 to-orange-950', mark: 'FUN' },
+  { name: 'K-Drama & C-Drama', query: 'K drama mini series', icon: Tv, color: 'from-violet-700 to-indigo-950', mark: 'K/C' },
+  { name: 'Filipino Stories', query: 'Tagalog Filipino drama', icon: Sparkles, color: 'from-emerald-700 to-teal-950', mark: 'PH' },
 ]
-const picks=[
- {title:'Romance Mini Series',sub:'Love • Drama • Episodes',q:'romance mini drama full episodes official'},
- {title:'Billionaire & CEO Stories',sub:'Short Drama • Series',q:'CEO billionaire short drama full episodes'},
- {title:'Mystery & Revenge',sub:'Thriller • Suspense',q:'mystery revenge short drama full episodes'},
- {title:'Pinoy Short Films',sub:'Filipino • Drama',q:'Filipino short film full movie'}
+
+const featured = [
+  { title: 'Romance Mini Series', subtitle: 'Love • Drama • Episodes', query: 'romance mini series' },
+  { title: 'Billionaire & CEO Stories', subtitle: 'Short Drama • Series', query: 'billionaire CEO drama' },
+  { title: 'Mystery & Revenge', subtitle: 'Thriller • Suspense', query: 'mystery revenge drama' },
+  { title: 'Pinoy Short Films', subtitle: 'Filipino • Drama', query: 'Pinoy Tagalog short film' },
 ]
-function embedUrl(input:string){const v=input.trim();if(/^[\\w-]{11}$/.test(v))return 'https://www.youtube-nocookie.com/embed/'+v+'?playsinline=1&rel=0';try{const u=new URL(v);const list=u.searchParams.get('list');if(list)return 'https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(list);let id='';if(u.hostname.includes('youtu.be'))id=u.pathname.split('/').filter(Boolean)[0]||'';else if(u.searchParams.get('v'))id=u.searchParams.get('v')||'';else{const parts=u.pathname.split('/').filter(Boolean);const i=parts.findIndex(x=>['embed','shorts','live'].includes(x));id=i>=0?parts[i+1]||'':''}return /^[\\w-]{11}$/.test(id)?'https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1&rel=0':''}catch{return ''}}
-export default function DramaPage(){
- const [search,setSearch]=useState('')
- const [videoInput,setVideoInput]=useState('')
- const [activeVideo,setActiveVideo]=useState('')
- const [videoTitle,setVideoTitle]=useState('Choose a movie or short drama')
- const [mini,setMini]=useState(false)
- const [showPlayer,setShowPlayer]=useState(false)
- const [selected,setSelected]=useState('Short Drama')
- const embed=useMemo(()=>embedUrl(activeVideo),[activeVideo])
- const searchYouTube=(q:string)=>{const term=q.trim();if(!term)return;window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(term),'_blank','noopener,noreferrer')}
- const loadVideo=()=>{const src=embedUrl(videoInput);if(!src){searchYouTube(videoInput);return}setActiveVideo(videoInput);setVideoTitle('YouTube video');setShowPlayer(true);setMini(false)}
- const choose=(name:string,q:string)=>{setSelected(name);setSearch(q);searchYouTube(q)}
- return <main className="mx-auto min-h-screen max-w-5xl space-y-5 px-4 pb-40 pt-5 text-white">
-  <header className="flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.28em] text-fuchsia-300">YS FM Entertainment</p><h1 className="mt-1 text-3xl font-black tracking-tight">Short Drama</h1><p className="mt-1 text-sm text-zinc-400">Movies, mini-series and short video playlists</p></div><div className="flex size-14 items-center justify-center rounded-2xl border border-fuchsia-300/30 bg-gradient-to-br from-fuchsia-500/30 to-indigo-500/20"><Clapperboard className="size-7 text-fuchsia-200"/></div></header>
-  <form onSubmit={e=>{e.preventDefault();searchYouTube(search)}} className="flex gap-2 rounded-2xl border border-white/10 bg-zinc-900 p-2"><Search className="ml-2 mt-2.5 size-5 shrink-0 text-zinc-400"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search movie, drama, actor or episode..." className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm outline-none"/><button className="rounded-xl bg-fuchsia-500 px-4 text-sm font-bold text-white">Search</button></form>
-  <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="text-lg font-bold">Explore Categories · {selected}</h2><span className="text-xs text-zinc-500">Tap to browse</span></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{categories.map(c=>{const Icon=c.icon;return <button key={c.name} onClick={()=>choose(c.name,c.query)} className={`relative flex min-h-28 flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${c.color} p-3 text-left transition active:scale-[.98]`}><span className="flex size-10 items-center justify-center rounded-xl bg-black/25"><Icon className="size-6"/></span><span className="text-sm font-extrabold">{c.name}</span><span className="absolute right-2 top-2 text-[9px] font-black tracking-widest text-white/35">{c.mark}</span></button>})}</div></section>
-  <section className="space-y-3"><h2 className="text-lg font-bold">Featured Playlists</h2><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{picks.map((p,i)=><button key={p.title} onClick={()=>choose(p.title,p.q)} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-zinc-900/80 p-3 text-left"><div className={`flex size-16 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${['from-rose-600 to-violet-950','from-amber-500 to-red-950','from-slate-500 to-indigo-950','from-emerald-600 to-blue-950'][i]}`}><Film className="size-7"/></div><span className="min-w-0 flex-1"><b className="block text-sm">{p.title}</b><small className="text-zinc-400">{p.sub}</small></span><Play className="size-5 text-fuchsia-300"/></button>)}</div></section>
-  <section className="space-y-3 rounded-2xl border border-white/10 bg-zinc-900/70 p-4"><div><h2 className="font-bold">Play a YouTube Video</h2><p className="mt-1 text-xs text-zinc-400">Paste a YouTube video, Shorts, or playlist link to play it here in a 16:9 player.</p></div><div className="flex gap-2"><input value={videoInput} onChange={e=>setVideoInput(e.target.value)} placeholder="Paste YouTube link or video ID" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/50 px-3 py-3 text-sm outline-none focus:border-fuchsia-400"/><button onClick={loadVideo} className="rounded-xl bg-fuchsia-500 px-4 text-sm font-bold">Play</button></div><button onClick={()=>searchYouTube(search||'short drama full episodes')} className="inline-flex items-center gap-2 text-xs font-semibold text-fuchsia-200">Find videos on YouTube <ExternalLink className="size-3"/></button></section>
-  {showPlayer&&embed&&<section className="space-y-2"><div className="flex items-center justify-between"><div className="min-w-0"><h2 className="font-bold">Now Playing</h2><p className="truncate text-xs text-zinc-400">{videoTitle}</p></div><button onClick={()=>setShowPlayer(false)} aria-label="Close player" className="rounded-lg p-2 text-zinc-400"><X className="size-4"/></button></div><div className={`relative overflow-hidden rounded-2xl bg-black ${mini?'max-w-xs':'w-full'}`}><div className="aspect-video w-full"><iframe key={embed} title="YS FM Short Drama video" src={embed} className="size-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/></div></div></section>}
-  <p className="text-[11px] leading-relaxed text-zinc-500">Videos are played through YouTube's official embedded player. Some videos may not allow embedding or may be age-restricted; open them on YouTube if playback is blocked.</p>
-  {showPlayer&&embed&&<button onClick={()=>setMini(v=>!v)} aria-label="Toggle mini player" className="fixed right-4 top-1/2 z-40 flex size-12 -translate-y-1/2 items-center justify-center rounded-full border border-fuchsia-300/40 bg-zinc-950/95 text-fuchsia-200 shadow-xl transition-transform duration-500" style={{transform:`translateY(-50%) rotate(${mini?180:0}deg)`}}>{mini?<Maximize2 className="size-5"/>:<Minimize2 className="size-5"/>}</button>}
- </main>
+
+function formatDuration(seconds?: number) {
+  if (!seconds || !Number.isFinite(seconds)) return ''
+  const mins = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+  return mins > 0 ? `${mins}:${String(secs).padStart(2, '0')}` : `${secs}s`
+}
+
+export default function DramaPage() {
+  const [query, setQuery] = useState('short drama')
+  const [videos, setVideos] = useState<DailymotionVideo[]>([])
+  const [episodes, setEpisodes] = useState<DailymotionVideo[]>([])
+  const [selectedVideo, setSelectedVideo] = useState<DailymotionVideo | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [episodesLoading, setEpisodesLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [episodeError, setEpisodeError] = useState('')
+  const [playing, setPlaying] = useState(false)
+  const [theaterMode, setTheaterMode] = useState(false)
+  const [activeCategory, setActiveCategory] = useState('Short Drama')
+  const playerShellRef = useRef<HTMLDivElement>(null)
+
+  const playerUrl = useMemo(() => selectedVideo
+    ? `https://geo.dailymotion.com/player.html?video=${encodeURIComponent(selectedVideo.id)}&autoplay=1`
+    : '', [selectedVideo])
+
+  // Debounced live search. Results update inside the lobby without opening another site.
+  useEffect(() => {
+    const term = query.trim()
+    if (!term) {
+      setVideos([])
+      setError('')
+      setLoading(false)
+      return
+    }
+
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const response = await fetch(API + encodeURIComponent(term), {
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        })
+        if (!response.ok) throw new Error(`Dailymotion search failed (${response.status}).`)
+        const data = await response.json() as DailymotionResponse
+        setVideos(Array.isArray(data.list) ? data.list.filter(item => item?.id && item?.title) : [])
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setVideos([])
+          setError(err instanceof Error ? err.message : 'Unable to load videos. Please try again.')
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }, 350)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query])
+
+  // Fetch related videos as an episode queue when a title is selected.
+  useEffect(() => {
+    if (!selectedVideo) {
+      setEpisodes([])
+      setEpisodeError('')
+      return
+    }
+
+    const controller = new AbortController()
+    const relatedQuery = `${selectedVideo.title} episode`
+    setEpisodesLoading(true)
+    setEpisodeError('')
+
+    fetch(API + encodeURIComponent(relatedQuery), {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    })
+      .then(response => {
+        if (!response.ok) throw new Error('Could not load related episodes.')
+        return response.json() as Promise<DailymotionResponse>
+      })
+      .then(data => {
+        const related = Array.isArray(data.list) ? data.list.filter(item => item?.id && item.id !== selectedVideo.id) : []
+        setEpisodes(related)
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) {
+          setEpisodes([])
+          setEpisodeError(err instanceof Error ? err.message : 'Related episodes are unavailable.')
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setEpisodesLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [selectedVideo])
+
+  function chooseVideo(video: DailymotionVideo) {
+    setSelectedVideo(video)
+    setPlaying(false)
+    setTheaterMode(false)
+  }
+
+  async function toggleTheater() {
+    const next = !theaterMode
+    setTheaterMode(next)
+    if (next) {
+      try {
+        await playerShellRef.current?.requestFullscreen?.()
+        const orientation = screen.orientation as ScreenOrientation & { lock?: (orientation: string) => Promise<void> }
+        await orientation.lock?.('landscape')
+      } catch {
+        // Fullscreen/orientation locking is not supported by every mobile browser.
+        // The fixed theater layout remains available as a fallback.
+      }
+    } else {
+      try {
+        const orientation = screen.orientation as ScreenOrientation & { unlock?: () => void }
+        orientation.unlock?.()
+        if (document.fullscreenElement) await document.exitFullscreen()
+      } catch {
+        // Browser may already have exited fullscreen.
+      }
+    }
+  }
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) setTheaterMode(false)
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange)
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange)
+  }, [])
+
+  return (
+    <main className="mx-auto min-h-screen max-w-6xl space-y-6 px-4 pb-36 pt-5 text-white">
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[.28em] text-fuchsia-300">YS FM Entertainment</p>
+          <h1 className="mt-1 text-3xl font-black tracking-tight">Short Drama</h1>
+          <p className="mt-1 text-sm text-zinc-400">Discover movies, mini-series and episodes</p>
+        </div>
+        <div className="flex size-14 items-center justify-center rounded-2xl border border-fuchsia-300/30 bg-gradient-to-br from-fuchsia-500/30 to-indigo-500/20">
+          <Clapperboard className="size-7 text-fuchsia-200" />
+        </div>
+      </header>
+
+      <form onSubmit={event => event.preventDefault()} className="sticky top-2 z-20 flex gap-2 rounded-2xl border border-white/10 bg-zinc-900/95 p-2 shadow-xl backdrop-blur">
+        <Search className="ml-2 mt-2.5 size-5 shrink-0 text-zinc-400" />
+        <input
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          placeholder="Search Pinoy drama, short film, Tagalog movie, actor..."
+          aria-label="Search movies and dramas"
+          className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm outline-none"
+        />
+        {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="rounded-lg px-2 text-zinc-400"><X className="size-4" /></button>}
+        {loading && <Loader2 className="mr-2 mt-2 size-5 animate-spin text-fuchsia-300" />}
+      </form>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">{query.trim() ? 'Live Search Results' : 'Discover Movies'}</h2>
+          <span className="text-xs text-zinc-500">Dailymotion · Live</span>
+        </div>
+        {error && <p role="alert" className="rounded-xl border border-red-400/20 bg-red-950/30 p-3 text-sm text-red-200">{error}</p>}
+        {!error && videos.length === 0 && !loading && query.trim() && <p className="rounded-xl border border-white/10 bg-zinc-900/70 p-4 text-sm text-zinc-400">Walang nahanap na video. Subukan ang ibang title o keyword.</p>}
+        {loading && videos.length === 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{[1,2,3,4].map(item => <div key={item} className="aspect-[3/4] animate-pulse rounded-2xl bg-zinc-800" />)}</div>}
+        {videos.length > 0 && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {videos.map(video => (
+              <button key={video.id} onClick={() => chooseVideo(video)} className="group overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 text-left transition hover:border-fuchsia-400/50 active:scale-[.98]">
+                <div className="relative aspect-[3/4] overflow-hidden bg-gradient-to-br from-fuchsia-900 to-slate-950">
+                  {video.thumbnail_360_url && <img src={video.thumbnail_360_url} alt="" loading="lazy" className="size-full object-cover transition duration-300 group-hover:scale-105" />}
+                  <span className="absolute left-2 top-2 rounded-md bg-black/75 px-2 py-1 text-[9px] font-black tracking-wider text-cyan-200">HD</span>
+                  {video.duration ? <span className="absolute bottom-2 right-2 rounded bg-black/80 px-1.5 py-1 text-[10px]">{formatDuration(video.duration)}</span> : null}
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/25"><span className="flex size-11 items-center justify-center rounded-full bg-fuchsia-500/90 opacity-0 shadow-lg transition group-hover:opacity-100"><Play className="ml-0.5 size-5 fill-current" /></span></span>
+                </div>
+                <div className="p-3"><p className="line-clamp-2 min-h-10 text-xs font-bold leading-5">{video.title}</p><p className="mt-1 text-[10px] text-zinc-500">Dailymotion</p></div>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between"><h2 className="text-lg font-bold">Explore Categories</h2><span className="text-xs text-zinc-500">Tap to search</span></div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {categories.map(category => {
+            const Icon = category.icon
+            return <button key={category.name} onClick={() => { setActiveCategory(category.name); setQuery(category.query) }} className={`relative flex min-h-28 flex-col justify-between overflow-hidden rounded-2xl border p-3 text-left transition active:scale-[.98] ${activeCategory === category.name ? 'border-fuchsia-300/70 ring-1 ring-fuchsia-300/30' : 'border-white/10'} bg-gradient-to-br ${category.color}`}>
+              <span className="flex size-10 items-center justify-center rounded-xl bg-black/25"><Icon className="size-6" /></span>
+              <span className="text-sm font-extrabold">{category.name}</span>
+              <span className="absolute right-2 top-2 text-[9px] font-black tracking-widest text-white/35">{category.mark}</span>
+            </button>
+          })}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">Featured Collections</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {featured.map((item, index) => (
+            <button key={item.title} onClick={() => { setActiveCategory(item.title); setQuery(item.query) }} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-zinc-900/80 p-3 text-left">
+              <span className={`flex size-16 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${['from-rose-600 to-violet-950','from-amber-500 to-red-950','from-slate-500 to-indigo-950','from-emerald-600 to-blue-950'][index]}`}><Film className="size-7" /></span>
+              <span className="min-w-0 flex-1"><b className="block text-sm">{item.title}</b><small className="text-zinc-400">{item.subtitle}</small></span>
+              <Search className="size-5 text-fuchsia-300" />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {selectedVideo && (
+        <section className={theaterMode ? 'fixed inset-0 z-[70] flex items-center justify-center bg-black p-2' : 'space-y-3'}>
+          <div className={theaterMode ? 'w-full max-w-6xl' : 'space-y-3'}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-widest text-fuchsia-300">Now Playing</p>
+                <h2 className="truncate font-bold">{selectedVideo.title}</h2>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button onClick={toggleTheater} aria-label={theaterMode ? 'Exit theater mode' : 'Rotate player to theater mode'} title="Rotate / Theater mode" className="flex size-10 items-center justify-center rounded-xl border border-fuchsia-300/30 bg-zinc-900 text-fuchsia-200"><RotateCw className="size-5" /></button>
+                <button onClick={() => { setSelectedVideo(null); setPlaying(false); setTheaterMode(false) }} aria-label="Close player" className="flex size-10 items-center justify-center rounded-xl border border-white/10 bg-zinc-900 text-zinc-300"><X className="size-5" /></button>
+              </div>
+            </div>
+            <div ref={playerShellRef} className={`relative w-full overflow-hidden rounded-2xl bg-black ${theaterMode ? 'mx-auto max-h-[90vh] max-w-6xl' : ''}`}>
+              <div className="aspect-video w-full">
+                {playing ? (
+                  <iframe key={selectedVideo.id} title={selectedVideo.title} src={playerUrl} className="size-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+                ) : (
+                  <button onClick={() => setPlaying(true)} className="relative flex size-full items-center justify-center bg-gradient-to-br from-zinc-900 to-black text-white">
+                    {selectedVideo.thumbnail_360_url && <img src={selectedVideo.thumbnail_360_url} alt="" className="absolute inset-0 size-full object-cover opacity-45" />}
+                    <span className="absolute inset-0 bg-black/30" />
+                    <span className="relative flex size-16 items-center justify-center rounded-full bg-fuchsia-500 shadow-2xl shadow-fuchsia-500/30"><Play className="ml-1 size-7 fill-current" /></span>
+                    <span className="absolute bottom-4 left-4 right-4 line-clamp-1 text-left text-sm font-bold">{selectedVideo.title}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+            {theaterMode && <p className="mt-3 text-center text-xs text-zinc-400">Tap the rotate button again to exit theater mode.</p>}
+          </div>
+        </section>
+      )}
+
+      {selectedVideo && !theaterMode && (
+        <section className="space-y-3 rounded-2xl border border-white/10 bg-zinc-900/70 p-4">
+          <div className="flex items-center gap-2"><ListVideo className="size-5 text-fuchsia-300" /><h3 className="font-bold">Episodes & Related Videos</h3></div>
+          {episodesLoading && <p className="flex items-center gap-2 text-sm text-zinc-400"><Loader2 className="size-4 animate-spin" /> Loading related episodes...</p>}
+          {episodeError && <p className="text-xs text-amber-200">{episodeError}</p>}
+          {!episodesLoading && episodes.length === 0 && !episodeError && <p className="text-xs text-zinc-400">Wala pang related episodes na nakita para sa title na ito.</p>}
+          <div className="space-y-2">
+            {episodes.map((episode, index) => (
+              <button key={episode.id} onClick={() => chooseVideo(episode)} className="flex w-full items-center gap-3 rounded-xl border border-white/5 bg-black/30 p-2 text-left hover:border-fuchsia-400/40">
+                <span className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-zinc-800">
+                  {episode.thumbnail_360_url && <img src={episode.thumbnail_360_url} alt="" loading="lazy" className="size-full object-cover" />}
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/20"><Play className="size-5 fill-white" /></span>
+                </span>
+                <span className="min-w-0 flex-1"><span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-fuchsia-300">Episode / Related {index + 1}</span><span className="line-clamp-2 block text-xs font-semibold">{episode.title}</span>{episode.duration ? <span className="mt-1 flex items-center gap-1 text-[10px] text-zinc-500"><Clock3 className="size-3" />{formatDuration(episode.duration)}</span> : null}</span>
+                <Play className="size-4 shrink-0 text-fuchsia-300" />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <p className="text-[11px] leading-relaxed text-zinc-500">Search and playback are provided by Dailymotion. The HD label identifies the movie-card style only; actual video quality depends on the source upload. Some videos may be private, restricted, or unavailable for embedding.</p>
+    </main>
+  )
 }
