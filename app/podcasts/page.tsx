@@ -3,7 +3,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {ArrowLeft,Headphones,Play,Pause,Radio,Search,Loader2,SkipBack,SkipForward,Heart,Clock3,Podcast,Download,CheckCircle2} from 'lucide-react'
 import Link from 'next/link'
-import {useRouter} from 'next/navigation'
 
 type Episode={title:string;audioUrl:string;published?:string;duration?:string;description?:string}
 type Show={id:string;name:string;network:string;category:string;kind:'audio';officialUrl?:string}
@@ -30,7 +29,6 @@ const shows:Show[]=[
 ]
 const prettyDate=(v?:string)=>{if(!v)return 'Release time unavailable';const d=new Date(v);if(Number.isNaN(d.getTime()))return v;return new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(d)+' PHT'}
 export default function PodcastsPage(){
- const router=useRouter()
  const [selected,setSelected]=useState('papa-dudut')
  const [search,setSearch]=useState('')
  const [episodes,setEpisodes]=useState<Episode[]>([])
