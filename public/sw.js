@@ -1,25 +1,46 @@
-const CACHE='ysfm-offline-v1';
-const STATIC=['/','/ys-fm-logo.svg'];
-const TEMP_CACHE_PREFIXES=['ysfm-downloads-','ysfm-temp-'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(STATIC)).catch(()=>{}));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil((async()=>{
-  const ks=await caches.keys();
-  await Promise.all(ks.filter(k=>(k.startsWith('ysfm-')&&k!==CACHE)||TEMP_CACHE_PREFIXES.some(p=>k.startsWith(p))).map(k=>caches.delete(k)));
-  // Remove any previously cached audio responses so songs are always fetched fresh.
+const CACHE='ysfm-offline-v2';
+const STATIC=['/','/podcasts','/downloads','/settings','/ys-fm-logo.svg'];
+self.addEventListener('install',event=>{
+ event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
-  for(const request of await cache.keys()){
-    const response=await cache.match(request);
-    if(response?.headers.get('content-type')?.toLowerCase().startsWith('audio/')) await cache.delete(request);
-  }
+  await Promise.allSettled(STATIC.map(async path=>{const response=await fetch(path,{cache:'reload'});if(response.ok)await cache.put(path,response)}));
+  await self.skipWaiting();
+ })());
+});
+self.addEventListener('activate',event=>{
+ event.waitUntil((async()=>{
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(key=>key.startsWith('ysfm-')&&key!==CACHE).map(key=>caches.delete(key)));
   await self.clients.claim();
-})())});
-self.addEventListener('fetch',e=>{
-  const r=e.request;
-  if(r.method!=='GET')return;
-  const u=new URL(r.url);
-  // Never cache music/audio media: let the browser stream it directly from its source.
-  if(r.destination==='audio'||r.destination==='video'||r.headers.get('accept')?.includes('audio/')||u.pathname.startsWith('/api/podcasts/download'))return;
-  if(u.origin!==location.origin&&!r.destination.match(/^(image)$/))return;
-  if(r.destination==='image'){e.respondWith((async()=>{const c=await caches.open(CACHE);const cached=await c.match(r);if(cached)return cached;try{const res=await fetch(r);if(res.ok||res.type==='opaque')c.put(r,res.clone());return res}catch{return cached||Response.error()}})());return}
-  if(u.origin===location.origin&&(r.mode==='navigate'||r.headers.get('RSC')==='1'||u.pathname==='/'||u.pathname.startsWith('/api/news')||u.pathname==='/api/podcasts'||u.pathname==='/api/podcasts/catalog'||r.destination==='style'||r.destination==='script'||r.destination==='font')){e.respondWith((async()=>{const c=await caches.open(CACHE);try{const res=await fetch(r);if(res.ok)c.put(r,res.clone());return res}catch{return await c.match(r)||await c.match('/')||Response.error()}})())}
+ })());
+});
+self.addEventListener('fetch',event=>{
+ const request=event.request;
+ if(request.method!=='GET')return;
+ const url=new URL(request.url);
+ if(url.origin!==self.location.origin)return;
+ if(request.destination==='audio'||request.destination==='video'||request.headers.get('accept')?.includes('audio/')||url.pathname.startsWith('/api/podcasts/download'))return;
+ if(request.destination==='image'){
+  event.respondWith((async()=>{const cache=await caches.open(CACHE);const cached=await cache.match(request);if(cached)return cached;try{const response=await fetch(request);if(response.ok)await cache.put(request,response.clone());return response}catch{return cached||Response.error()}})());
+  return;
+ }
+ const isNavigation=request.mode==='navigate';
+ const isRsc=request.headers.get('RSC')==='1';
+ const cacheableApi=url.pathname==='/api/podcasts'||url.pathname==='/api/podcasts/catalog'||url.pathname==='/api/navigation';
+ if(isNavigation||isRsc||cacheableApi||request.destination==='style'||request.destination==='script'||request.destination==='font'){
+  event.respondWith((async()=>{
+   const cache=await caches.open(CACHE);
+   const key=isNavigation?url.pathname+(url.search||''):request;
+   try{
+    const response=await fetch(request);
+    if(response.ok)await cache.put(key,response.clone());
+    return response;
+   }catch{
+    const cached=await cache.match(key)||await cache.match(url.pathname);
+    if(cached)return cached;
+    if(isNavigation)return await cache.match('/')||new Response('<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><title>YS FM 107.1</title><body style="background:#050509;color:white;font:16px system-ui;padding:2rem"><h1>YS FM 107.1</h1><p>You are offline. Open a page you have visited before, or play a podcast saved in Downloads.</p><a href="/downloads" style="color:#67e8f9">Open Downloads</a></body></html>',{headers:{'Content-Type':'text/html; charset=utf-8'}});
+    return Response.error();
+   }
+  })());
+ }
 });
