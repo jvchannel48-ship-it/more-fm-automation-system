@@ -30,7 +30,7 @@ export function CarModeView(){
 
  const pttStart=()=>{setPtt(true);window.dispatchEvent(new Event('ysfm-live-room-ptt-start'));setStatus('Push-to-talk requested. Live Room must be connected and microphone permission granted.')}
  const pttEnd=()=>{setPtt(false);window.dispatchEvent(new Event('ysfm-live-room-ptt-end'))}
- const switchMode=(mode)=>{if(mode==='radio')window.location.href='/';else if(mode==='podcast')window.location.href='/podcasts';else{window.dispatchEvent(new Event('ysfm-car-open-live-room'));setStatus('Live Room is available only when its room feature is connected.')}} 
+ const switchMode=(mode)=>{if(mode==='radio')window.location.href='/';else if(mode==='podcast')window.location.href='/podcasts';else window.location.href='/barkada-listening'} 
 
  if(!enabled)return <button onClick={()=>setCarMode(true)} aria-label="Enable Car Mode" className="fixed right-3 top-[max(5rem,env(safe-area-inset-top))] z-40 flex items-center gap-2 rounded-full border border-amber-300/40 bg-zinc-950/95 px-4 py-3 text-sm font-black text-amber-100 shadow-xl backdrop-blur"><CarFront className="size-5"/>Car Mode</button>
  return <div className="fixed inset-0 z-[120] overflow-y-auto bg-black text-white" style={{paddingTop:'env(safe-area-inset-top)',paddingBottom:'env(safe-area-inset-bottom)'}}>
