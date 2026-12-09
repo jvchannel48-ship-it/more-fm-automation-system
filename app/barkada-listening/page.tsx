@@ -60,6 +60,8 @@ function BarkadaListeningContent(){
    }catch(e){setError(e instanceof Error?e.message:'Unable to connect to the room.');roomRef.current?.disconnect();roomRef.current=null}
    finally{setConnecting(false)}
  }
+
+ useEffect(()=>{const setMic=async(enabled:boolean)=>{const room=roomRef.current;if(!room?.localParticipant){setError('Join a Barkada Listening room first to use Car Mode push-to-talk.');return}try{await room.localParticipant.setMicrophoneEnabled(enabled);setAudioOn(enabled)}catch{setError('Microphone control failed. Check microphone permission and room connection.')}};const start=()=>{void setMic(true)};const end=()=>{void setMic(false)};const mode=(event:Event)=>{if((event as CustomEvent).detail?.enabled)void setMic(false)};window.addEventListener('ysfm-live-room-ptt-start',start);window.addEventListener('ysfm-live-room-ptt-end',end);window.addEventListener('ysfm-car-mode-change',mode);return()=>{window.removeEventListener('ysfm-live-room-ptt-start',start);window.removeEventListener('ysfm-live-room-ptt-end',end);window.removeEventListener('ysfm-car-mode-change',mode)}},[])
  const leave=async()=>{await roomRef.current?.disconnect();roomRef.current=null;setJoined(false);setMembers([])}
  useEffect(()=>{return()=>{roomRef.current?.disconnect()}},[])
  useEffect(()=>{if(params.get('room'))setRoomName(params.get('room')!)},[params])
