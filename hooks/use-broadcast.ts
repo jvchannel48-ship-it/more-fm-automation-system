@@ -155,7 +155,7 @@ export function useBroadcast(data: NowResponse | undefined, playing: boolean, vo
       }
       const onAir = active.length > 0
       setState(prev => {
-        const next = { onAir, buffering: playing && (buffering || !onAir) }
+        const next = { onAir, buffering: playing && buffering }
         return prev.onAir === next.onAir && prev.buffering === next.buffering ? prev : next
       })
     }
