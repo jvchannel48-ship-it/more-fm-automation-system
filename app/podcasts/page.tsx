@@ -68,15 +68,16 @@ export default function PodcastsPage(){
   setAudioError('')
   setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'downloading'}}))
   let lastProgressAt=0
-  syncDownloadProgress(ep.audioUrl,{id:ep.audioUrl,title:ep.title,show:active.name,showId:active.id,artworkUrl:artwork[active.id]||'',percent:0,received:0,total:0,status:'downloading'})
+  const startedAt=Date.now()
+  syncDownloadProgress(ep.audioUrl,{id:ep.audioUrl,title:ep.title,show:active.name,showId:active.id,artworkUrl:artwork[active.id]||'',percent:0,received:0,total:0,status:'downloading',startedAt})
   const fasterMode=(()=>{try{return JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}').fasterPodcastDownloads===true}catch{return false}})()
-  const attempts=fasterMode?8:6
+  const attempts=fasterMode?20:20
   try{
    let saved=false
    let lastError:unknown
    for(let attempt=0;attempt<attempts&&!saved;attempt++){
     try{
-     while(!navigator.onLine){syncDownloadProgress(ep.audioUrl,{id:ep.audioUrl,title:ep.title,show:active.name,showId:active.id,artworkUrl:artwork[active.id]||'',percent:0,received:0,total:0,status:'downloading',waitingForNetwork:true} as any);await new Promise<void>(resolve=>{const online=()=>{window.removeEventListener('online',online);resolve()};window.addEventListener('online',online,{once:true})})}
+     while(!navigator.onLine){syncDownloadProgress(ep.audioUrl,{id:ep.audioUrl,title:ep.title,show:active.name,showId:active.id,artworkUrl:artwork[active.id]||'',percent:0,received:0,total:0,status:'downloading',startedAt,waitingForNetwork:true} as any);await new Promise<void>(resolve=>{const online=()=>{window.removeEventListener('online',online);resolve()};window.addEventListener('online',online,{once:true})})}
      const response=await fetch('/api/podcasts/download?url='+encodeURIComponent(ep.audioUrl),{cache:'no-store',signal:AbortSignal.timeout(300000)})
      if(!response.ok||!response.body){let message='This episode is not available for download.';try{const data=await response.json();if(data.error)message=data.error}catch{};throw new Error(message)}
      const total=Number(response.headers.get('content-length')||0)
@@ -90,7 +91,7 @@ export default function PodcastsPage(){
       received+=value.byteLength
       const percent=total?Math.min(99,Math.floor(received/total*100)):0
       setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent,status:'downloading',received,total}}))
-      if(Date.now()-lastProgressAt>350||received===total){syncDownloadProgress(ep.audioUrl,{id:ep.audioUrl,title:ep.title,show:active.name,showId:active.id,artworkUrl:artwork[active.id]||'',percent,received,total,status:'downloading'});lastProgressAt=Date.now()}
+      if(Date.now()-lastProgressAt>350||received===total){syncDownloadProgress(ep.audioUrl,{id:ep.audioUrl,title:ep.title,show:active.name,showId:active.id,artworkUrl:artwork[active.id]||'',percent,received,total,status:'downloading',startedAt});lastProgressAt=Date.now()}
      }
      const blob=new Blob(chunks,{type:response.headers.get('content-type')||'audio/mpeg'})
      if(!blob.size)throw new Error('The downloaded audio file is empty.')
