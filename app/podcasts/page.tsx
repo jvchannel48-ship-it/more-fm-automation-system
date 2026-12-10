@@ -65,8 +65,8 @@ export default function PodcastsPage(){
  useEffect(()=>{setEpisodes([]);episodesRef.current=[];let cancelled=false;setLoading(true);setError('');fetch('/api/podcasts?show='+encodeURIComponent(active.id),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Episodes are temporarily unavailable.');return r.json()}).then(d=>{if(!cancelled){setEpisodes(d.episodes||[]);episodesRef.current=d.episodes||[];try{localStorage.setItem('ysfm-podcast-queue-v1',JSON.stringify((d.episodes||[]).map((x:Episode)=>({audioUrl:x.audioUrl,title:x.title,published:x.published,duration:x.duration}))))}catch{};setHasMore((d.episodes||[]).length===150);if(d.image)setArtwork(prev=>({...prev,[active.id]:d.image}))} }).catch(e=>{if(!cancelled)setError(e.message||'Unable to load episodes.')}).finally(()=>{if(!cancelled)setLoading(false)});return()=>{cancelled=true}},[selected])
  const loadOlder=()=>{if(loadingMore||!hasMore)return;setLoadingMore(true);fetch('/api/podcasts?show='+encodeURIComponent(active.id)+'&offset='+episodes.length,{cache:'no-store'}).then(r=>r.json()).then(d=>{const next=d.episodes||[];setEpisodes(prev=>{const merged=[...prev,...next];episodesRef.current=merged;try{localStorage.setItem('ysfm-podcast-queue-v1',JSON.stringify(merged.map(x=>({audioUrl:x.audioUrl,title:x.title,published:x.published,duration:x.duration}))))}catch{};return merged});setHasMore(next.length===150)}).catch(()=>setError('Unable to load older episodes right now.')).finally(()=>setLoadingMore(false))}
  const syncDownloadProgress=(key:string,item:{id:string;title:string;show:string;showId:string;artworkUrl:string;percent:number;received:number;total:number;status:'downloading'}|null)=>{try{const map=JSON.parse(localStorage.getItem('ysfm-podcast-download-progress-v1')||'{}');if(item)map[key]=item;else delete map[key];localStorage.setItem('ysfm-podcast-download-progress-v1',JSON.stringify(map));window.dispatchEvent(new Event('ysfm-podcast-download-progress'))}catch{}}
- const downloadEpisode=async(ep:Episode)=>{
-  if(downloadState[ep.audioUrl]?.status==='downloading'||downloadState[ep.audioUrl]?.status==='done')return
+ const downloadEpisode=async(ep:Episode):Promise<boolean>=>{
+  if(downloadState[ep.audioUrl]?.status==='downloading'||downloadState[ep.audioUrl]?.status==='done')return false
   setAudioError('')
   setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'downloading'}}))
   let lastProgressAt=0
@@ -117,10 +117,12 @@ export default function PodcastsPage(){
     }catch(error){lastError=error;if(attempt+1<attempts)setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'downloading'}}))}
    }
    if(!saved)throw lastError instanceof Error?lastError:new Error('Download failed. Please try again.')
+   return true
   }catch(e){
    syncDownloadProgress(ep.audioUrl,null)
    setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'error',message:e instanceof Error?e.message:'Download failed. Check your connection and try again.'}}))
    setAudioError(e instanceof Error?e.message:'Download failed. Check your device storage or connection.')
+   return false
   }
  }
  useEffect(()=>{if(!episodes.length)return;let cancelled=false;const prefs=(()=>{try{return JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}')}catch{return {}}})();if(prefs.podcastAutoDownload!==true||!networkOnline)return;const episode=episodes[0];if(downloadState[episode.audioUrl]?.status==='done'||downloadState[episode.audioUrl]?.status==='downloading')return;let done:string[]=[];try{done=JSON.parse(localStorage.getItem('ysfm-podcast-auto-downloaded-v1')||'[]')}catch{};if(done.includes(episode.audioUrl))return;const request=indexedDB.open('ysfm-podcast-downloads',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('episodes'))request.result.createObjectStore('episodes',{keyPath:'id'})};request.onsuccess=()=>{const db=request.result;const get=db.transaction('episodes','readonly').objectStore('episodes').get(episode.audioUrl);get.onsuccess=()=>{const exists=!!get.result;db.close();if(cancelled||exists)return;done=[...done,episode.audioUrl].slice(-300);try{localStorage.setItem('ysfm-podcast-auto-downloaded-v1',JSON.stringify(done))}catch{};void downloadEpisode(episode).then(success=>{if(!success){const current=(()=>{try{return JSON.parse(localStorage.getItem('ysfm-podcast-auto-downloaded-v1')||'[]')}catch{return []}})();localStorage.setItem('ysfm-podcast-auto-downloaded-v1',JSON.stringify(current.filter((url:string)=>url!==episode.audioUrl)))}})};get.onerror=()=>db.close()};return()=>{cancelled=true}},[episodes,selected,networkOnline])
