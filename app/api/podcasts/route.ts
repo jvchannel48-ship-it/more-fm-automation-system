@@ -18,6 +18,9 @@ const FEEDS:Record<string,string>={
  'tambalan-podcast':'https://feeds.acast.com/public/shows/65e1ebf9dd3dcf001660f201',
  'machong-chismisan':'https://feeds.acast.com/public/shows/66120cf862e1bc00163373f9',
  'pi-podcast':'https://anchor.fm/s/33bab0e8/podcast/rss',
+ 'linya-linya':'https://anchor.fm/s/1ae5a9b0/podcast/rss',
+ 'kwentuhan-sessions':'https://anchor.fm/s/4195420/podcast/rss',
+ 'podkapoy':'https://www.spreaker.com/show/7065053/episodes/feed',
  'dear-love':'https://anchor.fm/s/105577e24/podcast/rss',
  'raqis-secret-files':'https://anchor.fm/s/10557a1b0/podcast/rss'
 }
