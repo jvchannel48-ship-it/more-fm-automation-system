@@ -21,6 +21,9 @@ const FEEDS:Record<string,string>={
  'linya-linya':'https://anchor.fm/s/1ae5a9b0/podcast/rss',
  'kwentuhan-sessions':'https://anchor.fm/s/4195420/podcast/rss',
  'podkapoy':'https://www.spreaker.com/show/7065053/episodes/feed',
+ 'ang-ninuno':'https://anchor.fm/s/eaed83bc/podcast/rss',
+ 'panaghoy':'https://anchor.fm/s/10cdf0950/podcast/rss',
+ 'kilabot':'https://anchor.fm/s/111371998/podcast/rss',
  'dear-love':'https://anchor.fm/s/105577e24/podcast/rss',
  'raqis-secret-files':'https://anchor.fm/s/10557a1b0/podcast/rss'
 }
