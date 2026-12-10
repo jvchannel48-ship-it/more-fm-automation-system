@@ -53,6 +53,7 @@ export default function PodcastsPage(){
  const [networkOnline,setNetworkOnline]=useState(true)
  const [downloadState,setDownloadState]=useState<Record<string,{percent:number;status:'downloading'|'done'|'error';received?:number;total?:number;message?:string}>>({})
  const audio=useRef<HTMLAudioElement|null>(null)
+ const downloadControllers=useRef<Map<string,AbortController>>(new Map())
  const currentRef=useRef<Episode|null>(null)
  const episodesRef=useRef<Episode[]>([])
  useEffect(()=>{try{setPlaybackSpeed(Number(localStorage.getItem('ysfm-podcast-speed-v1')||1));setRepeatEpisode(localStorage.getItem('ysfm-podcast-repeat-v1')==='true')}catch{}},[])
@@ -81,7 +82,7 @@ export default function PodcastsPage(){
    for(let attempt=0;attempt<attempts&&!saved;attempt++){
     try{
      while(!navigator.onLine){syncDownloadProgress(ep.audioUrl,{id:ep.audioUrl,title:ep.title,show:active.name,showId:active.id,artworkUrl:artwork[active.id]||'',percent:0,received:0,total:0,status:'downloading',startedAt,waitingForNetwork:true} as any);await new Promise<void>(resolve=>{const online=()=>{window.removeEventListener('online',online);resolve()};window.addEventListener('online',online,{once:true})})}
-     const response=await fetch('/api/podcasts/download?url='+encodeURIComponent(ep.audioUrl),{cache:'no-store',signal:AbortSignal.timeout(300000)})
+     const controller=new AbortController();downloadControllers.current.set(ep.audioUrl,controller);const timeout=window.setTimeout(()=>controller.abort(),300000);let response:Response;try{response=await fetch('/api/podcasts/download?url='+encodeURIComponent(ep.audioUrl),{cache:'no-store',signal:controller.signal})}finally{window.clearTimeout(timeout);if(downloadControllers.current.get(ep.audioUrl)===controller)downloadControllers.current.delete(ep.audioUrl)}
      if(!response.ok||!response.body){let message='This episode is not available for download.';try{const data=await response.json();if(data.error)message=data.error}catch{};throw new Error(message)}
      const total=Number(response.headers.get('content-length')||0)
      const reader=response.body.getReader()
@@ -117,17 +118,19 @@ export default function PodcastsPage(){
      saved=true
      syncDownloadProgress(ep.audioUrl,null)
      setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:100,status:'done'}}))
-    }catch(error){lastError=error;if(attempt+1<attempts){if(!navigator.onLine){await new Promise<void>(resolve=>{const online=()=>{window.removeEventListener('online',online);resolve()};window.addEventListener('online',online,{once:true})})}else{await new Promise(resolve=>setTimeout(resolve,Math.min(30000,5000*(attempt+1))))}}if(attempt+1<attempts)setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'downloading'}}))}
+    }catch(error){if(error instanceof DOMException&&error.name==='AbortError'){syncDownloadProgress(ep.audioUrl,null);setDownloadState(prev=>{const next={...prev};delete next[ep.audioUrl];return next});return false}lastError=error;if(attempt+1<attempts){if(!navigator.onLine){await new Promise<void>(resolve=>{const online=()=>{window.removeEventListener('online',online);resolve()};window.addEventListener('online',online,{once:true})})}else{await new Promise(resolve=>setTimeout(resolve,Math.min(30000,5000*(attempt+1))))}}if(attempt+1<attempts)setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'downloading'}}))}
    }
    if(!saved)throw lastError instanceof Error?lastError:new Error('Download failed. Please try again.')
    return true
   }catch(e){
+   if(e instanceof DOMException&&e.name==='AbortError'){syncDownloadProgress(ep.audioUrl,null);setDownloadState(prev=>{const next={...prev};delete next[ep.audioUrl];return next});return false}
    syncDownloadProgress(ep.audioUrl,null)
    setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'error',message:e instanceof Error?e.message:'Download failed. Check your connection and try again.'}}))
    setAudioError(e instanceof Error?e.message:'Download failed. Check your device storage or connection.')
    return false
   }
  }
+ useEffect(()=>{const cancel=(event:Event)=>{const id=(event as CustomEvent<string>).detail;if(!id)return;downloadControllers.current.get(id)?.abort();downloadControllers.current.delete(id);syncDownloadProgress(id,null);setDownloadState(prev=>{const next={...prev};delete next[id];return next})};window.addEventListener('ysfm-cancel-podcast-download',cancel);return()=>window.removeEventListener('ysfm-cancel-podcast-download',cancel)},[])
  useEffect(()=>{if(!episodes.length)return;let cancelled=false;const prefs=(()=>{try{return JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}')}catch{return {}}})();if(prefs.podcastAutoDownload!==true||!networkOnline)return;const episode=episodes[0];if(downloadState[episode.audioUrl]?.status==='done'||downloadState[episode.audioUrl]?.status==='downloading')return;let done:string[]=[];try{done=JSON.parse(localStorage.getItem('ysfm-podcast-auto-downloaded-v1')||'[]')}catch{};if(done.includes(episode.audioUrl))return;const request=indexedDB.open('ysfm-podcast-downloads',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('episodes'))request.result.createObjectStore('episodes',{keyPath:'id'})};request.onsuccess=()=>{const db=request.result;const get=db.transaction('episodes','readonly').objectStore('episodes').get(episode.audioUrl);get.onsuccess=()=>{const exists=!!get.result;db.close();if(cancelled||exists)return;done=[...done,episode.audioUrl].slice(-300);try{localStorage.setItem('ysfm-podcast-auto-downloaded-v1',JSON.stringify(done))}catch{};void downloadEpisode(episode).then(success=>{if(!success){const current=(()=>{try{return JSON.parse(localStorage.getItem('ysfm-podcast-auto-downloaded-v1')||'[]')}catch{return []}})();localStorage.setItem('ysfm-podcast-auto-downloaded-v1',JSON.stringify(current.filter((url:string)=>url!==episode.audioUrl)))}})};get.onerror=()=>db.close()};return()=>{cancelled=true}},[episodes,selected,networkOnline])
  const play=(ep:Episode)=>{const el=audio.current;if(!el)return;currentRef.current=ep;try{localStorage.setItem('ysfm-podcast-current-v1',JSON.stringify({audioUrl:ep.audioUrl,title:ep.title,published:ep.published,duration:ep.duration,showName:active.name,showId:active.id,artworkUrl:artwork[active.id]||'',offline:false}))}catch{};window.dispatchEvent(new Event('ysfm-podcast-playback'));setCurrent(ep);setAudioError('');el.pause();el.src='/api/podcasts/download?play=1&url='+encodeURIComponent(ep.audioUrl);el.load();const start=()=>{void el.play().then(()=>setPlaying(true)).catch(()=>{setPlaying(false);setAudioError('Playback could not start. Check your connection or try another episode.')})};if(el.readyState>=2)start();else{const onReady=()=>{el.removeEventListener('canplay',onReady);start()};el.addEventListener('canplay',onReady,{once:true});el.addEventListener('error',()=>{el.removeEventListener('canplay',onReady);setPlaying(false);setAudioError('The publisher did not provide a playable audio stream. Try another episode.')},{once:true})}}
  const toggle=()=>{const el=audio.current;if(!el)return;if(el.paused){void el.play().then(()=>setPlaying(true)).catch(()=>setError('Playback is unavailable right now.'))}else{el.pause();setPlaying(false)}}
