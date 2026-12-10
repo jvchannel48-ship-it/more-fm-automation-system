@@ -523,7 +523,7 @@ async function loadState(now: number, statePath = STATE_PATH) {
   return { state, changed: durationUpdated || state.tracks.length !== before }
 }
 
-export async function getNowPlaying(): Promise<NowResponse> {
+export async function getNowPlaying(deferQueueFill = false): Promise<NowResponse> {
   const now = Date.now()
   const dzmmSlot = dzmmWindow(now)
   if (dzmmSlot) {
@@ -570,18 +570,49 @@ export async function getNowPlaying(): Promise<NowResponse> {
     }
   }
 
-  const needsFill = state.tracks.filter((t) => t.startAt > now).length < 1
-  if (needsFill && state.fillingUntil < now) {
-    state.fillingUntil = now + FILL_LOCK_MS
-    await writeJson(STATE_PATH, state)
-    await fill(state, now, settings.remixMode, hasManilaSetup ? manilaArtists : settings.customArtists, hasManilaSetup ? false : settings.autoAddArtistNames, settings.djYuanHongMode, false, hasManilaSetup, { dreamtrack: false, calabanga: false })
-    state.fillingUntil = 0
-    await writeJson(STATE_PATH, state)
+  if (!deferQueueFill) {
+    const needsFill = state.tracks.filter((t) => t.startAt > now).length < 1
+    if (needsFill && state.fillingUntil < now) {
+      state.fillingUntil = now + FILL_LOCK_MS
+      await writeJson(STATE_PATH, state)
+      try {
+        await fill(state, now, settings.remixMode, hasManilaSetup ? manilaArtists : settings.customArtists, hasManilaSetup ? false : settings.autoAddArtistNames, settings.djYuanHongMode, false, hasManilaSetup, { dreamtrack: false, calabanga: false })
+      } finally {
+        state.fillingUntil = 0
+        await writeJson(STATE_PATH, state)
+      }
+    } else if (changed) {
+      await writeJson(STATE_PATH, state)
+    }
   } else if (changed) {
     await writeJson(STATE_PATH, state)
   }
 
   return { serverTime: Date.now(), offAir: false, nextOnAir: null, tracks: state.tracks }
+}
+
+/** Fill the main station queue after the API has already returned to listeners. */
+export async function prepareNowPlayingQueue() {
+  const now = Date.now()
+  if (dzmmWindow(now)) return
+  const [{ state }, settings, stationMusic] = await Promise.all([
+    loadState(now),
+    getSettings(),
+    readJson<Record<string, StationSettings['customArtists']>>('station/music-rotation.json', {}),
+  ])
+  if (isOffAir(now) || !settings.broadcastEnabled) return
+  const manilaArtists = stationMusic.manila ?? []
+  const hasManilaSetup = manilaArtists.length > 0
+  const needsFill = state.tracks.filter((track) => track.startAt > now).length < 1
+  if (!needsFill || state.fillingUntil >= now) return
+  state.fillingUntil = now + FILL_LOCK_MS
+  await writeJson(STATE_PATH, state)
+  try {
+    await fill(state, now, settings.remixMode, hasManilaSetup ? manilaArtists : settings.customArtists, hasManilaSetup ? false : settings.autoAddArtistNames, settings.djYuanHongMode, false, hasManilaSetup, { dreamtrack: false, calabanga: false })
+  } finally {
+    state.fillingUntil = 0
+    await writeJson(STATE_PATH, state)
+  }
 }
 
 /** Prepare the next YS FM music item after the DZMM relay, outside the API response path. */
