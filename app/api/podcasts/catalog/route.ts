@@ -22,6 +22,7 @@ const FEEDS:Record<string,string>={
  'pi-podcast':'https://anchor.fm/s/33bab0e8/podcast/rss',
  'linya-linya':'https://anchor.fm/s/1ae5a9b0/podcast/rss',
  'kwentuhan-sessions':'https://anchor.fm/s/4195420/podcast/rss',
+ 'kwentujuan':'https://anchor.fm/s/11122d870/podcast/rss',
  'podkapoy':'https://www.spreaker.com/show/7065053/episodes/feed',
  'ang-ninuno':'https://anchor.fm/s/eaed83bc/podcast/rss',
  'panaghoy':'https://anchor.fm/s/10cdf0950/podcast/rss',
