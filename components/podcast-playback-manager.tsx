@@ -1,34 +1,48 @@
 'use client'
 
-import {useEffect} from 'react'
+import {useEffect,useState} from 'react'
+import {Pause,Play,SkipBack,SkipForward} from 'lucide-react'
 
-type SavedTrack={audioUrl:string;title:string;published?:string;duration?:string}
+type SavedTrack={audioUrl:string;title:string;published?:string;duration?:string;showName?:string;showId?:string;offline?:boolean}
+const read=(key:string,fallback:any)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}}
+const format=(value:number)=>{if(!Number.isFinite(value)||value<0)return '0:00';return Math.floor(value/60)+':'+String(Math.floor(value%60)).padStart(2,'0')}
+
 export function PodcastPlaybackManager(){
+ const [track,setTrack]=useState<SavedTrack|null>(null)
+ const [playing,setPlaying]=useState(false)
+ const [progress,setProgress]=useState(0)
+ const [duration,setDuration]=useState(0)
+ const [skip,setSkip]=useState(30)
  useEffect(()=>{
   const audio=document.getElementById('ysfm-podcast-audio') as HTMLAudioElement|null
   if(!audio)return
   let sleepTimeout:ReturnType<typeof setTimeout>|null=null
   let fadeInterval:ReturnType<typeof setInterval>|null=null
-  const read=(key:string,fallback:any)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}}
-  const savePosition=()=>{const track=read('ysfm-podcast-current-v1',null);const prefs=read('ysfm-settings-v1',{});if(!track?.audioUrl||prefs.podcastAutoResume===false)return;const positions=read('ysfm-podcast-resume-v1',{});positions[track.audioUrl]=audio.currentTime;localStorage.setItem('ysfm-podcast-resume-v1',JSON.stringify(positions))}
-  const restorePosition=()=>{const track=read('ysfm-podcast-current-v1',null);const prefs=read('ysfm-settings-v1',{});if(!track?.audioUrl||prefs.podcastAutoResume===false)return;const positions=read('ysfm-podcast-resume-v1',{});const point=Number(positions[track.audioUrl]||0);if(point>5&&Number.isFinite(audio.duration)&&point<audio.duration-5)audio.currentTime=point}
+  const syncTrack=()=>{setTrack(read('ysfm-podcast-current-v1',null));const prefs=read('ysfm-settings-v1',{});setSkip(prefs.podcastSkipSeconds==='15'?15:30)}
+  const sync=()=>{syncTrack();setPlaying(!audio.paused&&!audio.ended);setProgress(Number.isFinite(audio.currentTime)?audio.currentTime:0);setDuration(Number.isFinite(audio.duration)?audio.duration:0)}
+  const savePosition=()=>{const current=read('ysfm-podcast-current-v1',null);const prefs=read('ysfm-settings-v1',{});if(!current?.audioUrl||prefs.podcastAutoResume===false)return;const positions=read('ysfm-podcast-resume-v1',{});positions[current.audioUrl]=audio.currentTime;localStorage.setItem('ysfm-podcast-resume-v1',JSON.stringify(positions));setProgress(audio.currentTime)}
+  const restorePosition=()=>{const current=read('ysfm-podcast-current-v1',null);const prefs=read('ysfm-settings-v1',{});if(!current?.audioUrl||prefs.podcastAutoResume===false)return;const positions=read('ysfm-podcast-resume-v1',{});const point=Number(positions[current.audioUrl]||0);if(point>5&&Number.isFinite(audio.duration)&&point<audio.duration-5)audio.currentTime=point;sync()}
   const stopTimer=()=>{if(sleepTimeout)clearTimeout(sleepTimeout);if(fadeInterval)clearInterval(fadeInterval);sleepTimeout=null;fadeInterval=null}
-  const startTimer=()=>{if(sleepTimeout||fadeInterval)return;const choice=String(read('ysfm-settings-v1',{}).podcastSleepTimer||'off');if(!['15','30','60'].includes(choice))return;const duration=Number(choice)*60000;sleepTimeout=setTimeout(()=>{const start=Date.now();const initial=audio.volume;fadeInterval=setInterval(()=>{const ratio=Math.min(1,(Date.now()-start)/10000);audio.volume=Math.max(0,initial*(1-ratio));if(ratio>=1){stopTimer();audio.pause();audio.volume=1}},200)},Math.max(0,duration-10000))}
-  const onEnded=()=>{const prefs=read('ysfm-settings-v1',{});if(prefs.podcastSleepTimer==='end'){stopTimer();audio.pause();return}if(prefs.podcastAutoPlayNext!==true)return;const track=read('ysfm-podcast-current-v1',null);const queue=read('ysfm-podcast-queue-v1',[]) as SavedTrack[];const index=queue.findIndex(x=>x.audioUrl===track?.audioUrl);const next=queue[index+1];if(!next)return;localStorage.setItem('ysfm-podcast-current-v1',JSON.stringify(next));audio.src=next.audioUrl;audio.load();void audio.play().catch(()=>{})}
-  const changeTrack=(direction:number)=>{const track=read('ysfm-podcast-current-v1',null);const queue=read('ysfm-podcast-queue-v1',[]) as SavedTrack[];const index=queue.findIndex(x=>x.audioUrl===track?.audioUrl);if(direction<0&&audio.currentTime>5){audio.currentTime=0;return}const next=queue[index+direction];if(!next)return;localStorage.setItem('ysfm-podcast-current-v1',JSON.stringify(next));audio.src=next.audioUrl;audio.load();void audio.play().catch(()=>{})}
+  const startTimer=()=>{if(sleepTimeout||fadeInterval)return;const choice=String(read('ysfm-settings-v1',{}).podcastSleepTimer||'off');if(!['15','30','60'].includes(choice))return;const timerDuration=Number(choice)*60000;sleepTimeout=setTimeout(()=>{const start=Date.now();const initial=audio.volume;fadeInterval=setInterval(()=>{const ratio=Math.min(1,(Date.now()-start)/10000);audio.volume=Math.max(0,initial*(1-ratio));if(ratio>=1){stopTimer();audio.pause();audio.volume=1}},200)},Math.max(0,timerDuration-10000))}
+  const dispatchTrack=()=>window.dispatchEvent(new Event('ysfm-podcast-playback'))
+  const onEnded=()=>{const prefs=read('ysfm-settings-v1',{});if(prefs.podcastSleepTimer==='end'){stopTimer();audio.pause();return}if(prefs.podcastAutoPlayNext!==true)return;const current=read('ysfm-podcast-current-v1',null);const queue=read('ysfm-podcast-queue-v1',[]) as SavedTrack[];const index=queue.findIndex(x=>x.audioUrl===current?.audioUrl);const next=queue[index+1];if(!next)return;localStorage.setItem('ysfm-podcast-current-v1',JSON.stringify(next));audio.src=next.audioUrl;audio.load();dispatchTrack();void audio.play().catch(()=>{});syncTrack()}
+  const changeTrack=(direction:number)=>{const current=read('ysfm-podcast-current-v1',null);const queue=read('ysfm-podcast-queue-v1',[]) as SavedTrack[];const index=queue.findIndex(x=>x.audioUrl===current?.audioUrl);if(direction<0&&audio.currentTime>5){audio.currentTime=0;return}const next=queue[index+direction];if(!next)return;localStorage.setItem('ysfm-podcast-current-v1',JSON.stringify(next));audio.src=next.audioUrl;audio.load();dispatchTrack();void audio.play().catch(()=>{});syncTrack()}
   const nextTrack=()=>changeTrack(1)
   const previousTrack=()=>changeTrack(-1)
   const rewind=()=>{audio.currentTime=Math.max(0,audio.currentTime-15)}
   const forward=()=>{audio.currentTime=Math.min(Number.isFinite(audio.duration)?audio.duration:Infinity,audio.currentTime+30)}
-  audio.addEventListener('timeupdate',savePosition)
-  audio.addEventListener('loadedmetadata',restorePosition)
-  audio.addEventListener('play',startTimer)
-  audio.addEventListener('ended',onEnded)
-  window.addEventListener('ysfm-car-next-track',nextTrack)
-  window.addEventListener('ysfm-car-previous-track',previousTrack)
-  window.addEventListener('ysfm-car-rewind',rewind)
-  window.addEventListener('ysfm-car-forward',forward)
-  return()=>{audio.removeEventListener('timeupdate',savePosition);audio.removeEventListener('loadedmetadata',restorePosition);audio.removeEventListener('play',startTimer);audio.removeEventListener('ended',onEnded);window.removeEventListener('ysfm-car-next-track',nextTrack);window.removeEventListener('ysfm-car-previous-track',previousTrack);window.removeEventListener('ysfm-car-rewind',rewind);window.removeEventListener('ysfm-car-forward',forward);stopTimer()}
+  syncTrack();sync()
+  audio.addEventListener('timeupdate',savePosition);audio.addEventListener('loadedmetadata',restorePosition);audio.addEventListener('durationchange',sync);audio.addEventListener('play',startTimer);audio.addEventListener('play',()=>setPlaying(true));audio.addEventListener('pause',()=>setPlaying(false));audio.addEventListener('ended',onEnded)
+  window.addEventListener('ysfm-podcast-playback',sync);window.addEventListener('ysfm-settings-updated',syncTrack)
+  window.addEventListener('ysfm-car-next-track',nextTrack);window.addEventListener('ysfm-car-previous-track',previousTrack);window.addEventListener('ysfm-car-rewind',rewind);window.addEventListener('ysfm-car-forward',forward)
+  return()=>{audio.removeEventListener('timeupdate',savePosition);audio.removeEventListener('loadedmetadata',restorePosition);audio.removeEventListener('durationchange',sync);audio.removeEventListener('ended',onEnded);window.removeEventListener('ysfm-podcast-playback',sync);window.removeEventListener('ysfm-settings-updated',syncTrack);window.removeEventListener('ysfm-car-next-track',nextTrack);window.removeEventListener('ysfm-car-previous-track',previousTrack);window.removeEventListener('ysfm-car-rewind',rewind);window.removeEventListener('ysfm-car-forward',forward);stopTimer()}
  },[])
- return null
+ const seek=(value:number)=>{const audio=document.getElementById('ysfm-podcast-audio') as HTMLAudioElement|null;if(!audio||!Number.isFinite(audio.duration))return;audio.currentTime=Math.max(0,Math.min(audio.duration,value));setProgress(audio.currentTime)}
+ const toggle=()=>{const audio=document.getElementById('ysfm-podcast-audio') as HTMLAudioElement|null;if(!audio)return;if(audio.paused)void audio.play().catch(()=>{});else audio.pause()}
+ const skipBy=(delta:number)=>{const audio=document.getElementById('ysfm-podcast-audio') as HTMLAudioElement|null;if(audio)seek(audio.currentTime+delta)}
+ if(!track)return null
+ return <section className="fixed bottom-[calc(9rem+env(safe-area-inset-bottom))] left-1/2 z-[60] w-[min(94vw,44rem)] -translate-x-1/2 rounded-3xl border border-violet-300/30 bg-gradient-to-r from-zinc-950 via-indigo-950 to-zinc-950 p-3 text-white shadow-[0_20px_70px_rgba(0,0,0,.7)] backdrop-blur-2xl">
+  <div className="flex items-center gap-3"><div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-violet-300/15"><img src="/ys-fm-logo.svg" alt="" className="size-full object-cover"/></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{track.title}</p><p className="truncate text-[11px] text-zinc-400">{track.showName||'YS FM Podcasts'} · {track.offline?'Offline':'Online'}</p></div><button onClick={()=>skipBy(-skip)} aria-label={'Back '+skip+' seconds'} className="rounded-xl p-2"><SkipBack className="size-4"/></button><button onClick={toggle} aria-label={playing?'Pause podcast':'Play podcast'} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-violet-300 text-zinc-950">{playing?<Pause className="size-5"/>:<Play className="size-5"/>}</button><button onClick={()=>skipBy(skip)} aria-label={'Forward '+skip+' seconds'} className="rounded-xl p-2"><SkipForward className="size-4"/></button></div>
+  <div className="mt-2 flex items-center gap-2"><span className="w-10 text-[10px] tabular-nums text-zinc-300">{format(progress)}</span><input aria-label="Podcast playback position" type="range" min="0" max={Math.max(1,duration)} step="1" value={Math.min(progress,duration||0)} onChange={e=>seek(Number(e.target.value))} className="h-1.5 min-w-0 flex-1 accent-violet-300"/><span className="w-10 text-right text-[10px] tabular-nums text-zinc-300">{format(duration)}</span></div>
+ </section>
 }
