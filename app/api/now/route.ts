@@ -1,5 +1,5 @@
 import { after, NextResponse } from 'next/server'
-import { getNowPlaying, prepareDzmmResumeQueue } from '@/lib/station'
+import { getNowPlaying, prepareDzmmResumeQueue, prepareNowPlayingQueue } from '@/lib/station'
 import { getSettings } from '@/lib/storage'
 import { getPosts, savePosts } from '@/lib/media-feed'
 
@@ -8,7 +8,11 @@ export const maxDuration = 60
 
 export async function GET() {
   try {
-    const data = await getNowPlaying()
+    const data = await getNowPlaying(true)
+    after(async () => {
+      try { await prepareNowPlayingQueue() }
+      catch (error) { console.error('[morefm] station queue preparation failed', error) }
+    })
     if (data.tracks.some(track => track.liveStream && track.uid.startsWith('dzmm-radyo-patrol-'))) {
       after(async () => {
         try { await prepareDzmmResumeQueue() }
