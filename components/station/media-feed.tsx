@@ -24,8 +24,16 @@ export function MediaFeed(){
  const long=useRef(false)
 
  useEffect(()=>{
-  let v=localStorage.getItem('ysfm-visitor')
-  if(!v){v=crypto.randomUUID();localStorage.setItem('ysfm-visitor',v)}
+  let v=''
+  try{
+   v=localStorage.getItem('ysfm-visitor')||''
+   if(!v){
+    v=typeof crypto!=='undefined'&&'randomUUID' in crypto?crypto.randomUUID(): 'ysfm-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
+    localStorage.setItem('ysfm-visitor',v)
+   }
+  }catch{
+   v='ysfm-guest'
+  }
   setVisitor(v)
   fetch('/api/admin/session',{cache:'no-store'}).then(r=>r.json()).then(x=>setAdmin(!!x.admin)).catch(()=>{})
   refresh()
