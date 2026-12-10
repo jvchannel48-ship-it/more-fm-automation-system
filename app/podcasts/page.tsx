@@ -25,7 +25,10 @@ const shows:Show[]=[
  {id:'paano-ba-to',name:'Paano Ba ’To: The Podcast',network:'Bianca Gonzalez',category:'Interviews & Relationships',kind:'audio'},
  {id:'tambalan-podcast',name:'Tambalan Podcast',network:'Nicole Hyala & Titan Gelo · The Pod Network',category:'Comedy & Relationships',kind:'audio'},
  {id:'machong-chismisan',name:'Machong Chismisan',network:'The Pod Network',category:'Comedy & Pop Culture',kind:'audio'},
- {id:'pi-podcast',name:'The P.I. Podcast',network:'PI_PODCASTPH',category:'Philippine News & Culture',kind:'audio'}
+ {id:'pi-podcast',name:'The P.I. Podcast',network:'PI_PODCASTPH',category:'Philippine News & Culture',kind:'audio'},
+ {id:'linya-linya',name:'The Linya-Linya Show',network:'Linya-Linya · The Pod Network',category:'Comedy & Filipino Conversations',kind:'audio'},
+ {id:'kwentuhan-sessions',name:'Kwentuhan Sessions',network:'Chichi',category:'Filipino Stories & Conversations',kind:'audio'},
+ {id:'podkapoy',name:'Podkapoy',network:'Steph Degamo',category:'Filipino Society & Culture',kind:'audio'}
 ]
 const prettyDate=(v?:string)=>{if(!v)return 'Release time unavailable';const d=new Date(v);if(Number.isNaN(d.getTime()))return v;return new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(d)+' PHT'}
 export default function PodcastsPage(){
