@@ -1,7 +1,7 @@
 'use client'
 
 import {useCallback,useEffect,useRef,useState} from 'react'
-import {ArrowLeft,Clapperboard,Play,Search,X,Clock3,Eye,ExternalLink,Loader2,ChevronLeft,ChevronRight} from 'lucide-react'
+import {ArrowLeft,Clapperboard,Play,Search,X,Eye,ExternalLink,Loader2,ChevronLeft,ChevronRight} from 'lucide-react'
 import Link from 'next/link'
 
 type Video={id:string;title:string;description:string;duration:number;views:number;channel:string;licence:string;thumbnail:string;embedUrl:string;pageUrl:string}
@@ -12,7 +12,7 @@ export default function DramaBoxPage(){
  const search=useCallback(async(term:string)=>{setLoading(true);setError('');setVideos([]);setSelected(0);setPlaying(false);try{const r=await fetch('/api/drama-box?search='+encodeURIComponent(term)+'&count=24',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'Search is temporarily unavailable.');setVideos(d.videos||[]);if(!(d.videos||[]).length)setError('No public videos found for this search. Try another title or category.')}catch(e){setError(e instanceof Error?e.message:'Unable to search videos.')}finally{setLoading(false)}},[])
  useEffect(()=>{void search('short drama')},[search])
  const active=videos[selected]
- const move=(delta:number)=>{setSelected(i=>Math.max(0,Math.min(videos.length-1,i+delta)));setPlaying(false)}
+ const move=(delta:number)=>{setSelected(i=>Math.max(0,Math.min(videos.length-1,i+delta)))}
  return <main className="mx-auto min-h-screen max-w-5xl px-3 pb-44 pt-4 text-white sm:px-5">
   <header className="mb-5 flex items-center gap-3"><Link href="/" aria-label="Back home" className="flex size-10 items-center justify-center rounded-full border border-white/10 bg-white/5"><ArrowLeft size={19}/></Link><div className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-violet-700 shadow-lg shadow-fuchsia-950/40"><Clapperboard size={23}/></div><div className="min-w-0 flex-1"><h1 className="text-xl font-black tracking-tight">Drama Box</h1><p className="text-xs text-zinc-400">Discover short films and drama videos</p></div><span className="rounded-full border border-fuchsia-400/30 bg-fuchsia-500/10 px-2.5 py-1 text-[10px] font-bold text-fuchsia-200">FREE SEARCH</span></header>
   <form onSubmit={e=>{e.preventDefault();void search(query.trim())}} className="mb-4 flex gap-2"><div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl border border-white/10 bg-zinc-900 px-3"><Search size={18} className="shrink-0 text-zinc-400"/><input ref={input} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search drama, romance, story..." className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-500"/></div><button disabled={loading||!query.trim()} className="rounded-2xl bg-fuchsia-600 px-4 text-sm font-bold disabled:opacity-50">Search</button></form>
