@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
         "<meta name='theme-color' content='#071a3c'><style>body{margin:0;background:#071a3c;color:#fff;font:16px Arial;display:grid;min-height:100vh;place-items:center;text-align:center}" +
         "main{padding:28px;max-width:340px}h2{color:#f4d58a}p{color:#d8deeb;line-height:1.5}button{border:0;border-radius:14px;padding:14px 24px;background:#d6ad63;color:#071a3c;font-weight:bold}</style></head>" +
         "<body><main><h2>YS FM 107.1</h2><p>You are offline. Previously cached pages may still be available. Connect to the internet to refresh live radio, search and video streams.</p>" +
-        "<button onclick='location.href="" + HOME + ""'>Try again</button></main></body></html>";
+        "<button onclick='location.reload()'>Try again</button></main></body></html>";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
