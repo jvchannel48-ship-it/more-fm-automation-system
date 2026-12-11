@@ -541,13 +541,11 @@ export function nextSignOn(ms: number): number {
  * using the station's established artist pools. No separate slow-rock block.
  */
 export function programAt(ms: number, songCount = 0): Program {
-  const { hour, month } = manilaTime(ms)
+  const { hour } = manilaTime(ms)
     // Off-air window: midnight to 4:00 AM, Manila time.
   if (hour >= SIGN_OFF_HOUR && hour < SIGN_ON_HOUR) return PROGRAMS['off-air']
 
-  // December 1–31 (Manila time): all-day Tagalog Christmas music.
-  // January 1 onward automatically returns to the regular English/Tagalog rotation.
-  if (month === 11) return PROGRAMS.christmas
+  // Regular English/Tagalog rotation runs all year; no seasonal Christmas takeover.
   return PROGRAMS['love-mix']
 }
 
