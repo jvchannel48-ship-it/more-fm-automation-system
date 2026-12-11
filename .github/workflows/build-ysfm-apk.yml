@@ -29,14 +29,14 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build release APK
+      - name: Build installable debug APK
         working-directory: android
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: YS-FM-1071-v3.1
-          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          name: YS-FM-1071-v3.1-installable
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
