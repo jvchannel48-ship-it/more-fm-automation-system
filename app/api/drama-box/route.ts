@@ -29,8 +29,9 @@ export async function GET(request:Request){
   const tokens=normalized.split(/\s+/).filter(t=>t.length>1&&!['the','and','for','with','all','show','video'].includes(t))
   const broadDrama=/^(drama|series|episode|episodes|short drama|mini drama)$/i.test(normalized)
   const dramaTerms=['drama','series','episode','episodes','mini series','short film','romance','story','love story','ceo','billionaire','contract marriage','secret heir','revenge']
-  const ranked=rawVideos.map(v=>{const title=v.title.toLowerCase();const text=(title+' '+v.description.toLowerCase()+' '+v.channel.toLowerCase());let score=0;for(const token of tokens){if(title.includes(token))score+=5;else if(text.includes(token))score+=2}if(broadDrama&&dramaTerms.some(term=>text.includes(term)))score+=4;if(/ai/.test(normalized)&&/(ai|ceo|billionaire|romance|drama|mini series)/.test(text))score+=2;return {v,score}})
-  const videos=ranked.filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,count).map(x=>x.v)
+  const ranked=rawVideos.map(v=>{const title=v.title.toLowerCase();const text=(title+' '+v.description.toLowerCase()+' '+v.channel.toLowerCase());let score=0;let matched=0;for(const token of tokens){if(title.includes(token)){score+=5;matched++}else if(text.includes(token)){score+=2;matched++}}if(broadDrama&&dramaTerms.some(term=>text.includes(term)))score+=4;if(normalized.includes('ai')&&/(ai|ceo|billionaire|romance|drama|mini series)/.test(text))score+=2;return {v,score,matched}})
+  const minMatches=tokens.length>1?Math.min(2,tokens.length):1
+  const videos=ranked.filter(x=>x.score>0&&(broadDrama||x.matched>=minMatches)).sort((a,b)=>b.score-a.score).slice(0,count).map(x=>x.v)
   return NextResponse.json({videos,total:videos.length,source:'PeerTube / SepiaSearch'},{headers:{'Cache-Control':'public, s-maxage=120, stale-while-revalidate=600'}})
  }catch(error){return NextResponse.json({videos:[],total:0,error:error instanceof Error?error.message:'Drama search is temporarily unavailable.'},{status:502})}
 }
