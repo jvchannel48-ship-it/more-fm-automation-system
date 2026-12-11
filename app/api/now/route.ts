@@ -1,5 +1,5 @@
 import { after, NextResponse } from 'next/server'
-import { getNowPlaying, prepareDzmmResumeQueue, prepareNowPlayingQueue } from '@/lib/station'
+import { getNowPlaying, prepareDzmmResumeQueue } from '@/lib/station'
 import { getSettings } from '@/lib/storage'
 import { getPosts, savePosts } from '@/lib/media-feed'
 
@@ -8,11 +8,9 @@ export const maxDuration = 60
 
 export async function GET() {
   try {
-    const data = await getNowPlaying(true)
-    after(async () => {
-      try { await prepareNowPlayingQueue() }
-      catch (error) { console.error('[morefm] station queue preparation failed', error) }
-    })
+    // Build/refresh the music queue before responding. Returning an empty queue
+    // and filling it only in a background task can leave the live player silent.
+    const data = await getNowPlaying()
     if (data.tracks.some(track => track.liveStream && track.uid.startsWith('dzmm-radyo-patrol-'))) {
       after(async () => {
         try { await prepareDzmmResumeQueue() }
