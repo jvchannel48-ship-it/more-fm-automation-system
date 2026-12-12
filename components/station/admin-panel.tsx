@@ -69,6 +69,8 @@ export function AdminPanel() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [bassBoostInput, setBassBoostInput] = useState('12')
+  const [equalizerBands, setEqualizerBands] = useState<number[]>([0, 0, 0, 0, 0, 0, 0])
+  const [masterVolume, setMasterVolume] = useState(100)
   const [notificationTitle, setNotificationTitle] = useState('')
   const [notificationMessage, setNotificationMessage] = useState('')
   const [notificationFiles, setNotificationFiles] = useState<File[]>([])
@@ -80,6 +82,8 @@ export function AdminPanel() {
   useEffect(() => {
     if (data) {
       setBassBoostInput(String(data.bassBoostDb ?? MAX_BASS_BOOST_DB))
+      setEqualizerBands(Array.isArray(data.equalizerBands) && data.equalizerBands.length === 7 ? data.equalizerBands : [0, 0, 0, 0, 0, 0, 0])
+      setMasterVolume(typeof data.masterVolume === 'number' ? data.masterVolume : 100)
       setBlockedGenres(data.blockedGenres ?? [])
       setRjAutoMessage(data.rjOfficialAutoMessage ?? '')
     }
@@ -115,6 +119,8 @@ export function AdminPanel() {
     }
     void send('PUT', { bassBoostDb: value })
   }
+
+  const saveAudioControls = () => { void send('PUT', { equalizerBands, masterVolume }) }
 
   const updateBlockedGenres = (next: string[]) => {
     const normalized = [...new Set(
