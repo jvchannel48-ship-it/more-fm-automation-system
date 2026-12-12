@@ -196,10 +196,10 @@ function ceddsSearchItems(payload: unknown): SearchItem[] {
     if (!title || !url || !id) return []
     return [{
       id, title, url, duration,
-      artist: String(item.artist ?? item.author?.name ?? item.channel?.name ?? ''),
+      artist: String(item.artist ?? item.author ?? ''),
       channel: String(item.channel ?? item.author ?? ''),
-      channelTitle: String(item.channelTitle ?? item.author?.name ?? ''),
-      uploader: String(item.uploader ?? item.author?.name ?? ''),
+      channelTitle: String(item.channelTitle ?? item.author ?? ''),
+      uploader: String(item.uploader ?? item.author ?? ''),
       description: String(item.description ?? ''),
       genre: String(item.genre ?? ''),
     } as SearchItem & { audioUrl?: string }]
@@ -247,8 +247,7 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
   const language = languageForSlot(program, songCount)
   const playedIds = new Set(history.map((h) => h.id))
   const playedKeys = new Set(history.map((h) => h.key))
-  const discoveredArtists = await readJson<Artist[]>(AUTO_DISCOVERED_ARTISTS_PATH, [])
-  const pool = [...program.pools[language], ...discoveredArtists.filter((artist) => artist.language === language)]
+  const discoveredArtists = await readJson<Artist[]>(AUTO_DISCOVERED_ARTISTS_PATH, [])  const pool = [...program.pools[language], ...discoveredArtists.filter((artist) => artist.language === language)]
   const candidatesArtists = eligibleArtists(pool, history, now)
   const variants = program.variants[language]
   if (candidatesArtists.length === 0 || variants.length === 0) return null
@@ -266,8 +265,9 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
       const secondary = variants[(variantIndex + 1) % variants.length] ?? ''
       const queries = [...new Set([primary, secondary].map((value) => `${artist.name} ${value}`.trim()))]
       const responses = await Promise.all(queries.map((query) =>
-        fetchJson<{ items?: SearchItem[]; results?: SearchItem[]; data?: { items?: SearchItem[]; results?: SearchItem[] } }>(ceddsSearchUrl(query), 7_000),      ))
-      return responses.flatMap((response) => response?.items ?? response?.results ?? response?.data?.items ?? response?.data?.results ?? []).map((item) => ({ item, artist }))
+        fetchJson<unknown>(ceddsSearchUrl(query), 7_000),
+      ))
+      return responses.flatMap((response) => ceddsSearchItems(response)).map((item) => ({ item, artist }))
     }))
 
     const shortlist: Array<{ item: SearchItem; artist: Artist; score: number }> = []
@@ -324,7 +324,7 @@ async function findRequestedSong(title: string, artist: string, history: History
     `${artist} ${title} official audio`,
   ])]
   const results = await Promise.all(queries.map((search) =>
-    fetchJson<unknown>(betadashUrl({ search }), 15_000),
+    fetchJson<unknown>(ceddsSearchUrl(search), 15_000),
   ))
   const items = [...new Map(results.flatMap((result) => ceddsSearchItems(result)).filter((item) => item?.id && item?.url).map((item) => [item.id, item])).values()]
   const playedIds = new Set([...history.map((e) => e.id), ...requestQueue.map((r) => r.id)])
@@ -497,8 +497,7 @@ async function fill(state: StationState, now: number, sundayScheduleEnabled: boo
       const selectedMessage = reviewedMessages.length
         ? reviewedMessages[Math.floor(Math.random() * reviewedMessages.length)]
         : undefined
-      const safeListenerMessage = selectedMessage ? {
-        fromName: selectedMessage.fromName.replace(/[\r\n<>]/g, ' ').slice(0, 40),
+      const safeListenerMessage = selectedMessage ? {        fromName: selectedMessage.fromName.replace(/[\r\n<>]/g, ' ').slice(0, 40),
         body: selectedMessage.body.replace(/https?:\/\/\S+/gi, ' link ').replace(/[\r\n<>]/g, ' ').slice(0, 180),
       } : undefined
       const timeCheckText = buildTimeCheckScript(`RJ FM time check is ${philippinesTime}`, safeListenerMessage)
@@ -750,20 +749,3 @@ export async function getAdminStatus(): Promise<AdminStatus> {
   const hourAgo = now - ARTIST_WINDOW_MS
   return {
     ...settings,
-    persistenceConfigured: isBlobStorageAvailable(),
-    listenersNow,
-    averageListeners,
-    songsThisWeek: state.history.filter((entry) => entry.t >= weekAgo).length,
-    artistsThisHour: new Set(state.history.filter((entry) => entry.t >= hourAgo).map((entry) => entry.artist)).size,
-    queued: state.requestQueue.length,
-    artistHistory: artistHistory.sort((a, b) => b.lastPlayedAt - a.lastPlayedAt),
-  }
-}
-
-export async function createAdminTimeCheck(prompt: string, mode: 'after3' | 'dzmm') {
-  const { state } = await loadState(Date.now())
-  return enqueueChristopherTimeCheck(prompt, mode, state.songCount)
-}
-export async function getAdminTimeChecks() {
-  return listChristopherTimeChecks()
-}
