@@ -236,7 +236,8 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
   const language = languageForSlot(program, songCount)
   const playedIds = new Set(history.map((h) => h.id))
   const playedKeys = new Set(history.map((h) => h.key))
-  const discoveredArtists = await readJson<Artist[]>(AUTO_DISCOVERED_ARTISTS_PATH, [])  const pool = [...program.pools[language], ...discoveredArtists.filter((artist) => artist.language === language)]
+  const discoveredArtists = await readJson<Artist[]>(AUTO_DISCOVERED_ARTISTS_PATH, [])
+  const pool = [...program.pools[language], ...discoveredArtists.filter((artist) => artist.language === language)]
   const candidatesArtists = eligibleArtists(pool, history, now)
   const variants = program.variants[language]
   if (candidatesArtists.length === 0 || variants.length === 0) return null
