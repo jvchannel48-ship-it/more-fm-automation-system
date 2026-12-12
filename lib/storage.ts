@@ -5,33 +5,38 @@ import type { StationSettings } from './types'
 const memoryFallback = new Map<string, string>()
 const MAX_BASS_BOOST_DB = 12
 const BLOB_RETRY_DELAY_MS = 15_000
-const SUPABASE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET?.trim() || 'morefm-station'
-
-/** Defaults from the station Supabase project (overridable via Render env). */
-const DEFAULT_SUPABASE_URL = 'https://lbzsosywniqvdroimbwd.supabase.co'
-const DEFAULT_SUPABASE_KEY = 'sb_publishable_-px7dTEhuIAEx2VakAjWNg_sM3YrjDH'
+const SUPABASE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET?.trim() || 'ysfm-media'
 
 let retryBlobAfter = 0
 let warnedAboutFallback = false
 let blobOperational: boolean | null = null
 
 function supabaseUrl() {
-  return (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_SUPABASE_URL).trim().replace(/\/$/, '')
+  return (
+    process.env.YSFM_SUPABASE_URL ||
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    ''
+  ).trim().replace(/\/$/, '')
 }
 
 function supabaseKey() {
   return (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.YSFM_SUPABASE_ANON_KEY ||
     process.env.SUPABASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    DEFAULT_SUPABASE_KEY
+    ''
   ).trim()
 }
 
+function supabaseStorageKey() {
+  return (process.env.YSFM_STORAGE_KEY || process.env.SUPABASE_STORAGE_KEY || '').trim()
+}
+
 function hasSupabaseCredentials() {
-  return Boolean(supabaseUrl() && supabaseKey())
+  return Boolean(supabaseUrl() && supabaseKey() && supabaseStorageKey())
 }
 
 function hasVercelBlobCredentials() {
@@ -63,12 +68,7 @@ function readMemory<T>(pathname: string, fallback: T): T {
 function warnMemoryFallback() {
   if (warnedAboutFallback) return
   warnedAboutFallback = true
-  console.warn('[morefm] Durable blob unavailable; using process-memory station state until storage recovers')
-}
-
-function supabaseObjectUrl(pathname: string) {
-  const objectPath = pathname.replace(/^\/+/, '')
-  return `${supabaseUrl()}/storage/v1/object/${SUPABASE_BUCKET}/${objectPath}`
+  console.warn('[morefm] Durable station storage unavailable; using process-memory state until storage recovers')
 }
 
 function supabaseHeaders(extra: Record<string, string> = {}) {
@@ -76,36 +76,42 @@ function supabaseHeaders(extra: Record<string, string> = {}) {
   return {
     apikey: key,
     Authorization: `Bearer ${key}`,
+    'x-ysfm-storage-key': supabaseStorageKey(),
     ...extra,
   }
 }
 
+/** Station state is stored in the existing protected ysfm_kv table, not a missing Storage bucket. */
 async function readFromSupabase(pathname: string): Promise<string | null> {
   if (!hasSupabaseCredentials()) return null
-  const response = await fetch(supabaseObjectUrl(pathname), {
+  const endpoint = `${supabaseUrl()}/rest/v1/ysfm_kv?key=eq.${encodeURIComponent(pathname)}&select=value&limit=1`
+  const response = await fetch(endpoint, {
     method: 'GET',
-    headers: supabaseHeaders(),
+    headers: { ...supabaseHeaders(), Accept: 'application/json' },
     cache: 'no-store',
+    signal: AbortSignal.timeout(12_000),
   })
-  if (response.status === 404) return null
-  if (!response.ok) throw new Error(`Supabase storage read failed (${response.status})`)
-  return response.text()
+  if (!response.ok) throw new Error(`Supabase station-state read failed (${response.status})`)
+  const rows = await response.json() as Array<{ value: unknown }>
+  return rows[0] ? JSON.stringify(rows[0].value) : null
 }
 
-async function writeToSupabase(pathname: string, text: string) {
+async function writeToSupabase(pathname: string, data: unknown) {
   if (!hasSupabaseCredentials()) return false
-  const response = await fetch(supabaseObjectUrl(pathname), {
+  const endpoint = `${supabaseUrl()}/rest/v1/ysfm_kv?on_conflict=key`
+  const response = await fetch(endpoint, {
     method: 'POST',
     headers: supabaseHeaders({
       'Content-Type': 'application/json',
-      'x-upsert': 'true',
+      Prefer: 'resolution=merge-duplicates,return=minimal',
     }),
-    body: text,
+    body: JSON.stringify({ key: pathname, value: data, updated_at: new Date().toISOString() }),
     cache: 'no-store',
+    signal: AbortSignal.timeout(12_000),
   })
   if (!response.ok) {
     const detail = await response.text().catch(() => '')
-    throw new Error(`Supabase storage write failed (${response.status}) ${detail.slice(0, 200)}`)
+    throw new Error(`Supabase station-state write failed (${response.status}) ${detail.slice(0, 200)}`)
   }
   return true
 }
@@ -132,7 +138,7 @@ export async function readJson<T>(pathname: string, fallback: T): Promise<T> {
     }
 
     const result = await get(pathname, { access: 'private', useCache: false })
-    if (!result || !result.stream) {
+    if (!result?.stream) {
       blobOperational = true
       return readMemory(pathname, fallback)
     }
@@ -143,7 +149,7 @@ export async function readJson<T>(pathname: string, fallback: T): Promise<T> {
     blobOperational = true
     return data
   } catch (error) {
-    console.error('[morefm] blob read failed', pathname, error instanceof Error ? error.message : error)
+    console.error('[morefm] station storage read failed', pathname, error instanceof Error ? error.message : error)
     retryBlobAfter = Date.now() + BLOB_RETRY_DELAY_MS
     blobOperational = false
     warnMemoryFallback()
@@ -163,7 +169,7 @@ export async function writeJson(pathname: string, data: unknown) {
 
   try {
     if (hasSupabaseCredentials()) {
-      await writeToSupabase(pathname, text)
+      await writeToSupabase(pathname, data)
       retryBlobAfter = 0
       blobOperational = true
       return true
@@ -180,7 +186,7 @@ export async function writeJson(pathname: string, data: unknown) {
     blobOperational = true
     return true
   } catch (error) {
-    console.error('[morefm] blob write failed', pathname, error instanceof Error ? error.message : error)
+    console.error('[morefm] station storage write failed', pathname, error instanceof Error ? error.message : error)
     retryBlobAfter = Date.now() + BLOB_RETRY_DELAY_MS
     blobOperational = false
     warnMemoryFallback()
