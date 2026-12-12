@@ -66,10 +66,13 @@ export function RadioPlayer() {
       })
   }, [mutate, station])
   const externalAudio = useRef<HTMLAudioElement | null>(null)
+  const externalAudioContext = useRef<AudioContext | null>(null)
+  const externalEqFilters = useRef<BiquadFilterNode[]>([])
+  const externalMasterGain = useRef<GainNode | null>(null)
   const [externalBuffering, setExternalBuffering] = useState(false)
   const [externalIssue, setExternalIssue] = useState<string | null>(null)
   const isManilaSound = station === 'main'
-  const { buffering: internalBuffering, playbackIssue: internalIssue, unlock } = useBroadcast(data, playing && !isManilaSound, muted ? 0 : volume, recoverStream, station)
+  const masterVolume = Math.max(0, Math.min(100, data?.masterVolume ?? 100)) / 100\n  const { buffering: internalBuffering, playbackIssue: internalIssue, unlock } = useBroadcast(data, playing && !isManilaSound, (muted ? 0 : volume) * masterVolume, recoverStream, station)
   const buffering = isManilaSound ? externalBuffering : internalBuffering
   const playbackIssue = isManilaSound ? externalIssue : internalIssue
   const MANILA_SOUND_STREAM = 'https://a9.asurahosting.com/listen/manila_sound_radio/radio.mp3'
@@ -85,7 +88,7 @@ export function RadioPlayer() {
     audio.addEventListener('waiting', onWaiting); audio.addEventListener('playing', onPlaying); audio.addEventListener('error', onError)
     return () => { audio.pause(); audio.removeEventListener('waiting', onWaiting); audio.removeEventListener('playing', onPlaying); audio.removeEventListener('error', onError) }
   }, [station])
-  useEffect(() => { if (externalAudio.current) externalAudio.current.volume = muted ? 0 : volume }, [muted, volume])
+  useEffect(() => {\n    if (externalAudio.current) externalAudio.current.volume = muted ? 0 : volume\n    if (externalMasterGain.current && externalAudioContext.current) externalMasterGain.current.gain.setTargetAtTime(masterVolume, externalAudioContext.current.currentTime, 0.08)\n    const bands = Array.isArray(data?.equalizerBands) && data.equalizerBands.length === 7 ? data.equalizerBands : [0, 0, 0, 0, 0, 0, 0]\n    externalEqFilters.current.forEach((filter, index) => filter.gain.setTargetAtTime(bands[index] ?? 0, filter.context.currentTime, 0.08))\n  }, [muted, volume, masterVolume, data?.equalizerBands])
 
   useEffect(() => {
     if (!playing || data?.offAir) return
@@ -122,7 +125,7 @@ export function RadioPlayer() {
     .sort((a, b) => b.startAt - a.startAt)[0]
 
   const togglePlay = () => {
-    if (isManilaSound) { const audio = externalAudio.current; if (!audio) return; if (playing) { audio.pause(); setPlaying(false) } else { setExternalIssue(null); void audio.play().then(() => setPlaying(true)).catch(() => { setPlaying(false); setExternalIssue('Could not start Manila Sound Radio. Check your connection and try again.') }) }; return }
+    if (isManilaSound) { const audio = externalAudio.current; if (!audio) return; if (externalAudioContext.current?.state === 'suspended') void externalAudioContext.current.resume().catch(() => undefined); if (playing) { audio.pause(); setPlaying(false) } else { setExternalIssue(null); void audio.play().then(() => setPlaying(true)).catch(() => { setPlaying(false); setExternalIssue('Could not start Manila Sound Radio. Check your connection and try again.') }) }; return }
     unlock(); setPlaying((p) => !p)
   }
   const onAirAgain = data?.nextOnAir
@@ -133,7 +136,7 @@ export function RadioPlayer() {
   useEffect(() => {
     if (!('mediaSession' in navigator)) return
     navigator.mediaSession.playbackState = playing && !offAir ? 'playing' : 'paused'
-    const playFromMedia = () => { if (isManilaSound) { const a=externalAudio.current; if(a) void a.play().then(()=>setPlaying(true)).catch(()=>{}); } else { unlock(); setPlaying(true) } }
+    const playFromMedia = () => { if (isManilaSound) { const a=externalAudio.current; if(externalAudioContext.current?.state === 'suspended') void externalAudioContext.current.resume().catch(()=>undefined); if(a) void a.play().then(()=>setPlaying(true)).catch(()=>{}); } else { unlock(); setPlaying(true) } }
     const pauseFromMedia = () => { if (isManilaSound) externalAudio.current?.pause(); setPlaying(false) }
     try {
       navigator.mediaSession.setActionHandler('play', playFromMedia)
