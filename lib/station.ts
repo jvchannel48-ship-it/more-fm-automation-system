@@ -18,7 +18,7 @@ import type { AdminStatus, ListenerMessage, LiveDjState, NowResponse, SongReques
 import { buildChristopherScript, buildTimeCheckScript, saveChristopherScript, estimateChristopherDuration, enqueueChristopherTimeCheck, listChristopherTimeChecks } from './dj-christopher'
 
 const DEFAULT_BETADASH_API_BASE = 'https://betadash-api-swordslush-production.up.railway.app/mp3juice/api'
-const CEDDS_YTSEARCH_API = 'https://ceddsrestapi.vercel.app/search/ytsearch'
+const FREE_TO_USE_API_BASE = 'https://api.freetouse.com/v3'
 const CROSSFADE_SECONDS = 8
 const PRELOAD_AHEAD_TRACKS = 2
 const NAGA_FOLLOW_DELAY_MS = 12_000
@@ -169,59 +169,48 @@ function betadashUrl(params: Record<string, string>) {
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value)
   return url.toString()
 }
-function ceddsSearchUrl(query: string) {
-  const url = new URL(CEDDS_YTSEARCH_API)
+function freeToUseSearchUrl(query: string) {
+  const url = new URL(`${FREE_TO_USE_API_BASE}/music/tracks/search`)
   url.searchParams.set('query', query)
+  url.searchParams.set('limit', '30')
+  url.searchParams.set('order', 'random')
   return url.toString()
 }
-function ceddsSearchItems(payload: unknown): SearchItem[] {
-  const rows = (value: unknown): unknown[] => {
-    if (Array.isArray(value)) return value
-    if (!value || typeof value !== 'object') return []
-    const obj = value as Record<string, unknown>
-    for (const key of ['items', 'results', 'videos', 'songs', 'data', 'result']) {
-      const found = rows(obj[key])
-      if (found.length) return found
-    }
-    return []
-  }
-  return rows(payload).flatMap((raw) => {
+function freeToUseSearchItems(payload: unknown): SearchItem[] {
+  if (!payload || typeof payload !== 'object') return []
+  const root = payload as Record<string, unknown>
+  const rows = Array.isArray(root.data) ? root.data : []
+  return rows.flatMap((raw) => {
     if (!raw || typeof raw !== 'object') return []
     const item = raw as Record<string, unknown>
-    const title = String(item.title ?? item.name ?? item.videoTitle ?? '').trim()
-    const url = String(item.url ?? item.videoUrl ?? item.link ?? item.video_url ?? '').trim()
-    const id = String(item.id ?? item.videoId ?? item.video_id ?? '').trim() || url
-    const durationValue = item.duration ?? item.timestamp ?? item.length ?? ''
-    const duration = typeof durationValue === 'number' ? String(Math.floor(durationValue / 60)) + ':' + String(durationValue % 60).padStart(2, '0') : String(durationValue)
-    if (!title || !url || !id) return []
+    const files = item.files && typeof item.files === 'object' ? item.files as Record<string, unknown> : {}
+    const artists = Array.isArray(item.artists) ? item.artists : []
+    const artistNames = artists.flatMap((entry) => {
+      if (!Array.isArray(entry) || !entry[1] || typeof entry[1] !== 'object') return []
+      const name = (entry[1] as Record<string, unknown>).name
+      return typeof name === 'string' && name.trim() ? [name.trim()] : []
+    })
+    const title = typeof item.title === 'string' ? item.title.trim() : ''
+    const audioUrl = typeof files.mp3 === 'string' ? files.mp3.trim() : ''
+    const id = typeof item.id === 'string' ? item.id : ''
+    const durationSeconds = Number(item.duration ?? 0)
+    if (!title || !audioUrl || !id || !Number.isFinite(durationSeconds)) return []
+    let url = ''
+    try {
+      const parsed = new URL(audioUrl)
+      if (parsed.protocol !== 'https:') return []
+      url = parsed.toString()
+    } catch { return [] }
+    const artist = artistNames.join(', ') || 'Free To Use Artist'
+    const tags = Array.isArray(item.tags) ? item.tags.map((tag) => Array.isArray(tag) ? String(tag[1] ?? '') : '').filter(Boolean).join(' ') : ''
+    const genre = typeof item.genre === 'string' ? item.genre : ''
     return [{
-      id, title, url, duration,
-      artist: String(item.artist ?? item.author ?? ''),
-      channel: String(item.channel ?? item.author ?? ''),
-      channelTitle: String(item.channelTitle ?? item.author ?? ''),
-      uploader: String(item.uploader ?? item.author ?? ''),
-      description: String(item.description ?? ''),
-      genre: String(item.genre ?? ''),
-    } as SearchItem & { audioUrl?: string }]
+      id, title, url, duration: String(Math.floor(durationSeconds / 60)) + ':' + String(Math.floor(durationSeconds % 60)).padStart(2, '0'),
+      artist, channel: artist, channelTitle: artist, uploader: artist,
+      genre: [genre, tags].filter(Boolean).join(' '),
+      description: '',
+    }]
   })
-}
-function betadashDownloadUrl(payload: unknown): string | null {
-  if (!payload || typeof payload !== 'object') return null
-  const value = payload as {
-    downloadUrl?: string; url?: string; directUrl?: string
-    data?: { downloadUrl?: string; url?: string; directUrl?: string }
-    result?: { downloadUrl?: string; url?: string; directUrl?: string }
-  }
-  const candidate = value.downloadUrl || value.url || value.directUrl ||
-    value.data?.downloadUrl || value.data?.url || value.data?.directUrl ||
-    value.result?.downloadUrl || value.result?.url || value.result?.directUrl
-  if (!candidate) return null
-  try {
-    const parsed = new URL(candidate)
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : null
-  } catch {
-    return null
-  }
 }
 function eligibleArtists(pool: Artist[], history: HistoryEntry[], now: number) {
   const unique = [...new Map(pool.map((a) => [a.name, a])).values()]
@@ -265,9 +254,9 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
       const secondary = variants[(variantIndex + 1) % variants.length] ?? ''
       const queries = [...new Set([primary, secondary].map((value) => `${artist.name} ${value}`.trim()))]
       const responses = await Promise.all(queries.map((query) =>
-        fetchJson<unknown>(ceddsSearchUrl(query), 7_000),
+        fetchJson<unknown>(freeToUseSearchUrl(query), 7_000),
       ))
-      return responses.flatMap((response) => ceddsSearchItems(response)).map((item) => ({ item, artist }))
+      return responses.flatMap((response) => freeToUseSearchItems(response)).map((item) => ({ item, artist }))
     }))
 
     const shortlist: Array<{ item: SearchItem; artist: Artist; score: number }> = []
@@ -276,7 +265,7 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
       triedIds.add(item.id)
       const seconds = parseDuration(item.duration ?? '')
       if (seconds < 120 || seconds > 420) continue
-      if (!isOriginalArtistTrack(item.title, artist)) continue
+      if (!item.url) continue
       const metadata = [item.genre, item.channel, item.channelTitle, item.uploader, item.description, item.artist].filter(Boolean).join(' ')
       if (!isAllowedStationTrack({ title: item.title, genre: metadata, blockedGenres })) continue
       if (matchesBlockedGenre(`${item.genre ?? ''} ${item.title}`, blockedGenres)) continue
@@ -296,20 +285,15 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
     shortlist.sort((a, b) => b.score - a.score)
     // Probe the three best sources in parallel so a slow/broken source cannot
     // hold the station queue for multiple sequential 12-second timeouts.
-    const downloadProbes = shortlist.slice(0, 3).map(async ({ item, artist }) => {
-      const download = await fetchJson<unknown>(betadashUrl({ download: item.url, type: 'mp3' }), 8_000)
-      const downloadUrl = betadashDownloadUrl(download)
-      if (!downloadUrl) throw new Error('BetaDash returned no playable MP3 URL')
-      return {
-        id: item.id,
-        key: songKey(item.title),
-        artist: artist.name,
-        title: item.title,
-        src: downloadUrl,
-        duration: parseDuration(item.duration),
-      }
-    })
-    const playable = await Promise.any(downloadProbes).catch(() => null)
+    const playableCandidate = shortlist[0]
+    const playable = playableCandidate ? {
+      id: playableCandidate.item.id,
+      key: songKey(playableCandidate.item.title),
+      artist: playableCandidate.item.artist || playableCandidate.artist.name,
+      title: playableCandidate.item.title,
+      src: playableCandidate.item.url,
+      duration: parseDuration(playableCandidate.item.duration),
+    } : null
     if (playable) {
       await saveAutoDiscoveredArtist({ name: playable.artist, match: playable.artist.toLowerCase(), language })
       return playable
@@ -324,9 +308,9 @@ async function findRequestedSong(title: string, artist: string, history: History
     `${artist} ${title} official audio`,
   ])]
   const results = await Promise.all(queries.map((search) =>
-    fetchJson<unknown>(ceddsSearchUrl(search), 15_000),
+    fetchJson<unknown>(freeToUseSearchUrl(search), 15_000),
   ))
-  const items = [...new Map(results.flatMap((result) => ceddsSearchItems(result)).filter((item) => item?.id && item?.url).map((item) => [item.id, item])).values()]
+  const items = [...new Map(results.flatMap((result) => freeToUseSearchItems(result)).filter((item) => item?.id && item?.url).map((item) => [item.id, item])).values()]
   const playedIds = new Set([...history.map((e) => e.id), ...requestQueue.map((r) => r.id)])
   const playedKeys = new Set([...history.map((e) => e.key), ...requestQueue.map((r) => r.key)])
   const titleNeedle = normalize(title)
@@ -352,10 +336,8 @@ async function findRequestedSong(title: string, artist: string, history: History
     return { item, score }
   }).sort((a, b) => b.score - a.score)
   for (const { item } of candidates) {
-    const download = await fetchJson<unknown>(betadashUrl({ download: item.url, type: 'mp3' }), 30_000)
-    const downloadUrl = betadashDownloadUrl(download)
-    if (downloadUrl) {
-      return { id: item.id, key: songKey(item.title), src: downloadUrl, duration: parseDuration(item.duration) }
+    if (item.url) {
+      return { id: item.id, key: songKey(item.title), src: item.url, duration: parseDuration(item.duration) }
     }
   }
   return null
@@ -435,7 +417,7 @@ async function fill(state: StationState, now: number, sundayScheduleEnabled: boo
     const song = request
       ? { id: request.id, key: request.key, title: request.title, src: request.src, duration: request.duration, artist: request.artist }
       : await findSong(program, state.songCount, selectionHistory, startAt, blockedGenres, station)
-    if (!song) { warnAutoDjProvider(`no playable result for ${program.id}; songCount=${state.songCount}`); break }
+    if (!song) { warnAutoDjProvider(`no Free To Use catalog result for ${program.id}; songCount=${state.songCount}`); break }
     if (request) state.requestQueue.shift()
     let songStart = Math.max(startAt, Date.now() - (state.tracks.length === 0 ? 0 : 60_000))
     let songFadeIn = fadeIn
