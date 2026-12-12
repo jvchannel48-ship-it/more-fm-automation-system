@@ -125,12 +125,29 @@ function shuffle<T>(list: T[]): T[] {
   }
   return copy
 }
+let lastAutoDjWarningAt = 0
+function warnAutoDjProvider(message: string) {
+  if (Date.now() - lastAutoDjWarningAt < 15_000) return
+  lastAutoDjWarningAt = Date.now()
+  console.warn('[morefm] AutoDJ provider:', message)
+}
+
 async function fetchJson<T>(url: string, timeoutMs: number): Promise<T | null> {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), cache: 'no-store' })
-    if (!res.ok) return null
-    return (await res.json()) as T
-  } catch { return null }
+    if (!res.ok) {
+      warnAutoDjProvider(`HTTP ${res.status} from ${new URL(url).hostname}`)
+      return null
+    }
+    const payload = await res.json() as unknown
+    if (payload && typeof payload === 'object' && !Array.isArray(payload) && !('items' in payload) && !('downloadUrl' in payload)) {
+      warnAutoDjProvider(`unexpected response fields: ${Object.keys(payload).slice(0, 8).join(', ')}`)
+    }
+    return payload as T
+  } catch (error) {
+    warnAutoDjProvider(error instanceof Error ? error.message : 'request failed')
+    return null
+  }
 }
 function betadashUrl(params: Record<string, string>) {
   const url = new URL(BETADASH_API_BASE)
@@ -180,9 +197,9 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
       const secondary = variants[(variantIndex + 1) % variants.length] ?? ''
       const queries = [...new Set([primary, secondary].map((value) => `${artist.name} ${value}`.trim()))]
       const responses = await Promise.all(queries.map((query) =>
-        fetchJson<{ items?: SearchItem[] }>(betadashUrl({ search: query }), 7_000),
+        fetchJson<{ items?: SearchItem[]; results?: SearchItem[]; data?: { items?: SearchItem[]; results?: SearchItem[] } }>(betadashUrl({ search: query }), 7_000),
       ))
-      return responses.flatMap((response) => response?.items ?? []).map((item) => ({ item, artist }))
+      return responses.flatMap((response) => response?.items ?? response?.results ?? response?.data?.items ?? response?.data?.results ?? []).map((item) => ({ item, artist }))
     }))
 
     const shortlist: Array<{ item: SearchItem; artist: Artist; score: number }> = []
@@ -348,7 +365,7 @@ async function fill(state: StationState, now: number, sundayScheduleEnabled: boo
     const song = request
       ? { id: request.id, key: request.key, title: request.title, src: request.src, duration: request.duration, artist: request.artist }
       : await findSong(program, state.songCount, selectionHistory, startAt, blockedGenres, station)
-    if (!song) break
+    if (!song) { warnAutoDjProvider(`no playable result for ${program.id}; songCount=${state.songCount}`); break }
     if (request) state.requestQueue.shift()
     let songStart = Math.max(startAt, Date.now() - (state.tracks.length === 0 ? 0 : 60_000))
     let songFadeIn = fadeIn
