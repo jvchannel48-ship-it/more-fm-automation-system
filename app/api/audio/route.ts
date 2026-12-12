@@ -13,7 +13,7 @@ function isAllowedMediaUrl(value: string) {
     if (url.protocol !== 'https:' || url.username || url.password) return false
     const host = url.hostname.toLowerCase()
 
-    if (host === 'us1.amfmph.com' && url.port === '8852' && url.pathname === '/live') return true
+    if (host === 'us1.amfmph.com' && url.port === '8852' && url.pathname === '/live') return true\n    if (host === 'a9.asurahosting.com' && url.pathname === '/listen/manila_sound_radio/radio.mp3') return true
     if (url.port) return false
 
     if (
