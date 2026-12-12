@@ -168,6 +168,24 @@ function betadashUrl(params: Record<string, string>) {
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value)
   return url.toString()
 }
+function betadashSearchItems(payload: unknown): SearchItem[] {
+  if (Array.isArray(payload)) return payload as SearchItem[]
+  if (!payload || typeof payload !== 'object') return []
+  const value = payload as {
+    items?: SearchItem[]; results?: SearchItem[]; songs?: SearchItem[]
+    data?: SearchItem[] | { items?: SearchItem[]; results?: SearchItem[]; songs?: SearchItem[] }
+    result?: SearchItem[] | { items?: SearchItem[]; results?: SearchItem[]; songs?: SearchItem[] }
+  }
+  const nested = (candidate: unknown): SearchItem[] => {
+    if (Array.isArray(candidate)) return candidate as SearchItem[]
+    if (candidate && typeof candidate === 'object') {
+      const obj = candidate as { items?: SearchItem[]; results?: SearchItem[]; songs?: SearchItem[] }
+      return obj.items ?? obj.results ?? obj.songs ?? []
+    }
+    return []
+  }
+  return value.items ?? value.results ?? value.songs ?? nested(value.data) ?? nested(value.result)
+}
 function betadashDownloadUrl(payload: unknown): string | null {
   if (!payload || typeof payload !== 'object') return null
   const value = payload as {
@@ -288,9 +306,9 @@ async function findRequestedSong(title: string, artist: string, history: History
     `${artist} ${title} official audio`,
   ])]
   const results = await Promise.all(queries.map((search) =>
-    fetchJson<{ items?: SearchItem[] }>(betadashUrl({ search }), 15_000),
+    fetchJson<unknown>(betadashUrl({ search }), 15_000),
   ))
-  const items = [...new Map(results.flatMap((result) => result?.items ?? []).map((item) => [item.id, item])).values()]
+  const items = [...new Map(results.flatMap((result) => betadashSearchItems(result)).filter((item) => item?.id && item?.url).map((item) => [item.id, item])).values()]
   const playedIds = new Set([...history.map((e) => e.id), ...requestQueue.map((r) => r.id)])
   const playedKeys = new Set([...history.map((e) => e.key), ...requestQueue.map((r) => r.key)])
   const titleNeedle = normalize(title)
