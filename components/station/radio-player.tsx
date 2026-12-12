@@ -216,7 +216,7 @@ export function RadioPlayer() {
         </p>
       </div>
 
-      {isManilaSound ? <p className="text-xs text-muted-foreground">Live music source · Manila Sound Radio</p> : data?.songRequestsEnabled !== false && <SongRequest station={station} />}
+      {!isManilaSound && data?.songRequestsEnabled !== false && <SongRequest station={station} />}
       {isManilaSound && <audio ref={externalAudio} playsInline preload="none" className="hidden" />}
     </section>
   )
