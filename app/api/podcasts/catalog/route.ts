@@ -3,6 +3,11 @@ import {NextResponse} from 'next/server'
 const FEEDS:Record<string,string>={
  'ka-istorya':'https://anchor.fm/s/f85b57b8/podcast/rss',
  'kwentong-bayan':'https://anchor.fm/s/fb4f6874/podcast/rss',
+ 'ang-ninuno':'https://anchor.fm/s/eaed83bc/podcast/rss',
+ 'ang-pinuno':'https://anchor.fm/s/ffa002f8/podcast/rss',
+ 'panaghoy':'https://anchor.fm/s/10cdf0950/podcast/rss',
+ 'newsradio-tonight':'https://api.substack.com/feed/podcast/8282326/s/452319.rss',
+
  'papa-dudut':'https://anchor.fm/s/690e1334/podcast/rss',
  'mga-katas-ng-nakalipas':'https://anchor.fm/s/105578c98/podcast/rss',
  'dear-mor':'https://anchor.fm/s/235ba838/podcast/rss',
