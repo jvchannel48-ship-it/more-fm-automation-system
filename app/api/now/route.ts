@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   try {
     const station = parseStationId(request.nextUrl.searchParams.get('station'))
     const [data, settings] = await Promise.all([getNowPlaying({ station }), getSettings()])
-    return NextResponse.json({ ...data, songRequestsEnabled: settings.songRequestsEnabled }, { headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json({ ...data, songRequestsEnabled: settings.songRequestsEnabled, equalizerBands: settings.equalizerBands, masterVolume: settings.masterVolume }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     console.error('[morefm] now playing failed', error)
     return NextResponse.json({ error: 'Station unavailable' }, { status: 500 })
