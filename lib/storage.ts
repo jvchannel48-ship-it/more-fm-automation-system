@@ -382,6 +382,12 @@ export async function getSettings(): Promise<StationSettings> {
     bassBoostDb: typeof saved.bassBoostDb === 'number' && Number.isFinite(saved.bassBoostDb) && saved.bassBoostDb > 0
       ? Math.min(MAX_BASS_BOOST_DB, saved.bassBoostDb)
       : MAX_BASS_BOOST_DB,
+    equalizerBands: Array.isArray(saved.equalizerBands) && saved.equalizerBands.length === 7
+      ? saved.equalizerBands.map((value) => typeof value === 'number' && Number.isFinite(value) ? Math.max(-12, Math.min(12, value)) : 0)
+      : [0, 0, 0, 0, 0, 0, 0],
+    masterVolume: typeof saved.masterVolume === 'number' && Number.isFinite(saved.masterVolume)
+      ? Math.max(0, Math.min(100, saved.masterVolume))
+      : 100,
     transmitterWatts: saved.transmitterWatts === 5000 ? 5000 : 25000,
     blockedGenres: Array.isArray(saved.blockedGenres)
       ? [...new Set(saved.blockedGenres.filter((genre): genre is string => typeof genre === 'string').map((genre) => genre.trim().toLowerCase()).filter(Boolean))].slice(0, 30)
