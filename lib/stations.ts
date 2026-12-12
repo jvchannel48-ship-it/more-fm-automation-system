@@ -39,7 +39,7 @@ export const STATIONS: Record<StationId, StationMeta> = {
     city: 'Philippines',
     frequency: 'LIVE',
     description: 'Official Home Radio Philippines stream',
-    notificationTagline: 'HOME RADIO PHILIPPINES'
+    notificationTagline: 'HOME RADIO PHILIPPINES',
     mode: 'main-dzmm',
     shellClass: 'station-main',
     modeLabel: 'Main',
