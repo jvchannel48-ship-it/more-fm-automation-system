@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { MAX_BASS_BOOST_DB, type NowResponse, type Track } from '@/lib/types'
 
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='
-const PRELOAD_AHEAD_MS = 240_000
+const EQ_FREQUENCIES = [60, 150, 400, 1000, 2400, 6000, 15000]\nconst PRELOAD_AHEAD_MS = 240_000
 const PRELOAD_DJ_VOICE_AHEAD_MS = 10 * 60_000
 const DRIFT_TOLERANCE_S = 15
 const MAX_MEDIA_RETRIES = 10
@@ -20,6 +20,7 @@ interface Slot {
   bassHighPass: BiquadFilterNode | null
   bassFilter: BiquadFilterNode | null
   bassHeadroom: GainNode | null
+  eqFilters: BiquadFilterNode[]
   activeWaitSince: number | null
   lastRetryAt: number
   lastPlayAttemptAt: number
@@ -55,6 +56,7 @@ export function useBroadcast(
   const slots = useRef<Slot[]>([])
   const audioContext = useRef<AudioContext | null>(null)
   const bassDb = useRef(0)
+  const eqGains = useRef<number[]>([0, 0, 0, 0, 0, 0, 0])
   const offset = useRef(0)
   const failedUids = useRef(new Set<string>())
   const [state, setState] = useState<PlaybackState>({ onAir: false, buffering: false, playbackIssue: null })
@@ -68,7 +70,7 @@ export function useBroadcast(
       const headroom = slot.bassHeadroom
       if (headroom) headroom.gain.setTargetAtTime(bassHeadroomFor(nextDb), headroom.context.currentTime, 0.08)
     }
-  }, [data?.bassBoostDb])
+  }, [data?.bassBoostDb])\n\n  useEffect(() => {\n    const values = Array.isArray(data?.equalizerBands) && data.equalizerBands.length === 7 ? data.equalizerBands : [0, 0, 0, 0, 0, 0, 0]\n    eqGains.current = values\n    for (const slot of slots.current) slot.eqFilters.forEach((filter, index) => filter.gain.setTargetAtTime(values[index] ?? 0, filter.context.currentTime, 0.08))\n  }, [data?.equalizerBands])
 
   useEffect(() => {
     if (data) offset.current = data.serverTime - Date.now()
@@ -147,13 +149,13 @@ export function useBroadcast(
           bassFilter.type = 'lowshelf'
           bassFilter.frequency.value = 90
           bassFilter.gain.value = bassDb.current
-          const limiter = context.createDynamicsCompressor()
+          eqFilters = EQ_FREQUENCIES.map((frequency, index) => {\n            const filter = context!.createBiquadFilter()\n            filter.type = index === 0 ? 'lowshelf' : index === 6 ? 'highshelf' : 'peaking'\n            filter.frequency.value = frequency\n            filter.Q.value = 1\n            filter.gain.value = eqGains.current[index] ?? 0\n            return filter\n          })\n          const limiter = context.createDynamicsCompressor()
           limiter.threshold.value = -10
           limiter.knee.value = 24
           limiter.ratio.value = 3
           limiter.attack.value = 0.01
           limiter.release.value = 0.25
-          source.connect(bassHighPass).connect(bassHeadroom).connect(bassFilter).connect(limiter).connect(context.destination)
+          let chain: AudioNode = source.connect(bassHighPass).connect(bassHeadroom).connect(bassFilter)\n          for (const filter of eqFilters) chain = chain.connect(filter)\n          chain.connect(limiter).connect(context.destination)
         } catch {
           bassHighPass = null
           bassFilter = null
