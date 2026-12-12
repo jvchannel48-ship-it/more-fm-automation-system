@@ -731,3 +731,20 @@ export async function getAdminStatus(): Promise<AdminStatus> {
   const hourAgo = now - ARTIST_WINDOW_MS
   return {
     ...settings,
+    persistenceConfigured: isBlobStorageAvailable(),
+    listenersNow,
+    averageListeners,
+    songsThisWeek: state.history.filter((entry) => entry.t >= weekAgo).length,
+    artistsThisHour: new Set(state.history.filter((entry) => entry.t >= hourAgo).map((entry) => entry.artist)).size,
+    queued: state.requestQueue.length,
+    artistHistory: artistHistory.sort((a, b) => b.lastPlayedAt - a.lastPlayedAt),
+  }
+}
+
+export async function createAdminTimeCheck(prompt: string, mode: 'after3' | 'dzmm') {
+  const { state } = await loadState(Date.now())
+  return enqueueChristopherTimeCheck(prompt, mode, state.songCount)
+}
+export async function getAdminTimeChecks() {
+  return listChristopherTimeChecks()
+}
