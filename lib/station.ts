@@ -18,6 +18,7 @@ import type { AdminStatus, ListenerMessage, LiveDjState, NowResponse, SongReques
 import { buildChristopherScript, buildTimeCheckScript, saveChristopherScript, estimateChristopherDuration, enqueueChristopherTimeCheck, listChristopherTimeChecks } from './dj-christopher'
 
 const DEFAULT_BETADASH_API_BASE = 'https://betadash-api-swordslush-production.up.railway.app/mp3juice/api'
+const CEDDS_YTSEARCH_API = 'https://ceddsrestapi.vercel.app/search/ytsearch'
 const CROSSFADE_SECONDS = 8
 const PRELOAD_AHEAD_TRACKS = 2
 const NAGA_FOLLOW_DELAY_MS = 12_000
@@ -168,23 +169,41 @@ function betadashUrl(params: Record<string, string>) {
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value)
   return url.toString()
 }
-function betadashSearchItems(payload: unknown): SearchItem[] {
-  if (Array.isArray(payload)) return payload as SearchItem[]
-  if (!payload || typeof payload !== 'object') return []
-  const value = payload as {
-    items?: SearchItem[]; results?: SearchItem[]; songs?: SearchItem[]
-    data?: SearchItem[] | { items?: SearchItem[]; results?: SearchItem[]; songs?: SearchItem[] }
-    result?: SearchItem[] | { items?: SearchItem[]; results?: SearchItem[]; songs?: SearchItem[] }
-  }
-  const nested = (candidate: unknown): SearchItem[] => {
-    if (Array.isArray(candidate)) return candidate as SearchItem[]
-    if (candidate && typeof candidate === 'object') {
-      const obj = candidate as { items?: SearchItem[]; results?: SearchItem[]; songs?: SearchItem[] }
-      return obj.items ?? obj.results ?? obj.songs ?? []
+function ceddsSearchUrl(query: string) {
+  const url = new URL(CEDDS_YTSEARCH_API)
+  url.searchParams.set('query', query)
+  return url.toString()
+}
+function ceddsSearchItems(payload: unknown): SearchItem[] {
+  const rows = (value: unknown): unknown[] => {
+    if (Array.isArray(value)) return value
+    if (!value || typeof value !== 'object') return []
+    const obj = value as Record<string, unknown>
+    for (const key of ['items', 'results', 'videos', 'songs', 'data', 'result']) {
+      const found = rows(obj[key])
+      if (found.length) return found
     }
     return []
   }
-  return value.items ?? value.results ?? value.songs ?? nested(value.data) ?? nested(value.result)
+  return rows(payload).flatMap((raw) => {
+    if (!raw || typeof raw !== 'object') return []
+    const item = raw as Record<string, unknown>
+    const title = String(item.title ?? item.name ?? item.videoTitle ?? '').trim()
+    const url = String(item.url ?? item.videoUrl ?? item.link ?? item.video_url ?? '').trim()
+    const id = String(item.id ?? item.videoId ?? item.video_id ?? '').trim() || url
+    const durationValue = item.duration ?? item.timestamp ?? item.length ?? ''
+    const duration = typeof durationValue === 'number' ? String(Math.floor(durationValue / 60)) + ':' + String(durationValue % 60).padStart(2, '0') : String(durationValue)
+    if (!title || !url || !id) return []
+    return [{
+      id, title, url, duration,
+      artist: String(item.artist ?? item.author?.name ?? item.channel?.name ?? ''),
+      channel: String(item.channel ?? item.author ?? ''),
+      channelTitle: String(item.channelTitle ?? item.author?.name ?? ''),
+      uploader: String(item.uploader ?? item.author?.name ?? ''),
+      description: String(item.description ?? ''),
+      genre: String(item.genre ?? ''),
+    } as SearchItem & { audioUrl?: string }]
+  })
 }
 function betadashDownloadUrl(payload: unknown): string | null {
   if (!payload || typeof payload !== 'object') return null
@@ -247,8 +266,7 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
       const secondary = variants[(variantIndex + 1) % variants.length] ?? ''
       const queries = [...new Set([primary, secondary].map((value) => `${artist.name} ${value}`.trim()))]
       const responses = await Promise.all(queries.map((query) =>
-        fetchJson<{ items?: SearchItem[]; results?: SearchItem[]; data?: { items?: SearchItem[]; results?: SearchItem[] } }>(betadashUrl({ search: query }), 7_000),
-      ))
+        fetchJson<{ items?: SearchItem[]; results?: SearchItem[]; data?: { items?: SearchItem[]; results?: SearchItem[] } }>(ceddsSearchUrl(query), 7_000),      ))
       return responses.flatMap((response) => response?.items ?? response?.results ?? response?.data?.items ?? response?.data?.results ?? []).map((item) => ({ item, artist }))
     }))
 
@@ -308,7 +326,7 @@ async function findRequestedSong(title: string, artist: string, history: History
   const results = await Promise.all(queries.map((search) =>
     fetchJson<unknown>(betadashUrl({ search }), 15_000),
   ))
-  const items = [...new Map(results.flatMap((result) => betadashSearchItems(result)).filter((item) => item?.id && item?.url).map((item) => [item.id, item])).values()]
+  const items = [...new Map(results.flatMap((result) => ceddsSearchItems(result)).filter((item) => item?.id && item?.url).map((item) => [item.id, item])).values()]
   const playedIds = new Set([...history.map((e) => e.id), ...requestQueue.map((r) => r.id)])
   const playedKeys = new Set([...history.map((e) => e.key), ...requestQueue.map((r) => r.key)])
   const titleNeedle = normalize(title)
@@ -497,8 +515,7 @@ async function fill(state: StationState, now: number, sundayScheduleEnabled: boo
         uid: `dj-christopher-timecheck-${station}-${state.songCount}-${scriptId}`,
         src: `/api/dj-christopher?id=${scriptId}`,
         startAt: timeCheckEndAt,
-        duration: timeCheckDuration,
-        fadeIn: 0.5,
+        duration: timeCheckDuration,        fadeIn: 0.5,
         fadeOut: 2.5,
         kind: 'dj-mic',
         title: 'DJ Christopher · RJ FM Time Check',
