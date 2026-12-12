@@ -1,0 +1,130 @@
+'use client'
+
+import {useEffect,useMemo,useRef,useState} from 'react'
+import {ArrowLeft,Headphones,Play,Pause,Radio,Search,Loader2,SkipBack,SkipForward,Heart,Clock3,Podcast,Download,CheckCircle2} from 'lucide-react'
+import Link from 'next/link'
+import {useRouter} from 'next/navigation'
+
+type Episode={title:string;audioUrl:string;published?:string;duration?:string;description?:string}
+type Show={id:string;name:string;network:string;category:string;kind:'audio';officialUrl?:string}
+const shows:Show[]=[
+ {id:'ka-istorya',name:'Ka Istorya Horror',network:'Produced by Papa Dudut',category:'Tagalog Horror Stories',kind:'audio'},
+ {id:'kwentong-bayan',name:'Kwentong Bayan: Pinoy Horror Podcast',network:'JD San Juan · TAGM',category:'Pinoy Folklore & Horror',kind:'audio'},
+ {id:'papa-dudut',name:'Barangay Love Stories · Papa Dudut',network:'Barangay LS 97.1 · GMA Network',category:'Love Stories',kind:'audio'},
+ {id:'mga-katas-ng-nakalipas',name:'Mga Katas ng Nakalipas',network:'Love Radio Manila',category:'Radio Drama & Nostalgia',kind:'audio'},
+ {id:'dear-love',name:'Dear LOVE',network:'Love Radio Manila',category:'Romance & Radio Drama',kind:'audio'},
+ {id:'raqis-secret-files',name:'Raqi’s Secret Files',network:'Love Radio Manila',category:'Real-Life Stories & Drama',kind:'audio'},
+ {id:'dear-mor',name:'Dear MOR',network:'MOR Entertainment',category:'Love & Real-Life Stories',kind:'audio'},
+ {id:'dzrh-gabi-ng-lagim',name:'Gabi ng Lagim',network:'DZRH',category:'Radio Drama & Horror Stories',kind:'audio'},
+ {id:'tv-patrol',name:'TV Patrol',network:'ABS-CBN',category:'News & Current Affairs',kind:'audio'},
+ {id:'creepymc-pancit',name:'CreepyMc Pancit',network:'Paul Bringuela · TAGM',category:'Tagalog Horror Stories',kind:'audio'},
+ {id:'kwentong-takipsilim',name:'Kwentong Takipsilim',network:'Kwentong Takipsilim',category:'Pinoy Horror & Folklore',kind:'audio'},
+ {id:'dieem-stories',name:'DieEm Stories',network:'TAGM Marketing Solutions',category:'Tagalog Horror Stories',kind:'audio'},
+ {id:'podserye',name:'PodSerye',network:'PodHub',category:'Tagalog Drama & Love Stories',kind:'audio'},
+ {id:'kwentong-callroom',name:'Kwentong Callroom Podcast',network:'The Pod Network Entertainment',category:'Filipino Conversations & Society',kind:'audio'},
+ {id:'24-oras-podcast',name:'24 Oras Podcast',network:'GMA News',category:'News & Current Affairs',kind:'audio'},
+ {id:'paano-ba-to',name:'Paano Ba ’To: The Podcast',network:'Bianca Gonzalez',category:'Interviews & Relationships',kind:'audio'},
+ {id:'tambalan-podcast',name:'Tambalan Podcast',network:'Nicole Hyala & Titan Gelo · The Pod Network',category:'Comedy & Relationships',kind:'audio'},
+ {id:'machong-chismisan',name:'Machong Chismisan',network:'The Pod Network',category:'Comedy & Pop Culture',kind:'audio'},
+ {id:'pi-podcast',name:'The P.I. Podcast',network:'PI_PODCASTPH',category:'Philippine News & Culture',kind:'audio'}
+]
+const prettyDate=(v?:string)=>{if(!v)return 'Release time unavailable';const d=new Date(v);if(Number.isNaN(d.getTime()))return v;return new Intl.DateTimeFormat('en-PH',{timeZone:'Asia/Manila',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(d)+' PHT'}
+export default function PodcastsPage(){
+ const router=useRouter()
+ const [selected,setSelected]=useState('papa-dudut')
+ const [search,setSearch]=useState('')
+ const [episodes,setEpisodes]=useState<Episode[]>([])
+ const [hasMore,setHasMore]=useState(false)
+ const [loadingMore,setLoadingMore]=useState(false)
+ const [loading,setLoading]=useState(false)
+ const [error,setError]=useState('')
+ const [current,setCurrent]=useState<Episode|null>(null)
+ const [playing,setPlaying]=useState(false)
+ const [progress,setProgress]=useState(0)
+ const [duration,setDuration]=useState(0)
+ const [favorites,setFavorites]=useState<string[]>([])
+ const [artwork,setArtwork]=useState<Record<string,string>>({})
+ const [audioError,setAudioError]=useState('')
+ const [downloadState,setDownloadState]=useState<Record<string,{percent:number;status:'downloading'|'done'|'error';received?:number;total?:number;message?:string}>>({})
+ const audio=useRef<HTMLAudioElement|null>(null)
+ const currentRef=useRef<Episode|null>(null)
+ const episodesRef=useRef<Episode[]>([])
+ useEffect(()=>{const el=document.getElementById('ysfm-podcast-audio') as HTMLAudioElement|null;if(!el)return;audio.current=el;const onTime=()=>{setProgress(el.currentTime);const ep=currentRef.current;try{const prefs=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');if(prefs.podcastAutoResume!==false&&ep){const map=JSON.parse(localStorage.getItem('ysfm-podcast-resume-v1')||'{}');map[ep.audioUrl]=el.currentTime;localStorage.setItem('ysfm-podcast-resume-v1',JSON.stringify(map))}}catch{}};const onMeta=()=>{setDuration(el.duration||0);const ep=currentRef.current;try{const prefs=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}');const map=JSON.parse(localStorage.getItem('ysfm-podcast-resume-v1')||'{}');const point=prefs.podcastAutoResume===false?0:Number(map[ep?.audioUrl||'']||0);if(point>5&&Number.isFinite(el.duration)&&point<el.duration-5)el.currentTime=point}catch{}};const onPlay=()=>setPlaying(true);const onPause=()=>setPlaying(false);const onEnded=()=>setPlaying(false);const onError=()=>{setPlaying(false);setAudioError("The publisher's audio file could not be accessed. Try another episode.")};el.addEventListener('timeupdate',onTime);el.addEventListener('loadedmetadata',onMeta);el.addEventListener('play',onPlay);el.addEventListener('pause',onPause);el.addEventListener('ended',onEnded);el.addEventListener('error',onError);return()=>{el.removeEventListener('timeupdate',onTime);el.removeEventListener('loadedmetadata',onMeta);el.removeEventListener('play',onPlay);el.removeEventListener('pause',onPause);el.removeEventListener('ended',onEnded);el.removeEventListener('error',onError)}},[])
+ useEffect(()=>{let lock:WakeLockSentinel|null=null;let cancelled=false;const release=()=>{if(lock){void lock.release().catch(()=>{});lock=null}};const acquire=async()=>{let enabled=false;try{enabled=JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}').stayAwake===true}catch{};if(!enabled||!playing||document.visibilityState!=='visible'||!('wakeLock' in navigator)){release();return}try{lock=await (navigator as Navigator & {wakeLock:{request:(type:'screen')=>Promise<WakeLockSentinel>}}).wakeLock.request('screen');if(cancelled)release()}catch{release()}};const onVisibility=()=>{if(document.visibilityState==='visible')void acquire();else release()};void acquire();document.addEventListener('visibilitychange',onVisibility);const onSettings=()=>void acquire();window.addEventListener('ysfm-settings-updated',onSettings);return()=>{cancelled=true;release();document.removeEventListener('visibilitychange',onVisibility);window.removeEventListener('ysfm-settings-updated',onSettings)}},[playing])
+ const active=shows.find(s=>s.id===selected)!
+ const filtered=useMemo(()=>shows.filter(s=>(s.name+' '+s.network+' '+s.category).toLowerCase().includes(search.toLowerCase())),[search])
+ useEffect(()=>{try{setFavorites(JSON.parse(localStorage.getItem('ysfm-podcast-favorites')||'[]'))}catch{};if(typeof indexedDB!=='undefined'){const req=indexedDB.open('ysfm-podcast-downloads',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('episodes'))req.result.createObjectStore('episodes',{keyPath:'id'})};req.onsuccess=()=>{const db=req.result;const get=db.transaction('episodes','readonly').objectStore('episodes').getAll();get.onsuccess=()=>{const saved=get.result||[];setDownloadState(prev=>({...prev,...Object.fromEntries(saved.map((x:{id:string})=>[x.id,{percent:100,status:'done' as const}]))}));db.close()};get.onerror=()=>db.close()}}},[])
+ useEffect(()=>{let cancelled=false;fetch('/api/podcasts/catalog',{cache:'force-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(!cancelled&&d?.artwork){setArtwork(prev=>({...d.artwork,...prev}))}}).catch(()=>{});return()=>{cancelled=true}},[])
+ useEffect(()=>{setEpisodes([]);episodesRef.current=[];let cancelled=false;setLoading(true);setError('');fetch('/api/podcasts?show='+encodeURIComponent(active.id),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Episodes are temporarily unavailable.');return r.json()}).then(d=>{if(!cancelled){setEpisodes(d.episodes||[]);episodesRef.current=d.episodes||[];try{localStorage.setItem('ysfm-podcast-queue-v1',JSON.stringify((d.episodes||[]).map((x:Episode)=>({audioUrl:x.audioUrl,title:x.title,published:x.published,duration:x.duration}))))}catch{};setHasMore((d.episodes||[]).length===150);if(d.image)setArtwork(prev=>({...prev,[active.id]:d.image}))} }).catch(e=>{if(!cancelled)setError(e.message||'Unable to load episodes.')}).finally(()=>{if(!cancelled)setLoading(false)});return()=>{cancelled=true}},[selected])
+ const loadOlder=()=>{if(loadingMore||!hasMore)return;setLoadingMore(true);fetch('/api/podcasts?show='+encodeURIComponent(active.id)+'&offset='+episodes.length,{cache:'no-store'}).then(r=>r.json()).then(d=>{const next=d.episodes||[];setEpisodes(prev=>{const merged=[...prev,...next];episodesRef.current=merged;try{localStorage.setItem('ysfm-podcast-queue-v1',JSON.stringify(merged.map(x=>({audioUrl:x.audioUrl,title:x.title,published:x.published,duration:x.duration}))))}catch{};return merged});setHasMore(next.length===150)}).catch(()=>setError('Unable to load older episodes right now.')).finally(()=>setLoadingMore(false))}
+ const downloadEpisode=async(ep:Episode)=>{
+  if(downloadState[ep.audioUrl]?.status==='downloading'||downloadState[ep.audioUrl]?.status==='done')return
+  setAudioError('')
+  setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'downloading'}}))
+  const fasterMode=(()=>{try{return JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}').fasterPodcastDownloads===true}catch{return false}})()
+  const attempts=fasterMode?3:2
+  try{
+   let saved=false
+   let lastError:unknown
+   for(let attempt=0;attempt<attempts&&!saved;attempt++){
+    try{
+     const response=await fetch('/api/podcasts/download?url='+encodeURIComponent(ep.audioUrl),{cache:'no-store',signal:AbortSignal.timeout(300000)})
+     if(!response.ok||!response.body){let message='This episode is not available for download.';try{const data=await response.json();if(data.error)message=data.error}catch{};throw new Error(message)}
+     const total=Number(response.headers.get('content-length')||0)
+     const reader=response.body.getReader()
+     let received=0
+     const chunks:BlobPart[]=[]
+     while(true){
+      const {done,value}=await reader.read()
+      if(done)break
+      chunks.push(value)
+      received+=value.byteLength
+      setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:total?Math.min(99,Math.floor(received/total*100)):0,status:'downloading',received,total}}))
+     }
+     const blob=new Blob(chunks,{type:response.headers.get('content-type')||'audio/mpeg'})
+     if(!blob.size)throw new Error('The downloaded audio file is empty.')
+     try{await navigator.storage?.persist?.()}catch{}
+     try{const estimate=await navigator.storage?.estimate?.();if(estimate?.quota&&estimate.usage!==undefined&&estimate.quota-estimate.usage<blob.size*1.05)throw new Error('Not enough free device storage. Delete unused downloads and try again.')}catch(e){if(e instanceof Error&&e.message.includes('Not enough free'))throw e}
+     await new Promise<void>((resolve,reject)=>{
+      const req=indexedDB.open('ysfm-podcast-downloads',1)
+      req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('episodes'))req.result.createObjectStore('episodes',{keyPath:'id'})}
+      req.onerror=()=>reject(req.error||new Error('Could not open offline storage.'))
+      req.onsuccess=()=>{
+       const db=req.result
+       let tx:IDBTransaction
+       try{tx=db.transaction('episodes','readwrite');tx.objectStore('episodes').put({id:ep.audioUrl,title:ep.title,show:active.name,showId:active.id,artworkUrl:artwork[active.id]||'',published:ep.published,duration:ep.duration,type:blob.type,blob,savedAt:Date.now()})}
+       catch(error){db.close();reject(error);return}
+       tx.oncomplete=()=>{try{const limit=Number(JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}').podcastCacheLimit||3);const trim=db.transaction('episodes','readwrite');const store=trim.objectStore('episodes');const all=store.getAll();all.onsuccess=()=>{const saved=(all.result||[]).sort((a:{savedAt:number},b:{savedAt:number})=>b.savedAt-a.savedAt);saved.slice(limit).forEach((item:{id:string})=>store.delete(item.id))};trim.oncomplete=()=>{db.close();resolve()};trim.onerror=()=>{db.close();resolve()}}catch{db.close();resolve()}}
+       tx.onerror=()=>{db.close();reject(tx.error||new Error('Could not save the episode to offline storage.'))}
+       tx.onabort=()=>{db.close();reject(tx.error||new Error('Offline storage was interrupted.'))}
+      }
+     })
+     saved=true
+     setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:100,status:'done'}}))
+     router.push('/downloads')
+    }catch(error){lastError=error;if(attempt+1<attempts)setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'downloading'}}))}
+   }
+   if(!saved)throw lastError instanceof Error?lastError:new Error('Download failed. Please try again.')
+  }catch(e){
+   setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:0,status:'error',message:e instanceof Error?e.message:'Download failed. Check your connection and try again.'}}))
+   setAudioError(e instanceof Error?e.message:'Download failed. Check your device storage or connection.')
+  }
+ }
+ const play=(ep:Episode)=>{const el=audio.current;if(!el)return;currentRef.current=ep;try{localStorage.setItem('ysfm-podcast-current-v1',JSON.stringify({audioUrl:ep.audioUrl,title:ep.title,published:ep.published,duration:ep.duration,showName:active.name,showId:active.id}))}catch{};window.dispatchEvent(new Event('ysfm-podcast-playback'));setCurrent(ep);setAudioError('');setProgress(0);el.src=ep.audioUrl;el.load();void el.play().then(()=>setPlaying(true)).catch(()=>{setPlaying(false);setAudioError('Unable to play this episode. The audio source may be unavailable or blocked by the publisher.');})}
+ const toggle=()=>{const el=audio.current;if(!el)return;if(el.paused){void el.play().then(()=>setPlaying(true)).catch(()=>setError('Playback is unavailable right now.'))}else{el.pause();setPlaying(false)}}
+ const favorite=()=>{const next=favorites.includes(active.id)?favorites.filter(x=>x!==active.id):[...favorites,active.id];setFavorites(next);localStorage.setItem('ysfm-podcast-favorites',JSON.stringify(next))}
+ const seek=(v:number)=>{if(audio.current&&duration){audio.current.currentTime=v;setProgress(v)}}
+  const skipSeconds=(()=>{try{return JSON.parse(localStorage.getItem('ysfm-settings-v1')||'{}').podcastSkipSeconds==='15'?15:30}catch{return 30}})()
+ const format=(v:number)=>{if(!Number.isFinite(v))return '0:00';return Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0')}
+ return <main className="mx-auto min-h-screen max-w-3xl space-y-5 px-4 pb-56 pt-5">
+  <div className="flex items-center justify-between"><Link href="/" className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm"><ArrowLeft className="size-4"/> Back</Link><div className="flex items-center gap-2"><Link href="/online-radio" className="inline-flex items-center gap-2 rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-xs font-bold text-cyan-100"><Radio className="size-4"/> Online Radio</Link><Link href="/downloads" className="inline-flex items-center gap-2 rounded-xl border border-emerald-300/20 bg-emerald-300/10 px-3 py-2 text-xs font-bold text-emerald-200"><Download className="size-4"/> Downloads</Link></div></div>
+  <header className="relative overflow-hidden rounded-[2rem] border border-violet-300/20 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-fuchsia-700/30 via-indigo-950 to-zinc-950 p-6 shadow-2xl"><div className="absolute -right-8 -top-10 size-44 rounded-full bg-fuchsia-400/10 blur-2xl"/><div className="relative flex items-center gap-3"><div className="flex size-14 items-center justify-center rounded-2xl border border-white/10 bg-white/10"><Headphones className="size-8 text-violet-200"/></div><div><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-200">HOME RADIO PHILIPPINES</p><h1 className="text-3xl font-black tracking-tight">Podcasts</h1><p className="text-xs text-violet-100/70">Podcasts, stories and talk shows on demand.</p></div></div></header>
+  
+ <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search shows and stories..." className="w-full rounded-xl border bg-background py-3 pl-10 pr-3"/></div>
+  <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="text-lg font-bold">Discover shows</h2><span className="text-xs text-muted-foreground">{filtered.length} shows</span></div>{filtered.map(show=><article key={show.id} className="overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-card to-violet-950/10 shadow-lg transition hover:border-violet-300/30"><button onClick={()=>setSelected(show.id)} className={'flex w-full items-center gap-3 p-4 text-left '+(selected===show.id?'bg-primary/5':'')}><div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-violet-500/25 to-fuchsia-500/10 text-primary shadow-inner">{artwork[show.id]?<img src={artwork[show.id]} alt={show.name+' podcast artwork'} loading="lazy" decoding="async" className="size-full object-cover" onError={()=>setArtwork(prev=>{const next={...prev};delete next[show.id];return next})}/>:<Podcast className="size-7"/>}</div><div className="min-w-0 flex-1"><p className="font-bold">{show.name}</p><p className="mt-1 truncate text-xs text-muted-foreground">{show.network} · {show.category}</p></div><span className="rounded-full border border-violet-300/20 bg-violet-300/10 px-3 py-1 text-[10px] font-bold text-violet-100">{selected===show.id?'NOW SELECTED':'OPEN SHOW'}</span></button>
+   {selected===show.id&&<div className="border-t border-white/10 p-3">{show.officialUrl&&episodes.length===0&&!loading&&<p className="mb-3 rounded-xl border border-amber-300/20 bg-amber-300/5 px-3 py-3 text-xs leading-5 text-amber-100">There is no public direct-audio feed for this show yet. No playable episode will be shown unless an official audio source is available.</p>}<div className="mb-3 flex items-center justify-between"><p className="text-sm font-bold">Episodes & archives</p><button onClick={favorite} aria-label="Favorite show" className="rounded-full border p-2"><Heart className={'size-4 '+(favorites.includes(show.id)?'fill-rose-500 text-rose-500':'')}/></button></div>{loading&&<p className="flex items-center gap-2 py-5 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin"/>Loading episodes…</p>}{error&&<p className="py-3 text-sm text-rose-300">{error}</p>}{audioError&&<p className="mb-2 rounded-xl border border-rose-300/20 bg-rose-300/10 p-3 text-xs text-rose-200">{audioError}</p>}{!loading&&episodes.length===0&&!error&&<p className="py-3 text-sm text-muted-foreground">No episodes are currently available in this feed.</p>}<div className="space-y-2">{episodes.map((ep,i)=><div key={ep.audioUrl+i} className="rounded-xl bg-muted/50 p-3"><div className="flex items-center gap-3"><button onClick={()=>play(ep)} aria-label="Play episode" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">{current?.audioUrl===ep.audioUrl&&playing?<Pause className="size-4"/>:<Play className="size-4"/>}</button><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{ep.title}</span><span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><Clock3 className="size-3"/><span>Released {prettyDate(ep.published)}</span>{ep.duration?' · '+ep.duration:''}</span></span><button onClick={()=>downloadEpisode(ep)} disabled={downloadState[ep.audioUrl]?.status==='downloading'||downloadState[ep.audioUrl]?.status==='done'} aria-label="Download episode" className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-violet-300/20 text-violet-200 disabled:opacity-80">{downloadState[ep.audioUrl]?.status==='done'?<CheckCircle2 className="size-5 text-emerald-400"/>:downloadState[ep.audioUrl]?.status==='downloading'?<span className="text-[10px] font-bold">{downloadState[ep.audioUrl].total?downloadState[ep.audioUrl].percent+'%':((downloadState[ep.audioUrl].received||0)/1048576).toFixed(1)+' MB'}</span>:<Download className="size-5"/>}</button></div>{downloadState[ep.audioUrl]?.status==='downloading'&&<div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">{downloadState[ep.audioUrl].total?<div className="h-full rounded-full bg-violet-400 transition-all" style={{width:downloadState[ep.audioUrl].percent+'%'}}/>:<div className="h-full w-1/3 animate-pulse rounded-full bg-violet-400"/>}</div>}{downloadState[ep.audioUrl]?.status==='done'&&<p className="mt-1 text-[10px] font-semibold text-emerald-400">✓ Downloaded · Available offline</p>}{downloadState[ep.audioUrl]?.status==='error'&&<p className="mt-1 text-[10px] text-rose-300">{downloadState[ep.audioUrl]?.message||'Download failed · Tap to retry'}</p>}</div>)}</div>{hasMore&&<button onClick={loadOlder} disabled={loadingMore} className="mt-3 w-full rounded-xl border border-violet-300/30 px-3 py-3 text-sm font-bold">{loadingMore?"Loading older episodes…":"Load older episodes"}</button>}</div>}
+  </article>)}</section>
+
+  {current&&<section className="fixed bottom-[calc(9rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-[min(94vw,44rem)] -translate-x-1/2 rounded-3xl border border-violet-300/30 bg-gradient-to-r from-zinc-950 via-indigo-950 to-zinc-950 p-3 text-white shadow-[0_20px_70px_rgba(0,0,0,.65)] backdrop-blur-2xl"><div className="flex items-center gap-3"><div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-violet-400/15">{artwork[active.id]?<img src={artwork[active.id]} alt={active.name+' artwork'} className="size-full object-cover"/>:<Headphones className="size-6 text-violet-200"/>}</div><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{current.title}</p><p className="truncate text-[11px] text-zinc-400">{active.name}</p></div><button aria-label={"Rewind "+skipSeconds+" seconds"} onClick={()=>seek(Math.max(0,progress-skipSeconds))} className="p-2"><SkipBack className="size-4"/></button><button aria-label={playing?'Pause':'Play'} onClick={toggle} className="flex size-11 items-center justify-center rounded-full bg-violet-300 text-zinc-950"><span>{playing?<Pause className="size-5"/>:<Play className="size-5"/>}</span></button><button aria-label={"Skip forward "+skipSeconds+" seconds"} onClick={()=>seek(Math.min(duration,progress+skipSeconds))} className="p-2"><SkipForward className="size-4"/></button></div><div className="mt-2 flex items-center gap-2 text-[10px] text-zinc-400"><span>{format(progress)}</span><input aria-label="Episode progress" type="range" min="0" max={duration||0} value={Math.min(progress,duration||0)} onChange={e=>seek(Number(e.target.value))} className="h-1 min-w-0 flex-1 accent-violet-300"/><span>{format(duration)}</span></div></section>}
+ </main>
+}

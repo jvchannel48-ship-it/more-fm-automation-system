@@ -132,8 +132,8 @@ export function RadioPlayer() {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: `${meta.name} ${meta.frequency}`,
         artist: meta.notificationTagline,
-        album: 'RJ FM Live Radio',
-        artwork: [{ src: '/rjfm-app-icon.svg', sizes: 'any', type: 'image/svg+xml' }],
+        album: 'HOME RADIO PHILIPPINES',
+        artwork: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
       })
     }
   }, [meta])

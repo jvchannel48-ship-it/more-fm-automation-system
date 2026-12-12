@@ -34,12 +34,12 @@ export interface StationMeta {
 export const STATIONS: Record<StationId, StationMeta> = {
   main: {
     id: 'main',
-    name: 'RJ FM',
-    shortName: 'RJ FM',
-    city: 'Manila',
-    frequency: '93.5',
-    description: 'Main station',
-    notificationTagline: 'RJ FM Manila 93.5',
+    name: 'HOME RADIO PHILIPPINES',
+    shortName: 'HOME RADIO',
+    city: 'Philippines',
+    frequency: 'LIVE',
+    description: 'Official Home Radio Philippines stream',
+    notificationTagline: 'HOME RADIO PHILIPPINES'
     mode: 'main-dzmm',
     shellClass: 'station-main',
     modeLabel: 'Main',
