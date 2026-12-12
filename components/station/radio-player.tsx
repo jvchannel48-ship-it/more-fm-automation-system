@@ -65,7 +65,27 @@ export function RadioPlayer() {
         void mutate()
       })
   }, [mutate, station])
-  const { buffering, playbackIssue, unlock } = useBroadcast(data, playing, muted ? 0 : volume, recoverStream, station)
+  const externalAudio = useRef<HTMLAudioElement | null>(null)
+  const [externalBuffering, setExternalBuffering] = useState(false)
+  const [externalIssue, setExternalIssue] = useState<string | null>(null)
+  const isManilaSound = station === 'main'
+  const { buffering: internalBuffering, playbackIssue: internalIssue, unlock } = useBroadcast(data, playing && !isManilaSound, muted ? 0 : volume, recoverStream, station)
+  const buffering = isManilaSound ? externalBuffering : internalBuffering
+  const playbackIssue = isManilaSound ? externalIssue : internalIssue
+  const MANILA_SOUND_STREAM = 'https://a9.asurahosting.com/listen/manila_sound_radio/radio.mp3'
+  useEffect(() => {
+    const audio = externalAudio.current
+    if (!audio) return
+    audio.src = MANILA_SOUND_STREAM
+    audio.preload = 'none'
+    audio.volume = muted ? 0 : volume
+    const onWaiting = () => setExternalBuffering(true)
+    const onPlaying = () => { setExternalBuffering(false); setExternalIssue(null) }
+    const onError = () => { setExternalBuffering(false); setExternalIssue('Manila Sound stream is unavailable. Tap Play to retry.') }
+    audio.addEventListener('waiting', onWaiting); audio.addEventListener('playing', onPlaying); audio.addEventListener('error', onError)
+    return () => { audio.pause(); audio.removeEventListener('waiting', onWaiting); audio.removeEventListener('playing', onPlaying); audio.removeEventListener('error', onError) }
+  }, [station])
+  useEffect(() => { if (externalAudio.current) externalAudio.current.volume = muted ? 0 : volume }, [muted, volume])
 
   useEffect(() => {
     if (!playing || data?.offAir) return
@@ -94,14 +114,17 @@ export function RadioPlayer() {
     return () => { window.clearInterval(interval); heartbeat(false) }
   }, [playing, data?.offAir])
 
-  const offAir = data?.offAir ?? false
+  const offAir = isManilaSound ? false : (data?.offAir ?? false)
   const live = playing && !buffering && !offAir
   const playerNow = data?.serverTime ?? Date.now()
   const currentTrack = data?.tracks
     .filter((track) => track.kind === 'music' && track.startAt <= playerNow && track.startAt + track.duration * 1000 > playerNow)
     .sort((a, b) => b.startAt - a.startAt)[0]
 
-  const togglePlay = () => { unlock(); setPlaying((p) => !p) }
+  const togglePlay = () => {
+    if (isManilaSound) { const audio = externalAudio.current; if (!audio) return; if (playing) { audio.pause(); setPlaying(false) } else { setExternalIssue(null); void audio.play().then(() => setPlaying(true)).catch(() => { setPlaying(false); setExternalIssue('Could not start Manila Sound Radio. Check your connection and try again.') }) }; return }
+    unlock(); setPlaying((p) => !p)
+  }
   const onAirAgain = data?.nextOnAir
     ? new Date(data.nextOnAir).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
     : null
@@ -110,8 +133,8 @@ export function RadioPlayer() {
   useEffect(() => {
     if (!('mediaSession' in navigator)) return
     navigator.mediaSession.playbackState = playing && !offAir ? 'playing' : 'paused'
-    const playFromMedia = () => { unlock(); setPlaying(true) }
-    const pauseFromMedia = () => setPlaying(false)
+    const playFromMedia = () => { if (isManilaSound) { const a=externalAudio.current; if(a) void a.play().then(()=>setPlaying(true)).catch(()=>{}); } else { unlock(); setPlaying(true) } }
+    const pauseFromMedia = () => { if (isManilaSound) externalAudio.current?.pause(); setPlaying(false) }
     try {
       navigator.mediaSession.setActionHandler('play', playFromMedia)
       navigator.mediaSession.setActionHandler('pause', pauseFromMedia)
@@ -124,7 +147,7 @@ export function RadioPlayer() {
         navigator.mediaSession.setActionHandler('stop', null)
       } catch { /* unsupported action */ }
     }
-  }, [playing, offAir, unlock])
+  }, [playing, offAir, unlock, isManilaSound])
 
   useEffect(() => {
     document.title = `${meta.name} ${meta.frequency} — Live Radio`
@@ -191,7 +214,8 @@ export function RadioPlayer() {
         </p>
       </div>
 
-      {data?.songRequestsEnabled !== false && <SongRequest station={station} />}
+      {isManilaSound ? <p className="text-xs text-muted-foreground">Live music source · Manila Sound Radio</p> : data?.songRequestsEnabled !== false && <SongRequest station={station} />}
+      {isManilaSound && <audio ref={externalAudio} playsInline preload="none" className="hidden" />}
     </section>
   )
 }
