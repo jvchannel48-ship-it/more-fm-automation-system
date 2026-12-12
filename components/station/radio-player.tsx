@@ -72,7 +72,8 @@ export function RadioPlayer() {
   const [externalBuffering, setExternalBuffering] = useState(false)
   const [externalIssue, setExternalIssue] = useState<string | null>(null)
   const isManilaSound = station === 'main'
-  const masterVolume = Math.max(0, Math.min(100, data?.masterVolume ?? 100)) / 100\n  const { buffering: internalBuffering, playbackIssue: internalIssue, unlock } = useBroadcast(data, playing && !isManilaSound, (muted ? 0 : volume) * masterVolume, recoverStream, station)
+  const masterVolume = Math.max(0, Math.min(100, data?.masterVolume ?? 100)) / 100
+  const { buffering: internalBuffering, playbackIssue: internalIssue, unlock } = useBroadcast(data, playing && !isManilaSound, (muted ? 0 : volume) * masterVolume, recoverStream, station)
   const buffering = isManilaSound ? externalBuffering : internalBuffering
   const playbackIssue = isManilaSound ? externalIssue : internalIssue
   const MANILA_SOUND_STREAM = 'https://a9.asurahosting.com/listen/manila_sound_radio/radio.mp3'
@@ -88,7 +89,12 @@ export function RadioPlayer() {
     audio.addEventListener('waiting', onWaiting); audio.addEventListener('playing', onPlaying); audio.addEventListener('error', onError)
     return () => { audio.pause(); audio.removeEventListener('waiting', onWaiting); audio.removeEventListener('playing', onPlaying); audio.removeEventListener('error', onError) }
   }, [station])
-  useEffect(() => {\n    if (externalAudio.current) externalAudio.current.volume = muted ? 0 : volume\n    if (externalMasterGain.current && externalAudioContext.current) externalMasterGain.current.gain.setTargetAtTime(masterVolume, externalAudioContext.current.currentTime, 0.08)\n    const bands = Array.isArray(data?.equalizerBands) && data.equalizerBands.length === 7 ? data.equalizerBands : [0, 0, 0, 0, 0, 0, 0]\n    externalEqFilters.current.forEach((filter, index) => filter.gain.setTargetAtTime(bands[index] ?? 0, filter.context.currentTime, 0.08))\n  }, [muted, volume, masterVolume, data?.equalizerBands])
+  useEffect(() => {
+    if (externalAudio.current) externalAudio.current.volume = muted ? 0 : volume
+    if (externalMasterGain.current && externalAudioContext.current) externalMasterGain.current.gain.setTargetAtTime(masterVolume, externalAudioContext.current.currentTime, 0.08)
+    const bands = Array.isArray(data?.equalizerBands) && data.equalizerBands.length === 7 ? data.equalizerBands : [0, 0, 0, 0, 0, 0, 0]
+    externalEqFilters.current.forEach((filter, index) => filter.gain.setTargetAtTime(bands[index] ?? 0, filter.context.currentTime, 0.08))
+  }, [muted, volume, masterVolume, data?.equalizerBands])
 
   useEffect(() => {
     if (!playing || data?.offAir) return
