@@ -18,6 +18,8 @@ export async function PUT(request: NextRequest) {
     sundayScheduleEnabled?: unknown
     newTagalogOpmEnabled?: unknown
     bassBoostDb?: unknown
+    equalizerBands?: unknown
+    masterVolume?: unknown
     transmitterWatts?: unknown
     blockedGenres?: unknown
     discoEnabled?: unknown
@@ -44,6 +46,12 @@ export async function PUT(request: NextRequest) {
     bassBoostDb: typeof body.bassBoostDb === 'number' && Number.isFinite(body.bassBoostDb)
       ? Math.min(MAX_BASS_BOOST_DB, Math.max(0, body.bassBoostDb))
       : current.bassBoostDb,
+    equalizerBands: Array.isArray(body.equalizerBands) && body.equalizerBands.length === 7
+      ? body.equalizerBands.map((value) => typeof value === 'number' && Number.isFinite(value) ? Math.max(-12, Math.min(12, value)) : 0)
+      : current.equalizerBands,
+    masterVolume: typeof body.masterVolume === 'number' && Number.isFinite(body.masterVolume)
+      ? Math.max(0, Math.min(100, body.masterVolume))
+      : current.masterVolume,
     transmitterWatts: body.transmitterWatts === 5000 ? 5000 : body.transmitterWatts === 25000 ? 25000 : current.transmitterWatts,
     blockedGenres,
     discoEnabled: typeof body.discoEnabled === 'boolean' ? body.discoEnabled : current.discoEnabled,
