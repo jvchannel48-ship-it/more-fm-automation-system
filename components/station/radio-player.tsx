@@ -150,12 +150,14 @@ export function RadioPlayer() {
   }, [playing, offAir, unlock, isManilaSound])
 
   useEffect(() => {
+    // Keep the phone's media notification tied to the station the listener selected.
+    // Do not hard-code YS FM 107.1 / "Nonstop music" into every station's metadata.
     document.title = `${meta.name} ${meta.frequency} — Live Radio`
     if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: `${meta.name} ${meta.frequency}`,
-        artist: meta.notificationTagline,
-        album: 'YS FM 107.1',
+        title: meta.name,
+        artist: `${meta.frequency} · `${meta.city}`,
+        album: 'Live Radio',
         artwork: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
       })
     }
