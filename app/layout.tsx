@@ -10,10 +10,10 @@ const geist = Geist({ subsets: ['latin'], variable: '--font-geist' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
-  title: 'HOME RADIO PHILIPPINES',
-  description: 'HOME RADIO PHILIPPINES — relaxing music, podcasts and online radio.',
+  title: 'YS FM 107.1',
+  description: 'YS FM 107.1 — Nonstop music, Filipino podcasts and online radio.',
   manifest: '/manifest.json',
-  appleWebApp: { capable: true, title: 'HOME RADIO PHILIPPINES', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'YS FM 107.1', statusBarStyle: 'black-translucent' },
   icons: { icon: '/icon.svg', apple: '/icon.svg', shortcut: '/icon.svg' },
 }
 export const viewport: Viewport = {

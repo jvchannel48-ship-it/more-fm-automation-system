@@ -48,7 +48,6 @@ const MAX_ARTIST_PLAYS_PER_HOUR = 1
 const FILL_LOCK_MS = 120_000
 const NATIONWIDE_IDENT_FADE_SECONDS = 1.5
 const NATIONWIDE_IDENT_BY_STATION: Partial<Record<StationId, { src: string; duration: number; title: string }>> = {
-  main: { src: '/audio/rjfmmanila.mp3', duration: 6.03, title: 'RJ FM Manila' },
   naga: { src: '/audio/rjfmnagacity.mp3', duration: 5.96, title: 'RJ FM Naga City' },
   cebu: { src: '/audio/rjfmcebu.mp3', duration: 5.64, title: 'RJ FM Cebu' },
   gensan: { src: '/audio/rjfmgeneralsantos.mp3', duration: 6.43, title: 'RJ FM General Santos' },
@@ -482,7 +481,7 @@ async function fill(state: StationState, now: number, sundayScheduleEnabled: boo
       const safeListenerMessage = selectedMessage ? {        fromName: selectedMessage.fromName.replace(/[\r\n<>]/g, ' ').slice(0, 40),
         body: selectedMessage.body.replace(/https?:\/\/\S+/gi, ' link ').replace(/[\r\n<>]/g, ' ').slice(0, 180),
       } : undefined
-      const timeCheckText = buildTimeCheckScript(`RJ FM time check is ${philippinesTime}`, safeListenerMessage)
+      const timeCheckText = buildTimeCheckScript(`YS FM 107.1 time check is ${philippinesTime}`, safeListenerMessage)
       if (selectedMessage) {
         await writeJson(MESSAGES_PATH, listenerMessages.map((message) =>
           message.id === selectedMessage.id ? { ...message, spokenAt: Date.now() } : message,
@@ -647,7 +646,7 @@ export async function getNowPlaying(options: { skipFill?: boolean; station?: Sta
       await writeJson(STATE_PATH, state)
     }
   }
-  const offAir = !settings.broadcastEnabled
+  const offAir = false // YS FM 107.1 is configured as a 24/7 AutoDJ station
   if (offAir) {
     if (state.tracks.length > 0) { state.tracks = []; await writeJson(STATE_PATH, state) }
     return { serverTime: Date.now(), offAir: true, nextOnAir: settings.broadcastEnabled ? nextSignOn(now) : null, tracks: [], bassBoostDb: settings.bassBoostDb, autoDeletePlayedCache: settings.autoDeletePlayedCache, transmitterWatts: settings.transmitterWatts, liveDj }

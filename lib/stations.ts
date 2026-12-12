@@ -34,19 +34,19 @@ export interface StationMeta {
 export const STATIONS: Record<StationId, StationMeta> = {
   main: {
     id: 'main',
-    name: 'HOME RADIO PHILIPPINES',
-    shortName: 'HOME RADIO',
+    name: 'YS FM 107.1',
+    shortName: 'YS FM',
     city: 'Philippines',
-    frequency: 'LIVE',
-    description: 'Official Home Radio Philippines stream',
-    notificationTagline: 'HOME RADIO PHILIPPINES',
+    frequency: '107.1',
+    description: 'YS FM 107.1 · Nonstop music radio',
+    notificationTagline: 'YS FM 107.1 · Nonstop music',
     mode: 'main-dzmm',
     shellClass: 'station-main',
     modeLabel: 'Main',
     signOffHour: 4,
     signOnHour: 4,
     statePath: 'station/state-v2.json',
-    vinylMark: 'RJ FM',
+    vinylMark: 'YS FM',
   },
   naga: {
     id: 'naga',
@@ -163,7 +163,7 @@ export const STATIONS: Record<StationId, StationMeta> = {
   },
 }
 
-export const STATION_ORDER: StationId[] = ['main', 'naga', 'cebu', 'gensan', 'cdo', 'davao', 'iloilo', 'masbate']
+export const STATION_ORDER: StationId[] = ['main', 'naga', 'cebu', 'gensan', 'davao', 'iloilo', 'masbate']
 
 export function isStationId(value: unknown): value is StationId {
   return typeof value === 'string' && value in STATIONS
