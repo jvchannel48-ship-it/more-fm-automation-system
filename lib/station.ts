@@ -317,13 +317,10 @@ async function findRequestedSong(title: string, artist: string, history: History
   const artistNeedle = normalize(artist)
   const candidates = items.filter((item) => {
     const seconds = parseDuration(item.duration ?? '')
-    const officialAttribution = [item.artist, item.channelTitle, item.channel, item.uploader]
-      .filter(Boolean).join(' ')
-    const hasOriginalArtistCredit = isOriginalArtistTrack(item.title, { name: artist, match: artist })
-      || (Boolean(officialAttribution) && isOriginalArtistTrack(`${item.title} - ${officialAttribution}`, { name: artist, match: artist }))
+    const artistCredit = normalize(item.artist ?? '')
     return seconds >= 120 && seconds <= 420
       && normalize(item.title).includes(titleNeedle)
-      && hasOriginalArtistCredit
+      && artistCredit.includes(artistNeedle)
       && isAllowedStationTrack({ title: item.title, genre: [item.genre, item.channel, item.channelTitle, item.uploader, item.description, item.artist].filter(Boolean).join(' '), blockedGenres })
       && !playedIds.has(item.id)
       && !playedKeys.has(songKey(item.title))
