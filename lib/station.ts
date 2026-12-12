@@ -252,7 +252,9 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
       const variantIndex = (songCount + offset + index + Math.floor(now / 60_000)) % variants.length
       const primary = variants[variantIndex] ?? ''
       const secondary = variants[(variantIndex + 1) % variants.length] ?? ''
-      const queries = [...new Set([primary, secondary].map((value) => `${artist.name} ${value}`.trim()))]
+      // Free To Use is a royalty-free catalog, not a YouTube mirror of the requested legacy artist.
+      // Search its genres/moods directly so AutoDJ can actually find tracks in this catalog.
+      const queries = [...new Set([primary, secondary, 'romantic easy listening', 'soft pop love', 'classic instrumental'].map((value) => value.trim()).filter(Boolean))]
       const responses = await Promise.all(queries.map((query) =>
         fetchJson<unknown>(freeToUseSearchUrl(query), 7_000),
       ))
