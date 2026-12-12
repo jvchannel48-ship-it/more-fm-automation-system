@@ -17,7 +17,7 @@ import { effectiveBlockedGenres, isAllowedStationTrack, isBlockedProgramGenre, i
 import type { AdminStatus, ListenerMessage, LiveDjState, NowResponse, SongRequest, Track } from './types'
 import { buildChristopherScript, buildTimeCheckScript, saveChristopherScript, estimateChristopherDuration, enqueueChristopherTimeCheck, listChristopherTimeChecks } from './dj-christopher'
 
-const BETADASH_API_BASE = 'https://betadash-api-swordslush-production.up.railway.app/mp3juice/api'
+const DEFAULT_BETADASH_API_BASE = 'https://betadash-api-swordslush-production.up.railway.app/mp3juice/api'
 const CROSSFADE_SECONDS = 8
 const PRELOAD_AHEAD_TRACKS = 2
 const NAGA_FOLLOW_DELAY_MS = 12_000
@@ -133,26 +133,58 @@ function warnAutoDjProvider(message: string) {
 }
 
 async function fetchJson<T>(url: string, timeoutMs: number): Promise<T | null> {
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), cache: 'no-store' })
-    if (!res.ok) {
-      warnAutoDjProvider(`HTTP ${res.status} from ${new URL(url).hostname}`)
+  // BetaDash occasionally returns transient Railway 5xx responses. Retry once
+  // before allowing AutoDJ to conclude that no songs are available.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), cache: 'no-store' })
+      if (!res.ok) {
+        if (res.status >= 500 && attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 650))
+          continue
+        }
+        warnAutoDjProvider(`HTTP ${res.status} from ${new URL(url).hostname}`)
+        return null
+      }
+      const payload = await res.json() as unknown
+      if (payload && typeof payload === 'object' && !Array.isArray(payload) && !('items' in payload) && !('results' in payload) && !('data' in payload) && !('downloadUrl' in payload) && !('url' in payload)) {
+        warnAutoDjProvider(`unexpected response fields: ${Object.keys(payload).slice(0, 8).join(', ')}`)
+      }
+      return payload as T
+    } catch (error) {
+      if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 650))
+        continue
+      }
+      warnAutoDjProvider(error instanceof Error ? error.message : 'request failed')
       return null
     }
-    const payload = await res.json() as unknown
-    if (payload && typeof payload === 'object' && !Array.isArray(payload) && !('items' in payload) && !('downloadUrl' in payload)) {
-      warnAutoDjProvider(`unexpected response fields: ${Object.keys(payload).slice(0, 8).join(', ')}`)
-    }
-    return payload as T
-  } catch (error) {
-    warnAutoDjProvider(error instanceof Error ? error.message : 'request failed')
-    return null
   }
+  return null
 }
 function betadashUrl(params: Record<string, string>) {
-  const url = new URL(BETADASH_API_BASE)
+  const configuredBase = process.env.BETADASH_API_BASE?.trim()
+  const url = new URL(configuredBase || DEFAULT_BETADASH_API_BASE)
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value)
   return url.toString()
+}
+function betadashDownloadUrl(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object') return null
+  const value = payload as {
+    downloadUrl?: string; url?: string; directUrl?: string
+    data?: { downloadUrl?: string; url?: string; directUrl?: string }
+    result?: { downloadUrl?: string; url?: string; directUrl?: string }
+  }
+  const candidate = value.downloadUrl || value.url || value.directUrl ||
+    value.data?.downloadUrl || value.data?.url || value.data?.directUrl ||
+    value.result?.downloadUrl || value.result?.url || value.result?.directUrl
+  if (!candidate) return null
+  try {
+    const parsed = new URL(candidate)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : null
+  } catch {
+    return null
+  }
 }
 function eligibleArtists(pool: Artist[], history: HistoryEntry[], now: number) {
   const unique = [...new Map(pool.map((a) => [a.name, a])).values()]
@@ -229,14 +261,15 @@ async function findSong(program: Program, songCount: number, history: HistoryEnt
     // Probe the three best sources in parallel so a slow/broken source cannot
     // hold the station queue for multiple sequential 12-second timeouts.
     const downloadProbes = shortlist.slice(0, 3).map(async ({ item, artist }) => {
-      const download = await fetchJson<{ downloadUrl?: string }>(betadashUrl({ download: item.url, type: 'mp3' }), 8_000)
-      if (!download?.downloadUrl) throw new Error('No downloadable source')
+      const download = await fetchJson<unknown>(betadashUrl({ download: item.url, type: 'mp3' }), 8_000)
+      const downloadUrl = betadashDownloadUrl(download)
+      if (!downloadUrl) throw new Error('BetaDash returned no playable MP3 URL')
       return {
         id: item.id,
         key: songKey(item.title),
         artist: artist.name,
         title: item.title,
-        src: download.downloadUrl,
+        src: downloadUrl,
         duration: parseDuration(item.duration),
       }
     })
@@ -283,9 +316,10 @@ async function findRequestedSong(title: string, artist: string, history: History
     return { item, score }
   }).sort((a, b) => b.score - a.score)
   for (const { item } of candidates) {
-    const download = await fetchJson<{ downloadUrl?: string }>(betadashUrl({ download: item.url, type: 'mp3' }), 30_000)
-    if (download?.downloadUrl) {
-      return { id: item.id, key: songKey(item.title), src: download.downloadUrl, duration: parseDuration(item.duration) }
+    const download = await fetchJson<unknown>(betadashUrl({ download: item.url, type: 'mp3' }), 30_000)
+    const downloadUrl = betadashDownloadUrl(download)
+    if (downloadUrl) {
+      return { id: item.id, key: songKey(item.title), src: downloadUrl, duration: parseDuration(item.duration) }
     }
   }
   return null
