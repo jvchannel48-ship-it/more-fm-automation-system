@@ -1,10 +1,10 @@
 {
-  "id": "https://more-fm-automation-system.onrender.com/",
-  "name": "RJ FM",
-  "short_name": "RJ FM",
-  "description": "RJ FM live radio — Your Voice • Your Music • Live",
-  "start_url": "https://more-fm-automation-system.onrender.com/",
-  "scope": "https://more-fm-automation-system.onrender.com/",
+  "id": "https://more-fm-automation-system-bgah.onrender.com/",
+  "name": "HOME RADIO PHILIPPINES",
+  "short_name": "HOME RADIO PHILIPPINES",
+  "description": "HOME RADIO PHILIPPINES — relaxing music, podcasts and online radio.",
+  "start_url": "https://more-fm-automation-system-bgah.onrender.com/",
+  "scope": "https://more-fm-automation-system-bgah.onrender.com/",
   "display": "standalone",
   "display_override": [
     "standalone",
@@ -20,15 +20,15 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/rjfm-app-icon.svg",
+      "src": "/monolabs-logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     },
     {
-      "src": "/rjfm-app-icon.svg",
+      "src": "/monolabs-logo.svg",
       "sizes": "any",
-      "type": "image/jpeg",
+      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]

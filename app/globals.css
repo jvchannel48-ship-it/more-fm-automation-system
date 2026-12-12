@@ -361,3 +361,19 @@ body {
 .radio-player {
   touch-action: pan-y;
 }
+
+/* MonoLabs settings: premium tactile glass controls */
+.settings-premium{position:relative;isolation:isolate}
+.settings-premium:before{content:"";position:absolute;z-index:-1;inset:-1rem -1rem 0;background:radial-gradient(ellipse at 8% 0%,rgba(35,151,154,.2),transparent 34rem),radial-gradient(ellipse at 95% 22%,rgba(37,99,125,.17),transparent 30rem);pointer-events:none}
+.settings-hero{background:linear-gradient(145deg,rgba(14,49,62,.96),rgba(5,15,27,.98) 55%,rgba(20,67,67,.9));box-shadow:0 20px 45px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.17),inset 0 -2px 0 rgba(0,0,0,.4)}
+.settings-premium .glass-panel{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(24,39,52,.94),rgba(7,13,23,.98));border-color:rgba(139,211,206,.18);box-shadow:0 13px 30px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.5);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.settings-premium .glass-panel:active{transform:translateY(1px);box-shadow:0 7px 17px rgba(0,0,0,.4),inset 0 2px 5px rgba(0,0,0,.24)}
+.settings-premium button,.settings-premium select,.settings-premium input:not([type=checkbox]):not([type=range]),.settings-premium textarea{border-radius:1rem;box-shadow:0 5px 14px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08)}
+.settings-premium button{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+.settings-premium button:active{transform:translateY(2px) scale(.99);filter:brightness(.94)}
+.settings-premium input[type=checkbox]{appearance:none;width:2.8rem;height:1.55rem;border-radius:999px;background:linear-gradient(180deg,#273746,#111923);border:1px solid rgba(255,255,255,.2);position:relative;box-shadow:inset 0 3px 7px rgba(0,0,0,.5);cursor:pointer}
+.settings-premium input[type=checkbox]:after{content:"";position:absolute;width:1.1rem;height:1.1rem;left:.17rem;top:.16rem;border-radius:50%;background:linear-gradient(145deg,#f8ffff,#aabdc4);box-shadow:0 2px 5px rgba(0,0,0,.45);transition:transform .18s ease}
+.settings-premium input[type=checkbox]:checked{background:linear-gradient(145deg,#147b7c,#49b6a4);border-color:rgba(153,245,221,.55)}
+.settings-premium input[type=checkbox]:checked:after{transform:translateX(1.2rem);background:linear-gradient(145deg,#fff,#d2fff0)}
+.settings-premium input[type=checkbox]:disabled{opacity:.4}
+.settings-premium input[type=range]{accent-color:#5dd2bf}
