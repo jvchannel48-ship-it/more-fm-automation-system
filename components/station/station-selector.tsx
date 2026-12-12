@@ -10,7 +10,8 @@ const STORAGE_KEY = 'morefm_selected_station'
 export function getStoredStation(): StationId {
   if (typeof window === 'undefined') return 'main'
   try {
-    return parseStationId(window.localStorage.getItem(STORAGE_KEY))
+    const stored = parseStationId(window.localStorage.getItem(STORAGE_KEY))
+    return stored === 'cdo' ? 'main' : stored
   } catch {
     return 'main'
   }

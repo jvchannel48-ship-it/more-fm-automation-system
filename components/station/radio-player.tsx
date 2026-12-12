@@ -132,7 +132,7 @@ export function RadioPlayer() {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: `${meta.name} ${meta.frequency}`,
         artist: meta.notificationTagline,
-        album: 'HOME RADIO PHILIPPINES',
+        album: 'YS FM 107.1',
         artwork: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
       })
     }
@@ -169,7 +169,7 @@ export function RadioPlayer() {
         </p>
         <div className="mt-2"><div className="signal-bars"><Equalizer active={live} /></div></div>
         {buffering && playing && <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="size-3.5 animate-spin" /> Buffering…</p>}
-        {error && !data && <p className="text-sm text-destructive" role="alert">Could not connect to the station. Retrying…</p>}
+        {error && !data && <p className="text-sm text-destructive" role="alert">YS FM 107.1 is reconnecting…</p>}
         {(playbackIssue || recoveryIssue) && <p className="text-xs text-amber-200/90">{recoveryIssue || playbackIssue}</p>}
         {offAir && (
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
