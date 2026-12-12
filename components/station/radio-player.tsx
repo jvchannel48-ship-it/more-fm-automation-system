@@ -156,7 +156,7 @@ export function RadioPlayer() {
     if ('mediaSession' in navigator && typeof MediaMetadata !== 'undefined') {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: meta.name,
-        artist: `${meta.frequency} · `${meta.city}`,
+        artist: `${meta.frequency} · ${meta.city}`,
         album: 'Live Radio',
         artwork: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
       })
