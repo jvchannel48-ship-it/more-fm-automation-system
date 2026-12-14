@@ -2,7 +2,6 @@
 import {useEffect,useState} from 'react'
 import Link from 'next/link'
 import {Bot,Cast,Clock,Globe,Save,Settings2,Info,Mic,Headphones,AlarmClock,Map,ShieldAlert,BatteryCharging,Palette,HardDrive,Wifi,Radio} from 'lucide-react'
-import {DeviceStorageAndApk} from '@/components/settings-device-storage'
 
 type Prefs={
  dataSaver:boolean;wifiOnly:boolean;quality:'low'|'normal'|'high';offline:boolean;backgroundPlay:boolean;nightVolumeLimiter:boolean;reconnectOnNetworkSwitch:boolean;liveNotifications:boolean;
