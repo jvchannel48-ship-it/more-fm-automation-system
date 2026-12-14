@@ -83,7 +83,7 @@ export default function PodcastsPage(){
     let probe:Response|undefined
     for(let attempt=0;attempt<2;attempt++){try{probe=await fetch('/api/podcasts/download?url='+encodeURIComponent(ep.audioUrl),{cache:'no-store',headers:{Range:'bytes=0-0'},signal:controller.signal});break}catch(error){if(attempt===1)throw error}}
     if(!probe||!probe.ok)throw new Error('This episode is not available for download.')
-    const rangeMatch=(probe.headers.get('content-range')||'').match(/bytes\\s+\\d+-\\d+\\/(\\d+)/i)
+    const rangeMatch=(probe.headers.get('content-range')||'').match(/bytes\s+\d+-\d+\/(\d+)/i)
     const total=Number(rangeMatch?.[1]||0)
     if(probe.status===206&&total>8*1024*1024){
      await probe.body?.cancel()
