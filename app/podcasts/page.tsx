@@ -92,17 +92,21 @@ export default function PodcastsPage(){
      const count=4
      const chunkSize=Math.ceil(total/count)
      let received=0
+     let segmentError:unknown=null
      await Promise.all(Array.from({length:count},async(_,index)=>{
-      const first=index*chunkSize, last=Math.min(total-1,first+chunkSize-1)
-      if(first>=total)return
-      let part:Response|undefined
-      for(let attempt=0;attempt<2;attempt++){try{part=await fetch('/api/podcasts/download?url='+encodeURIComponent(ep.audioUrl),{cache:'no-store',headers:{Range:'bytes='+first+'-'+last},signal:controller.signal});if(part.status!==206)throw new Error('The podcast host does not support fast segmented downloads.');break}catch(error){if(attempt===1)throw error}}
-      if(!part)throw new Error('A download segment could not be started.')
-      const blob=await part.blob()
-      if(blob.size!==last-first+1)throw new Error('A download segment was incomplete.')
-      parts[index]=blob;received+=blob.size;job!.received=received
-      setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:Math.min(99,Math.floor(received/total*100)),status:'downloading',received,total}}))
+      try{
+       const first=index*chunkSize, last=Math.min(total-1,first+chunkSize-1)
+       if(first>=total)return
+       let part:Response|undefined
+       for(let attempt=0;attempt<2;attempt++){try{part=await fetch('/api/podcasts/download?url='+encodeURIComponent(ep.audioUrl),{cache:'no-store',headers:{Range:'bytes='+first+'-'+last},signal:controller.signal});if(part.status!==206)throw new Error('The podcast host does not support fast segmented downloads.');break}catch(error){if(attempt===1)throw error}}
+       if(!part)throw new Error('A download segment could not be started.')
+       const blob=await part.blob()
+       if(blob.size!==last-first+1)throw new Error('A download segment was incomplete.')
+       parts[index]=blob;received+=blob.size;job!.received=received
+       setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:Math.min(99,Math.floor(received/total*100)),status:'downloading',received,total}}))
+      }catch(error){segmentError=error}
      }))
+     if(segmentError)throw segmentError
      const blob=new Blob(parts,{type:probe.headers.get('content-type')||'audio/mpeg'})
      if(blob.size!==total)throw new Error('The downloaded audio file is incomplete. Please retry.')
      try{await navigator.storage?.persist?.()}catch{}
@@ -127,7 +131,7 @@ export default function PodcastsPage(){
    await saveDownloadedEpisode(ep,blob);downloadJobs.current.delete(ep.audioUrl)
    setDownloadState(prev=>({...prev,[ep.audioUrl]:{percent:100,status:'done',received:blob.size,total:blob.size}}))
   }catch(error){
-   if(controller.signal.aborted&&!internalFailure){setDownloadState(prev=>({...prev,[ep.audioUrl]:{...prev[ep.audioUrl],status:'paused',received:job!.received,total:job!.total,percent:job!.total?Math.floor(job!.received/job!.total*100):0}}));return}
+   if(controller.signal.aborted){setDownloadState(prev=>({...prev,[ep.audioUrl]:{...prev[ep.audioUrl],status:'paused',received:job!.received,total:job!.total,percent:job!.total?Math.floor(job!.received/job!.total*100):0}}));return}
    setDownloadState(prev=>({...prev,[ep.audioUrl]:{...prev[ep.audioUrl],status:'error',message:error instanceof Error?error.message:'Download failed. Try again.'}}))
   }finally{if(job.controller===controller)job.controller=null}
  }
